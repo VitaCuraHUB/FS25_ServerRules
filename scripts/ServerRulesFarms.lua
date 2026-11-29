@@ -521,6 +521,12 @@ function ServerRulesFarms.update(dt)
                 farm.label = label
                 setHotspotName(farm.hotspot, label)
             end
+            -- a bought farm needs no marker: the game shows its own building symbol (Alex, 29.11.2026)
+            local visible = getFarmName(getOwner(farm.farmlandId)) == nil
+            if visible ~= farm.visible and farm.hotspot.setVisible ~= nil then
+                farm.visible = visible
+                farm.hotspot:setVisible(visible)
+            end
         end
     end
 end
