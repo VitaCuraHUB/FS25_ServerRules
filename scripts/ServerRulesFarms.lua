@@ -58,21 +58,28 @@ local function getOwner(farmlandId)
     return g_farmlandManager:getFarmlandOwner(farmlandId) or 0
 end
 
+local function formatMoney(value)
+    local s = tostring(math.floor((value or 0) / 1000 + 0.5) * 1000)
+    s = string.reverse(s):gsub("(%d%d%d)", "%1."):reverse()
+    return (string.gsub(s, "^%.", "")) .. " EUR"
+end
+
 local function buildLabel(farm)
     local owner = getOwner(farm.farmlandId)
     local name = getFarmName(owner)
-    if isGerman() then
-        if name ~= nil then
-            return string.format("Hof %d - %s (Grundstueck %d)", farm.number, name, farm.farmlandId)
-        end
-        return string.format("Hof %d - zu kaufen (Grundstueck %d)", farm.number, farm.farmlandId)
-    end
+    local de = isGerman()
+    local head
     if name ~= nil then
-        return string.format("Farm %d - %s (farmland %d)", farm.number, name, farm.farmlandId)
+        head = string.format(de and "Hof - %s (Grundstueck %d)" or "Farm - %s (farmland %d)", name, farm.farmlandId)
+    else
+        head = string.format(de and "Hof zu kaufen - Grundstueck %d, ca. %s" or "Farm for sale - farmland %d, approx. %s",
+            farm.farmlandId, formatMoney(farm.price))
     end
-    return string.format("Farm %d - for sale (farmland %d)", farm.number, farm.farmlandId)
+    if farm.buildings ~= nil and farm.buildings ~= "" then
+        head = head .. (de and " - Gebaeude: " or " - buildings: ") .. farm.buildings
+    end
+    return head
 end
-
 ---Positions {x, z} of all placeables in the map's default list (modDesc map#defaultPlaceablesXMLFilename)
 function ServerRulesFarms.loadDefaultPositions()
     local m = g_currentMission
@@ -128,6 +135,33 @@ function ServerRulesFarms.loadDefaultPositions()
     return nil, "nicht gefunden (" .. table.concat(keys, ",") .. ")"
 end
 
+---Is the placeable a building of the map itself (not built by a player)?
+local function isMapPlaceable(placeable, defaults, x, z)
+    -- buildings built into the map i3d ("preplaced") have a uniqueId "preplaced_..."
+    local uid = placeable.uniqueId or (placeable.getUniqueId ~= nil and placeable:getUniqueId()) or ""
+    if string.sub(tostring(uid), 1, 10) == "preplaced_" then
+        return true
+    end
+    -- the others stand in the map's default placeables list
+    for _, p in ipairs(defaults or {}) do
+        if math.abs(p[1] - x) < 3 and math.abs(p[2] - z) < 3 then
+            return true
+        end
+    end
+    return false
+end
+
+local function getPlaceableName(placeable)
+    if placeable.spec_fence ~= nil then
+        return nil
+    end
+    local ok, name = pcall(function() return placeable:getName() end)
+    if ok and type(name) == "string" and name ~= "" then
+        return name
+    end
+    return nil
+end
+
 ---Find all farms of the map (called once after loading)
 function ServerRulesFarms.scan()
     local byLand = {}
@@ -135,55 +169,73 @@ function ServerRulesFarms.scan()
     if g_farmlandManager == nil then
         return list
     end
-    -- farmhouses of the map itself (not built by players): their position is in the map's own
-    -- default placeables list
     local defaults, source = ServerRulesFarms.loadDefaultPositions()
-    local candidates = {}
-    local nMap = 0
+    local all = {}
+    local nHouses, nMap = 0, 0
     for _, placeable in pairs(getPlaceables()) do
-        if type(placeable) == "table" and isFarmhouse(placeable) and placeable.rootNode ~= nil then
+        if type(placeable) == "table" and not placeable.isDeleted and placeable.rootNode ~= nil then
             local x, _, z = getWorldTranslation(placeable.rootNode)
-            -- buildings built into the map i3d itself ("preplaced") count as map buildings too
-            local uid = placeable.uniqueId or (placeable.getUniqueId ~= nil and placeable:getUniqueId()) or ""
-            local fromMap = string.sub(tostring(uid), 1, 10) == "preplaced_"
-            for _, p in ipairs(fromMap and {} or defaults or {}) do
-                if math.abs(p[1] - x) < 3 and math.abs(p[2] - z) < 3 then
-                    fromMap = true
-                    break
+            local fromMap = isMapPlaceable(placeable, defaults, x, z)
+            local house = isFarmhouse(placeable)
+            local farmland = g_farmlandManager:getFarmlandAtWorldPosition(x, z)
+            local landId = farmland ~= nil and farmland.id or 0
+            table.insert(all, {placeable = placeable, fromMap = fromMap, landId = landId})
+            if house then
+                nHouses = nHouses + 1
+                if fromMap then
+                    nMap = nMap + 1
                 end
             end
-            if fromMap then
-                nMap = nMap + 1
-            end
-            table.insert(candidates, {placeable = placeable, fromMap = fromMap, x = x, z = z})
-        end
-    end
-    ServerRulesFarms.diagnosis = string.format("%d Bauernhaeuser, davon %d aus der Karte (Liste %s, %d Eintraege)", #candidates,
-        nMap, tostring(source), defaults ~= nil and #defaults or -1)
-    for _, c in ipairs(candidates) do
-        local placeable = c.placeable
-        -- without the map list (not readable) every farmhouse counts
-        if c.fromMap or defaults == nil then
-            local x, z = c.x, c.z
-            local farmland = g_farmlandManager:getFarmlandAtWorldPosition(x, z)
-            if farmland ~= nil and farmland.id ~= nil and farmland.id > 0 then
-                local entry = byLand[farmland.id]
+            -- a farm: a farmhouse of the map on a farmland (without a readable map list: every farmhouse)
+            if house and (fromMap or defaults == nil) and landId > 0 then
+                local entry = byLand[landId]
                 if entry == nil then
-                    entry = {farmlandId = farmland.id, x = x, z = z, houses = 0, price = farmland.price}
-                    byLand[farmland.id] = entry
+                    entry = {farmlandId = landId, x = x, z = z, houses = 0, price = farmland.price, names = {}, nameOrder = {}}
+                    byLand[landId] = entry
                     table.insert(list, entry)
                 end
                 entry.houses = entry.houses + 1
             end
         end
     end
+    -- buildings of the map on each farm farmland (house first, then the others)
+    for _, c in ipairs(all) do
+        local entry = byLand[c.landId]
+        if entry ~= nil and (c.fromMap or defaults == nil) then
+            local name = getPlaceableName(c.placeable)
+            if name ~= nil then
+                if entry.names[name] == nil then
+                    entry.names[name] = 0
+                    if isFarmhouse(c.placeable) then
+                        table.insert(entry.nameOrder, 1, name)
+                    else
+                        table.insert(entry.nameOrder, name)
+                    end
+                end
+                entry.names[name] = entry.names[name] + 1
+            end
+        end
+    end
+    for _, entry in ipairs(list) do
+        local parts = {}
+        for i, name in ipairs(entry.nameOrder) do
+            if i > 5 then
+                table.insert(parts, string.format("+%d", #entry.nameOrder - 5))
+                break
+            end
+            local n = entry.names[name]
+            table.insert(parts, n > 1 and string.format("%dx %s", n, name) or name)
+        end
+        entry.buildings = table.concat(parts, ", ")
+    end
+    ServerRulesFarms.diagnosis = string.format("%d Bauernhaeuser, davon %d aus der Karte (Liste %s, %d Eintraege)", nHouses,
+        nMap, tostring(source), defaults ~= nil and #defaults or -1)
     table.sort(list, function(a, b) return a.farmlandId < b.farmlandId end)
     for i, farm in ipairs(list) do
         farm.number = i
     end
     return list
 end
-
 local function chooseHotspotType()
     if PlaceableHotspot == nil or PlaceableHotspot.TYPE == nil then
         return nil
@@ -258,7 +310,7 @@ function ServerRulesFarms.init()
     local parts = {}
     for _, farm in ipairs(result) do
         farm.label = buildLabel(farm)
-        table.insert(parts, string.format("%d=Grundstueck %d (%d Haus/Haeuser, Besitzer %d)", farm.number, farm.farmlandId, farm.houses, getOwner(farm.farmlandId)))
+        table.insert(parts, string.format("Grundstueck %d (Besitzer %d): %s", farm.farmlandId, getOwner(farm.farmlandId), tostring(farm.buildings)))
         if isPlayer then
             local okH, hotspot = pcall(createHotspot, farm)
             if okH then
@@ -302,7 +354,12 @@ end
 
 function ServerRulesFarms.update(dt)
     if ServerRulesFarms.farms == nil then
-        return    -- built in onAllLoaded, when all map placeables exist
+        -- normally built in onAllLoaded; fallback if that message did not come (e.g. on a client)
+        ServerRulesFarms.waitTime = (ServerRulesFarms.waitTime or 0) + dt
+        if ServerRulesFarms.waitTime > 15000 then
+            ServerRulesFarms.init()
+        end
+        return
     end
     ServerRulesFarms.timer = ServerRulesFarms.timer + dt
     if ServerRulesFarms.timer < ServerRulesFarms.INTERVAL then
@@ -337,6 +394,7 @@ function ServerRulesFarms.delete()
         end
     end
     ServerRulesFarms.farms = nil
+    ServerRulesFarms.waitTime = 0
     ServerRulesFarms.noticeShown = false
     ServerRulesFarms.timer = 0
 end
