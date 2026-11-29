@@ -71,23 +71,31 @@ function ServerRulesSave.saveNow(reason)
     end
     ServerRulesSave.lastSaveTime = now()
     ServerRulesSave.pending = nil
-    ServerRules.log("Gespeichert, weil %s", tostring(reason))
+    ServerRules.log("Gespeichert: %s", tostring(reason))
     return true
 end
 
----A player left: save if it was the last one, otherwise at most once per minute
+---A player left: save if it was the last one (always) or an admin (at most once per minute,
+-- otherwise caught up later); other players leaving do not trigger a save (Alex, 29.11.2026)
 function ServerRulesSave.onUserRemoved(user)
     if g_server == nil then
         return
     end
     local players = ServerRulesSave.countPlayers()
     local name = user ~= nil and user.getNickname ~= nil and user:getNickname() or "?"
+    local isAdmin = false
+    if user ~= nil and user.getIsMasterUser ~= nil then
+        local ok, master = pcall(user.getIsMasterUser, user)
+        isAdmin = ok and master == true
+    end
     if players == 0 then
         ServerRulesSave.saveNow("letzter Spieler gegangen (" .. tostring(name) .. ")")
-    elseif now() - ServerRulesSave.lastSaveTime >= ServerRulesSave.MIN_INTERVAL then
-        ServerRulesSave.saveNow("Spieler gegangen (" .. tostring(name) .. ", noch " .. tostring(players) .. " online)")
-    else
-        ServerRulesSave.pending = "Spieler gegangen (" .. tostring(name) .. ", nachgeholt)"
+    elseif isAdmin then
+        if now() - ServerRulesSave.lastSaveTime >= ServerRulesSave.MIN_INTERVAL then
+            ServerRulesSave.saveNow("Admin gegangen (" .. tostring(name) .. ", noch " .. tostring(players) .. " online)")
+        else
+            ServerRulesSave.pending = "Admin gegangen (" .. tostring(name) .. ", nachgeholt)"
+        end
     end
 end
 
@@ -113,7 +121,7 @@ function ServerRulesSave.subscribe()
         ServerRules.log("Speichern beim Verlassen aktiv (Spieler online: %d)", ServerRulesSave.countPlayers())
         -- test of saving on the dedicated server without players: file modSettings/FS25_ServerRules/test-speichern.txt
         if ServerRules.getSettingsDirectory ~= nil and fileExists ~= nil and fileExists(ServerRules.getSettingsDirectory() .. "test-speichern.txt") then
-            ServerRulesSave.saveNow("Test-Datei test-speichern.txt vorhanden")
+            ServerRulesSave.saveNow("Test (Datei test-speichern.txt)")
         end
     else
         ServerRules.log("Warnung: MessageType.USER_REMOVED fehlt - kein Speichern beim Verlassen")

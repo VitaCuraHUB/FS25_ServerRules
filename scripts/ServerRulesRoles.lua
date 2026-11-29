@@ -993,7 +993,7 @@ function ServerRulesRoles.runAdminAction(action, farmId, roleId, connection)
         ServerRules.reloadSettings(false)
         ServerRulesRoles.notify(connection, "reloaded", tostring(ServerRules.revision))
     elseif action == "save" then
-        local ok, err = ServerRulesSave.saveNow("Admin hat gespeichert")
+        local ok, err = ServerRulesSave.saveNow("von Hand (Admin, Strg+R)")
         if ok then
             ServerRulesRoles.notify(connection, "saved")
         else
