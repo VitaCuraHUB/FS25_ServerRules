@@ -61,7 +61,7 @@ end
 local function formatMoney(value)
     local s = tostring(math.floor((value or 0) / 1000 + 0.5) * 1000)
     s = string.reverse(s):gsub("(%d%d%d)", "%1."):reverse()
-    return (string.gsub(s, "^%.", "")) .. " EUR"
+    return (string.gsub(s, "^%.", "")) .. " \226\130\172"    -- euro sign (UTF-8)
 end
 
 local function buildLabel(farm)
@@ -70,13 +70,13 @@ local function buildLabel(farm)
     local de = isGerman()
     local head
     if name ~= nil then
-        head = string.format(de and "Hof - %s (Grundstueck %d)" or "Farm - %s (farmland %d)", name, farm.farmlandId)
+        head = string.format(de and "Hof %s (Grundst\195\188ck %d)" or "Farm %s (farmland %d)", name, farm.farmlandId)
     else
-        head = string.format(de and "Hof zu kaufen - Grundstueck %d, ca. %s" or "Farm for sale - farmland %d, approx. %s",
+        head = string.format(de and "Hof zu kaufen: Grundst\195\188ck %d, ca. %s" or "Farm for sale: farmland %d, approx. %s",
             farm.farmlandId, formatMoney(farm.price))
     end
     if farm.buildings ~= nil and farm.buildings ~= "" then
-        head = head .. (de and " - Gebaeude: " or " - buildings: ") .. farm.buildings
+        head = head .. (de and ". Geb\195\164ude: " or ". Buildings: ") .. farm.buildings
     end
     return head
 end
@@ -395,7 +395,7 @@ local function showNotice()
     end
     local text
     if isGerman() then
-        text = string.format("Auf dieser Karte gibt es %d Hoefe (%d noch frei) - sie sind auf der Karte markiert.", #farms, free)
+        text = string.format("Auf dieser Karte gibt es %d H\195\182fe (%d noch frei), sie sind auf der Karte markiert.", #farms, free)
     else
         text = string.format("This map has %d farms (%d still for sale) - they are marked on the map.", #farms, free)
     end
