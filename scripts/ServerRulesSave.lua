@@ -10,6 +10,9 @@ ServerRulesSave.MIN_INTERVAL = 60000     -- ms between saves for "a player left"
 ServerRulesSave.lastSaveTime = -1000000
 ServerRulesSave.pending = nil            -- reason of a save that could not run yet
 ServerRulesSave.subscribed = false
+ServerRulesSave.admins = {}              -- users seen as admin this session (by user id and unique id)
+ServerRulesSave.adminScanTimer = 0
+ServerRulesSave.ADMIN_SCAN_INTERVAL = 2000
 
 local function now()
     return g_time or 0
@@ -75,6 +78,63 @@ function ServerRulesSave.saveNow(reason)
     return true
 end
 
+local function userKeys(user)
+    local keys = {}
+    if user ~= nil then
+        if user.getId ~= nil then
+            local ok, id = pcall(user.getId, user)
+            if ok and id ~= nil then keys[#keys + 1] = "id:" .. tostring(id) end
+        end
+        if user.getUniqueUserId ~= nil then
+            local ok, uid = pcall(user.getUniqueUserId, user)
+            if ok and uid ~= nil and uid ~= "" then keys[#keys + 1] = "uid:" .. tostring(uid) end
+        end
+    end
+    return keys
+end
+
+local function isMasterNow(user)
+    if user ~= nil and user.getIsMasterUser ~= nil then
+        local ok, master = pcall(user.getIsMasterUser, user)
+        return ok and master == true
+    end
+    return false
+end
+
+---Remembers who is admin. When USER_REMOVED arrives the game has apparently already dropped the
+-- admin flag of the leaving user (0.6.5: Alex left as admin, no save), so the flag is cached here.
+function ServerRulesSave.scanAdmins()
+    local m = g_currentMission
+    if m == nil or m.userManager == nil or m.userManager.getUsers == nil then
+        return
+    end
+    for _, user in pairs(m.userManager:getUsers()) do
+        if isMasterNow(user) then
+            for _, k in ipairs(userKeys(user)) do
+                ServerRulesSave.admins[k] = true
+            end
+        end
+    end
+end
+
+local function wasAdmin(user)
+    if isMasterNow(user) then
+        return true, "ja"
+    end
+    for _, k in ipairs(userKeys(user)) do
+        if ServerRulesSave.admins[k] then
+            return true, "ja (gemerkt)"
+        end
+    end
+    return false, "nein"
+end
+
+local function forgetUser(user)
+    for _, k in ipairs(userKeys(user)) do
+        ServerRulesSave.admins[k] = nil
+    end
+end
+
 ---A player left: save if it was the last one (always) or an admin (at most once per minute,
 -- otherwise caught up later); other players leaving do not trigger a save (Alex, 29.11.2026)
 function ServerRulesSave.onUserRemoved(user)
@@ -83,11 +143,9 @@ function ServerRulesSave.onUserRemoved(user)
     end
     local players = ServerRulesSave.countPlayers()
     local name = user ~= nil and user.getNickname ~= nil and user:getNickname() or "?"
-    local isAdmin = false
-    if user ~= nil and user.getIsMasterUser ~= nil then
-        local ok, master = pcall(user.getIsMasterUser, user)
-        isAdmin = ok and master == true
-    end
+    local isAdmin, how = wasAdmin(user)
+    forgetUser(user)
+    ServerRules.log("Spieler gegangen: %s (Admin: %s, noch online: %d)", tostring(name), how, players)
     if players == 0 then
         ServerRulesSave.saveNow("letzter Spieler gegangen (" .. tostring(name) .. ")")
     elseif isAdmin then
@@ -101,6 +159,11 @@ end
 
 ---Server update: catch up a save that had to wait
 function ServerRulesSave.update(dt)
+    ServerRulesSave.adminScanTimer = ServerRulesSave.adminScanTimer - (dt or 0)
+    if ServerRulesSave.adminScanTimer <= 0 then
+        ServerRulesSave.adminScanTimer = ServerRulesSave.ADMIN_SCAN_INTERVAL
+        ServerRulesSave.scanAdmins()
+    end
     if ServerRulesSave.pending ~= nil and now() - ServerRulesSave.lastSaveTime >= ServerRulesSave.MIN_INTERVAL and not isSaving() then
         ServerRulesSave.saveNow(ServerRulesSave.pending)
     end
@@ -134,4 +197,5 @@ function ServerRulesSave.unsubscribe()
     end
     ServerRulesSave.subscribed = false
     ServerRulesSave.pending = nil
+    ServerRulesSave.admins = {}
 end
