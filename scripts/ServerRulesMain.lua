@@ -371,6 +371,11 @@ end
 
 ---Everything incl. the savegame placeables is loaded (production points load after loadMission00Finished)
 function ServerRules.onAllLoaded()
+    -- farm markers (I-35): server writes the list to the log, players get the map markers
+    local okF, errF = pcall(ServerRulesFarms.init)
+    if not okF then
+        ServerRules.log("Warnung: Hof-Markierung: %s", tostring(errF))
+    end
     if g_server == nil then
         return
     end
@@ -403,6 +408,7 @@ function ServerRules.onAllLoaded()
 end
 
 function listener:deleteMap()
+    pcall(ServerRulesFarms.delete)
     ServerRulesRoles.assignment = {}
     ServerRulesRoles.loaded = false
     ServerRulesPrices.resetAll()
@@ -432,6 +438,11 @@ function listener:update(dt)
         ServerRulesRoles.updateClient()
     end
     ServerRulesVehicles.update(dt)
+    local okF, errF = pcall(ServerRulesFarms.update, dt)
+    if not okF and not ServerRulesFarms.warned then
+        ServerRulesFarms.warned = true
+        ServerRules.log("Warnung: Hof-Markierung: %s", tostring(errF))
+    end
     if g_server ~= nil then
         ServerRulesRoles.update(dt)
         ServerRulesProductions.update(dt)
