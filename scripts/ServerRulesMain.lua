@@ -383,6 +383,8 @@ function ServerRules.onAllLoaded()
     if g_server == nil then
         return
     end
+    -- save when players leave (a paused empty server makes no autosave)
+    pcall(ServerRulesSave.subscribe)
     -- roles first: even with a broken settings file the assignment must not get lost
     local n = ServerRulesRoles.load()
     if ServerRules.settings == nil then
@@ -413,6 +415,7 @@ end
 
 function listener:deleteMap()
     pcall(ServerRulesFarms.delete)
+    pcall(ServerRulesSave.unsubscribe)
     ServerRules.gameStarted = false
     ServerRulesRoles.assignment = {}
     ServerRulesRoles.loaded = false
@@ -458,6 +461,7 @@ function listener:update(dt)
         ServerRulesRoles.update(dt)
         ServerRulesProductions.update(dt)
         ServerRulesBuild.update(dt)
+        pcall(ServerRulesSave.update, dt)
         local interval = ServerRules.settings ~= nil and ServerRules.settings.reloadInterval or 60
         if interval > 0 then
             ServerRules.reloadTimer = ServerRules.reloadTimer + dt

@@ -126,7 +126,7 @@ function ServerRulesMenu.open()
         return
     end
     local farms = getFarms()
-    local options = {T("adminShowOnly"), T("adminReload")}
+    local options = {T("adminShowOnly"), T("adminReload"), T("adminSave")}
     for _, farm in ipairs(farms) do
         table.insert(options, string.format("%s (%s)", tostring(farm.name), roleName(farm.farmId)))
     end
@@ -138,8 +138,10 @@ function ServerRulesMenu.open()
             InfoDialog.show(text)
         elseif index == 2 then
             sendAdmin("reload", 0, "")
-        elseif farms[index - 2] ~= nil then
-            ServerRulesMenu.chooseRole(farms[index - 2])
+        elseif index == 3 then
+            sendAdmin("save", 0, "")
+        elseif farms[index - 3] ~= nil then
+            ServerRulesMenu.chooseRole(farms[index - 3])
         end
     end, T("menuTitle"), T("adminChooseFarm"), options)
 end

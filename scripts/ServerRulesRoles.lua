@@ -40,6 +40,9 @@ ServerRulesRoles.TEXTS = {
         roleSet = "Hof %s hat jetzt die Rolle %s.",
         notAdmin = "Nur der Admin (im Spiel als Admin angemeldet) kann Rollen vergeben.",
         reloaded = "Einstellungen neu geladen (Stand %s).",
+        adminSave = "Jetzt speichern",
+        saved = "Spielstand gespeichert.",
+        saveFailed = "Speichern nicht moeglich: %s",
         menuTitle = "Server-Regeln",
         noRole = "keine Rolle",
         yourFarm = "Dein Hof: %s - Rolle: %s",
@@ -71,6 +74,9 @@ ServerRulesRoles.TEXTS = {
         roleSet = "Farm %s now has the role %s.",
         notAdmin = "Only the admin (logged in as admin in game) can assign roles.",
         reloaded = "Settings reloaded (revision %s).",
+        adminSave = "Save now",
+        saved = "Game saved.",
+        saveFailed = "Saving not possible: %s",
         menuTitle = "Server Rules",
         noRole = "no role",
         yourFarm = "Your farm: %s - role: %s",
@@ -986,5 +992,12 @@ function ServerRulesRoles.runAdminAction(action, farmId, roleId, connection)
     elseif action == "reload" then
         ServerRules.reloadSettings(false)
         ServerRulesRoles.notify(connection, "reloaded", tostring(ServerRules.revision))
+    elseif action == "save" then
+        local ok, err = ServerRulesSave.saveNow("Admin hat gespeichert")
+        if ok then
+            ServerRulesRoles.notify(connection, "saved")
+        else
+            ServerRulesRoles.notify(connection, "saveFailed", tostring(err))
+        end
     end
 end
