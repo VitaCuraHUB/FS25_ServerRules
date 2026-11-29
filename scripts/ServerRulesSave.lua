@@ -111,6 +111,10 @@ function ServerRulesSave.subscribe()
         end, ServerRulesSave)
         ServerRulesSave.subscribed = true
         ServerRules.log("Speichern beim Verlassen aktiv (Spieler online: %d)", ServerRulesSave.countPlayers())
+        -- test of saving on the dedicated server without players: file modSettings/FS25_ServerRules/test-speichern.txt
+        if ServerRules.getSettingsDirectory ~= nil and fileExists ~= nil and fileExists(ServerRules.getSettingsDirectory() .. "test-speichern.txt") then
+            ServerRulesSave.saveNow("Test-Datei test-speichern.txt vorhanden")
+        end
     else
         ServerRules.log("Warnung: MessageType.USER_REMOVED fehlt - kein Speichern beim Verlassen")
     end
