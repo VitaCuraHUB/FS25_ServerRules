@@ -143,8 +143,10 @@ function ServerRulesFarms.scan()
     for _, placeable in pairs(getPlaceables()) do
         if type(placeable) == "table" and isFarmhouse(placeable) and placeable.rootNode ~= nil then
             local x, _, z = getWorldTranslation(placeable.rootNode)
-            local fromMap = false
-            for _, p in ipairs(defaults or {}) do
+            -- buildings built into the map i3d itself ("preplaced") count as map buildings too
+            local uid = placeable.uniqueId or (placeable.getUniqueId ~= nil and placeable:getUniqueId()) or ""
+            local fromMap = string.sub(tostring(uid), 1, 10) == "preplaced_"
+            for _, p in ipairs(fromMap and {} or defaults or {}) do
                 if math.abs(p[1] - x) < 3 and math.abs(p[2] - z) < 3 then
                     fromMap = true
                     break
