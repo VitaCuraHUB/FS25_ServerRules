@@ -308,6 +308,27 @@ local function chooseHotspotType()
     return nil
 end
 
+---A point outside the farmhouse: its player spawn point (farmhouse spawnNode), otherwise 15 m in front
+-- of the house, otherwise the house position
+function ServerRulesFarms.getOutsidePoint(farm)
+    local placeable = farm.placeable
+    if placeable ~= nil then
+        local spec = placeable.spec_farmhouse
+        local node = spec ~= nil and (spec.spawnNode or spec.spawnPoint or spec.playerSpawnNode) or nil
+        if node ~= nil and node ~= 0 and entityExists ~= nil and entityExists(node) then
+            local x, _, z = getWorldTranslation(node)
+            farm.outside = "Spawnpunkt"
+            return x, z
+        end
+        if placeable.rootNode ~= nil then
+            local x, _, z = localToWorld(placeable.rootNode, 0, 0, 15)
+            farm.outside = "15 m vor dem Haus"
+            return x, z
+        end
+    end
+    return farm.x, farm.z
+end
+
 local function createHotspot(farm)
     if PlaceableHotspot == nil or g_currentMission == nil or g_currentMission.addMapHotspot == nil then
         return nil
@@ -321,10 +342,14 @@ local function createHotspot(farm)
     if ServerRulesFarms.hotspotType ~= nil and hotspot.setPlaceableType ~= nil then
         hotspot:setPlaceableType(ServerRulesFarms.hotspotType)
     end
-    hotspot:setWorldPosition(farm.x, farm.z)
+    -- marker and "visit" point OUTSIDE the house (teleporting to the house centre put players inside
+    -- the building without a way out, BR-163 field 61, 29.11.2026); also keeps our symbol off the
+    -- game's own building symbol
+    local px, pz = ServerRulesFarms.getOutsidePoint(farm)
+    hotspot:setWorldPosition(px, pz)
     if hotspot.setTeleportWorldPosition ~= nil and g_terrainNode ~= nil then
-        local y = getTerrainHeightAtWorldPos(g_terrainNode, farm.x, 0, farm.z)
-        hotspot:setTeleportWorldPosition(farm.x, y + 0.5, farm.z)
+        local y = getTerrainHeightAtWorldPos(g_terrainNode, px, 0, pz)
+        hotspot:setTeleportWorldPosition(px, y + 0.5, pz)
     end
     if hotspot.setOwnerFarmId ~= nil and AccessHandler ~= nil and AccessHandler.EVERYONE ~= nil then
         hotspot:setOwnerFarmId(AccessHandler.EVERYONE)
@@ -407,7 +432,9 @@ function ServerRulesFarms.init()
     local parts = {}
     for _, farm in ipairs(result) do
         farm.label = buildLabel(farm)
-        table.insert(parts, string.format("Grundstueck %d (Besitzer %d): %s", farm.farmlandId, getOwner(farm.farmlandId), tostring(farm.buildings)))
+        ServerRulesFarms.getOutsidePoint(farm)
+        table.insert(parts, string.format("Grundstueck %d (Besitzer %d, Besuchen: %s): %s", farm.farmlandId, getOwner(farm.farmlandId),
+            tostring(farm.outside or "Hausmitte"), tostring(farm.buildings)))
         if isPlayer then
             local okH, hotspot = pcall(createHotspot, farm)
             if okH then
