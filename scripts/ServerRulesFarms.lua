@@ -276,7 +276,10 @@ local function createHotspot(farm)
     if hotspot.setVisible ~= nil then
         hotspot:setVisible(true)
     end
-    -- safety net: a hotspot always needs an icon with a size
+    -- safety net: a hotspot always needs a size and an icon
+    if (hotspot.width == nil or hotspot.height == nil) and getNormalizedScreenValues ~= nil then
+        hotspot.width, hotspot.height = getNormalizedScreenValues(40, 40)
+    end
     if hotspot.icon == nil and g_overlayManager ~= nil and g_overlayManager.createOverlay ~= nil then
         hotspot.width, hotspot.height = getNormalizedScreenValues(40, 40)
         hotspot.icon = g_overlayManager:createOverlay("mapHotspots.other", 0, 0, hotspot.width, hotspot.height)
@@ -284,6 +287,23 @@ local function createHotspot(farm)
     if hotspot.icon == nil then
         ServerRules.log("Warnung: Hof-Marker ohne Symbol - nicht gesetzt")
         return nil
+    end
+    -- safety net: if drawing this marker ever fails, take it off the map once instead of
+    -- breaking the whole map with an error in every frame
+    local originalDraw = hotspot.draw
+    if type(originalDraw) == "function" then
+        hotspot.draw = function(self, ...)
+            local ok, err = pcall(originalDraw, self, ...)
+            if not ok and not self.serverRulesBroken then
+                self.serverRulesBroken = true
+                ServerRules.log("FEHLER Hof-Marker beim Zeichnen, Marker entfernt: %s", tostring(err))
+                if self.setVisible ~= nil then
+                    pcall(self.setVisible, self, false)
+                end
+                ServerRulesFarms.pendingRemove = ServerRulesFarms.pendingRemove or {}
+                table.insert(ServerRulesFarms.pendingRemove, self)
+            end
+        end
     end
     hotspot.isServerRulesFarm = true
     g_currentMission:addMapHotspot(hotspot)
@@ -396,6 +416,20 @@ function ServerRulesFarms.update(dt)
     end
     ServerRulesFarms.timer = 0
     pcall(showNotice)
+    -- markers that failed to draw are removed outside the drawing code
+    if ServerRulesFarms.pendingRemove ~= nil then
+        for _, hotspot in ipairs(ServerRulesFarms.pendingRemove) do
+            if g_currentMission ~= nil and g_currentMission.removeMapHotspot ~= nil then
+                pcall(g_currentMission.removeMapHotspot, g_currentMission, hotspot)
+            end
+            for _, farm in ipairs(ServerRulesFarms.farms) do
+                if farm.hotspot == hotspot then
+                    farm.hotspot = nil
+                end
+            end
+        end
+        ServerRulesFarms.pendingRemove = nil
+    end
     -- names follow farmland purchases and farm renames
     for _, farm in ipairs(ServerRulesFarms.farms) do
         if farm.hotspot ~= nil then
