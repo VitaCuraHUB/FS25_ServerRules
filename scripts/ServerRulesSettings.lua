@@ -132,6 +132,9 @@ function ServerRulesSettings.loadAll(dir)
     if merged.farmNotice == nil then
         merged.farmNotice = auto.farmNotice
     end
+    if merged.farmExclude == nil then
+        merged.farmExclude = auto.farmExclude
+    end
     if (merged.buildAnywhere == nil or merged.buildAnywhere == "off") and auto.buildAnywhere ~= nil then
         merged.buildAnywhere = auto.buildAnywhere
     end
@@ -163,6 +166,7 @@ function ServerRulesSettings.load(path)
     -- <farms markers="true" notice="true"/>: map markers for the farms of the map, notice on joining (I-35)
     settings.farmMarkers = getXMLBool(xml, "serverRules.farms#markers")
     settings.farmNotice = getXMLBool(xml, "serverRules.farms#notice")
+    settings.farmExclude = getXMLString(xml, "serverRules.farms#exclude")    -- farmland ids, e.g. "37 12"
 
     local i = 0
     while true do
@@ -460,7 +464,7 @@ function ServerRulesSettings.serializeRules(settings)
     for _, r in ipairs(settings.fillTypeRules or {}) do
         table.insert(lines, table.concat({"F", enc(r.name), enc(r.priceFactor), r.forceDirectSell and "1" or ""}, SEP))
     end
-    table.insert(lines, table.concat({"H", settings.farmMarkers == false and "0" or "1", settings.farmNotice == false and "0" or "1"}, SEP))
+    table.insert(lines, table.concat({"H", settings.farmMarkers == false and "0" or "1", settings.farmNotice == false and "0" or "1", enc(settings.farmExclude)}, SEP))
     if ServerRulesRoles ~= nil then
         ServerRulesRoles.serialize(settings, lines)
     end
@@ -484,6 +488,7 @@ function ServerRulesSettings.deserializeRules(text)
         elseif f[1] == "H" then
             rules.farmMarkers = f[2] ~= "0"
             rules.farmNotice = f[3] ~= "0"
+            rules.farmExclude = dec(f[4])
         elseif f[1] == "F" then
             table.insert(rules.fillTypeRules, {name = dec(f[2]), priceFactor = decNum(f[3]), forceDirectSell = f[4] == "1"})
         elseif ServerRulesRoles ~= nil and string.sub(f[1] or "", 1, 1) == "R" then

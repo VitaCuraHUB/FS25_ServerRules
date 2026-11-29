@@ -170,6 +170,43 @@ local function getPlaceableName(placeable)
     return nil
 end
 
+local function getTypeName(placeable)
+    return string.lower(tostring(placeable.typeName or (placeable.type ~= nil and placeable.type.name) or ""))
+end
+
+-- farm buildings next to the house (stable, silo, shed, storage, greenhouse/production); a house
+-- alone (holiday home, guest room) or with a selling point is no farm (BR-163 field 37, 29.11.2026)
+local FARM_BUILDING_WORDS = {"husbandry", "barn", "silo", "shed", "storage", "greenhouse", "production", "workshop", "stable"}
+
+local function isFarmBuilding(placeable)
+    local typeName = getTypeName(placeable)
+    if string.find(typeName, "sell", 1, true) or string.find(typeName, "farmhouse", 1, true) then
+        return false
+    end
+    for _, word in ipairs(FARM_BUILDING_WORDS) do
+        if string.find(typeName, word, 1, true) then
+            return true
+        end
+    end
+    return placeable.spec_husbandry ~= nil or placeable.spec_silo ~= nil or placeable.spec_objectStorage ~= nil
+        or placeable.spec_productionPoint ~= nil or placeable.spec_bunkerSilo ~= nil
+end
+
+---Map farmland ids excluded in serverRules.xml (<farms exclude="37 12"/>)
+local function isExcluded(landId)
+    local rules = ServerRules.getActiveRules ~= nil and ServerRules.getActiveRules() or nil
+    local list = rules ~= nil and rules.farmExclude or nil
+    if list == nil then
+        return false
+    end
+    for id in string.gmatch(list, "%d+") do
+        if tonumber(id) == landId then
+            return true
+        end
+    end
+    return false
+end
+
 ---Find all farms of the map (called once after loading)
 function ServerRulesFarms.scan()
     local byLand = {}
@@ -210,6 +247,9 @@ function ServerRulesFarms.scan()
     for _, c in ipairs(all) do
         local entry = byLand[c.landId]
         if entry ~= nil and (c.fromMap or defaults == nil) then
+            if isFarmBuilding(c.placeable) then
+                entry.farmBuildings = (entry.farmBuildings or 0) + 1
+            end
             local name = getPlaceableName(c.placeable)
             if name ~= nil then
                 if entry.names[name] == nil then
@@ -224,6 +264,18 @@ function ServerRulesFarms.scan()
             end
         end
     end
+    -- keep only real farms: house plus at least one farm building, not excluded by the admin
+    local kept = {}
+    local dropped = {}
+    for _, entry in ipairs(list) do
+        if (entry.farmBuildings or 0) > 0 and not isExcluded(entry.farmlandId) then
+            table.insert(kept, entry)
+        else
+            table.insert(dropped, tostring(entry.farmlandId))
+        end
+    end
+    list = kept
+    ServerRulesFarms.dropped = table.concat(dropped, ",")
     for _, entry in ipairs(list) do
         local parts = {}
         for i, name in ipairs(entry.nameOrder) do
@@ -236,8 +288,8 @@ function ServerRulesFarms.scan()
         end
         entry.buildings = table.concat(parts, ", ")
     end
-    ServerRulesFarms.diagnosis = string.format("%d Bauernhaeuser, davon %d aus der Karte (Liste %s, %d Eintraege)", nHouses,
-        nMap, tostring(source), defaults ~= nil and #defaults or -1)
+    ServerRulesFarms.diagnosis = string.format("%d Bauernhaeuser, davon %d aus der Karte, ohne Hofgebaeude/ausgeschlossen: %s (Liste %s, %d Eintraege)", nHouses, nMap, tostring(ServerRulesFarms.dropped),
+        tostring(source), defaults ~= nil and #defaults or -1)
     table.sort(list, function(a, b) return a.farmlandId < b.farmlandId end)
     for i, farm in ipairs(list) do
         farm.number = i
