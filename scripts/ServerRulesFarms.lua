@@ -356,7 +356,7 @@ function ServerRulesFarms.update(dt)
     if ServerRulesFarms.farms == nil then
         -- normally built in onAllLoaded; fallback if that message did not come (e.g. on a client)
         ServerRulesFarms.waitTime = (ServerRulesFarms.waitTime or 0) + dt
-        if ServerRulesFarms.waitTime > 15000 then
+        if ServerRulesFarms.waitTime > 15000 or g_server == nil then
             ServerRulesFarms.init()
         end
         return

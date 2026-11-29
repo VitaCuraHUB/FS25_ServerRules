@@ -372,7 +372,11 @@ end
 ---Everything incl. the savegame placeables is loaded (production points load after loadMission00Finished)
 function ServerRules.onAllLoaded()
     -- farm markers (I-35): server writes the list to the log, players get the map markers
-    local okF, errF = pcall(ServerRulesFarms.init)
+    -- (players: only after the game really started, see ServerRules.isGameRunning)
+    local okF, errF = true, nil
+    if g_server ~= nil then
+        okF, errF = pcall(ServerRulesFarms.init)
+    end
     if not okF then
         ServerRules.log("Warnung: Hof-Markierung: %s", tostring(errF))
     end
@@ -409,6 +413,7 @@ end
 
 function listener:deleteMap()
     pcall(ServerRulesFarms.delete)
+    ServerRules.gameStarted = false
     ServerRulesRoles.assignment = {}
     ServerRulesRoles.loaded = false
     ServerRulesPrices.resetAll()
@@ -437,8 +442,14 @@ function listener:update(dt)
     if g_client ~= nil then
         ServerRulesRoles.updateClient()
     end
-    ServerRulesVehicles.update(dt)
-    local okF, errF = pcall(ServerRulesFarms.update, dt)
+    -- on a player's game nothing touches vehicles or the map while the loading screen is open
+    if ServerRules.isGameRunning() then
+        ServerRulesVehicles.update(dt)
+    end
+    local okF, errF = true, nil
+    if ServerRules.isGameRunning() then
+        okF, errF = pcall(ServerRulesFarms.update, dt)
+    end
     if not okF and not ServerRulesFarms.warned then
         ServerRulesFarms.warned = true
         ServerRules.log("Warnung: Hof-Markierung: %s", tostring(errF))
@@ -465,6 +476,22 @@ function listener:update(dt)
 end
 
 addModEventListener(listener)
+
+---true on the server; on a player's game only after the loading screen closed (onStartMission)
+function ServerRules.isGameRunning()
+    if g_server ~= nil then
+        return true
+    end
+    return ServerRules.gameStarted == true
+end
+
+if FSBaseMission ~= nil and FSBaseMission.onStartMission ~= nil then
+    FSBaseMission.onStartMission = Utils.appendedFunction(FSBaseMission.onStartMission, function(mission, ...)
+        ServerRules.gameStarted = true
+    end)
+else
+    ServerRules.log("Warnung: FSBaseMission.onStartMission fehlt - Fahrzeugregeln und Hof-Marker beim Spieler aus")
+end
 
 ---------------------------------------------------------------------------------------------------
 -- Hooks
