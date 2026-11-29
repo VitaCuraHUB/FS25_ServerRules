@@ -98,7 +98,11 @@ function ServerRulesFarms.loadDefaultPositions()
     local base = (map ~= nil and map.baseDirectory) or (info ~= nil and info.baseDirectory) or ""
     for _, name in pairs(names) do
         if type(name) == "string" and name ~= "" then
-            local filename = Utils.getFilename(name, base)
+            -- the map entry may already hold the full path
+            local filename = name
+            if not (string.find(name, "^%a:") or string.sub(name, 1, 1) == "/") then
+                filename = Utils.getFilename(name, base)
+            end
             -- no fileExists check: files inside mod zips are readable but not always reported as existing
             local okX, xml = pcall(loadXMLFile, "serverRulesMapPlaceables", filename)
             if not okX then
