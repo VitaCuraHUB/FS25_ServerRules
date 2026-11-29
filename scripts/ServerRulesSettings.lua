@@ -125,6 +125,13 @@ function ServerRulesSettings.loadAll(dir)
         merged.rolesById = auto.rolesById
         merged.rolesMode = auto.rolesMode
     end
+    -- farm markers / join notice: manual file wins when it sets them
+    if merged.farmMarkers == nil then
+        merged.farmMarkers = auto.farmMarkers
+    end
+    if merged.farmNotice == nil then
+        merged.farmNotice = auto.farmNotice
+    end
     if (merged.buildAnywhere == nil or merged.buildAnywhere == "off") and auto.buildAnywhere ~= nil then
         merged.buildAnywhere = auto.buildAnywhere
     end
@@ -153,6 +160,9 @@ function ServerRulesSettings.load(path)
         settings.reloadInterval = ri
     end
     settings.writeCheckFile = getXMLBool(xml, "serverRules.general#writeCheckFile") == true
+    -- <farms markers="true" notice="true"/>: map markers for the farms of the map, notice on joining (I-35)
+    settings.farmMarkers = getXMLBool(xml, "serverRules.farms#markers")
+    settings.farmNotice = getXMLBool(xml, "serverRules.farms#notice")
 
     local i = 0
     while true do
@@ -450,6 +460,7 @@ function ServerRulesSettings.serializeRules(settings)
     for _, r in ipairs(settings.fillTypeRules or {}) do
         table.insert(lines, table.concat({"F", enc(r.name), enc(r.priceFactor), r.forceDirectSell and "1" or ""}, SEP))
     end
+    table.insert(lines, table.concat({"H", settings.farmMarkers == false and "0" or "1", settings.farmNotice == false and "0" or "1"}, SEP))
     if ServerRulesRoles ~= nil then
         ServerRulesRoles.serialize(settings, lines)
     end
@@ -470,6 +481,9 @@ function ServerRulesSettings.deserializeRules(text)
         elseif f[1] == "V" then
             table.insert(rules.vehicleRules, {order = decNum(f[2]) or 0, item = dec(f[3]), mod = dec(f[4]), maxCapacity = decNum(f[5]),
                 maxSpeed = decNum(f[6]), score = decNum(f[7]) or 0})
+        elseif f[1] == "H" then
+            rules.farmMarkers = f[2] ~= "0"
+            rules.farmNotice = f[3] ~= "0"
         elseif f[1] == "F" then
             table.insert(rules.fillTypeRules, {name = dec(f[2]), priceFactor = decNum(f[3]), forceDirectSell = f[4] == "1"})
         elseif ServerRulesRoles ~= nil and string.sub(f[1] or "", 1, 1) == "R" then

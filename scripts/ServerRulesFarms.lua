@@ -307,6 +307,9 @@ function ServerRulesFarms.init()
             tostring(PlaceableHotspot.setName ~= nil or (MapHotspot ~= nil and MapHotspot.setName ~= nil)), table.concat(keys, ","))
     end
     local isPlayer = g_currentMission ~= nil and g_currentMission.getIsClient ~= nil and g_currentMission:getIsClient()
+    if isPlayer and not ServerRulesFarms.isEnabled("farmMarkers") then
+        isPlayer = false    -- markers switched off on the server (serverRules.xml <farms markers="false"/>)
+    end
     local parts = {}
     for _, farm in ipairs(result) do
         farm.label = buildLabel(farm)
@@ -325,10 +328,16 @@ function ServerRulesFarms.init()
         isPlayer and string.format(", Markierung %s", tostring(typeName)) or "")
 end
 
+---Switch from the server's rules (default on)
+function ServerRulesFarms.isEnabled(name)
+    local rules = ServerRules.getActiveRules ~= nil and ServerRules.getActiveRules() or nil
+    return rules == nil or rules[name] ~= false
+end
+
 ---Show the farm count once after joining
 local function showNotice()
     local farms = ServerRulesFarms.farms
-    if ServerRulesFarms.noticeShown or farms == nil or #farms == 0 then
+    if ServerRulesFarms.noticeShown or farms == nil or #farms == 0 or not ServerRulesFarms.isEnabled("farmNotice") then
         return
     end
     local m = g_currentMission
@@ -356,7 +365,9 @@ function ServerRulesFarms.update(dt)
     if ServerRulesFarms.farms == nil then
         -- normally built in onAllLoaded; fallback if that message did not come (e.g. on a client)
         ServerRulesFarms.waitTime = (ServerRulesFarms.waitTime or 0) + dt
-        if ServerRulesFarms.waitTime > 15000 or g_server == nil then
+        -- players: wait for the server's rules (switches), at most 30 s
+        local rulesKnown = ServerRules.getActiveRules ~= nil and ServerRules.getActiveRules() ~= nil
+        if ServerRulesFarms.waitTime > 15000 or (g_server == nil and (rulesKnown or ServerRulesFarms.waitTime > 30000)) then
             ServerRulesFarms.init()
         end
         return
