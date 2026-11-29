@@ -99,16 +99,20 @@ function ServerRulesFarms.loadDefaultPositions()
     for _, name in pairs(names) do
         if type(name) == "string" and name ~= "" then
             local filename = Utils.getFilename(name, base)
-            local xml = XMLFile.loadIfExists("serverRulesMapPlaceables", filename)
-            if xml ~= nil then
+            -- no fileExists check: files inside mod zips are readable but not always reported as existing
+            local okX, xml = pcall(loadXMLFile, "serverRulesMapPlaceables", filename)
+            if not okX then
+                xml = nil
+            end
+            if xml ~= nil and xml ~= 0 then
                 local list = {}
                 local i = 0
                 while true do
                     local key = string.format("placeables.placeable(%d)", i)
-                    if not xml:hasProperty(key) then
+                    if not hasXMLProperty(xml, key) then
                         break
                     end
-                    local pos = xml:getString(key .. "#position")
+                    local pos = getXMLString(xml, key .. "#position")
                     if pos ~= nil then
                         local x, _, z = string.match(pos, "^%s*(%S+)%s+(%S+)%s+(%S+)")
                         x, z = tonumber(x), tonumber(z)
@@ -118,7 +122,7 @@ function ServerRulesFarms.loadDefaultPositions()
                     end
                     i = i + 1
                 end
-                xml:delete()
+                delete(xml)
                 return list, name
             end
         end
@@ -190,7 +194,7 @@ function ServerRulesFarms.scan()
             if house and (fromMap or defaults == nil) and landId > 0 then
                 local entry = byLand[landId]
                 if entry == nil then
-                    entry = {farmlandId = landId, x = x, z = z, houses = 0, price = farmland.price, names = {}, nameOrder = {}}
+                    entry = {farmlandId = landId, x = x, z = z, houses = 0, price = farmland.price, names = {}, nameOrder = {}, placeable = placeable}
                     byLand[landId] = entry
                     table.insert(list, entry)
                 end
@@ -253,6 +257,11 @@ local function createHotspot(farm)
         return nil
     end
     local hotspot = PlaceableHotspot.new()
+    -- like the game's own building markers: bound to the farmhouse (without a placeable the map
+    -- drawing failed: PlaceableHotspot.lua:225 'width' of nil, 29.11.2026)
+    if farm.placeable ~= nil and hotspot.setPlaceable ~= nil then
+        hotspot:setPlaceable(farm.placeable)
+    end
     if ServerRulesFarms.hotspotType ~= nil and hotspot.setPlaceableType ~= nil then
         hotspot:setPlaceableType(ServerRulesFarms.hotspotType)
     end
@@ -266,6 +275,15 @@ local function createHotspot(farm)
     end
     if hotspot.setVisible ~= nil then
         hotspot:setVisible(true)
+    end
+    -- safety net: a hotspot always needs an icon with a size
+    if hotspot.icon == nil and g_overlayManager ~= nil and g_overlayManager.createOverlay ~= nil then
+        hotspot.width, hotspot.height = getNormalizedScreenValues(40, 40)
+        hotspot.icon = g_overlayManager:createOverlay("mapHotspots.other", 0, 0, hotspot.width, hotspot.height)
+    end
+    if hotspot.icon == nil then
+        ServerRules.log("Warnung: Hof-Marker ohne Symbol - nicht gesetzt")
+        return nil
     end
     hotspot.isServerRulesFarm = true
     g_currentMission:addMapHotspot(hotspot)
