@@ -93,6 +93,25 @@ function ServerRulesBuild.logDiagnostics()
     listFunctions("Landscaping", Landscaping)
     listFunctions("LandscapingSculptEvent", LandscapingSculptEvent)
     listFunctions("BuyPlaceableEvent", BuyPlaceableEvent)
+    for _, cname in ipairs({"Landscaping", "TerrainDeformation", "LandscapingSculptEvent"}) do
+        local cls = _G[cname]
+        if type(cls) == "table" then
+            local consts = {}
+            for k, v in pairs(cls) do
+                if type(v) == "number" or type(v) == "boolean" then
+                    table.insert(consts, tostring(k) .. "=" .. tostring(v))
+                elseif type(v) == "table" and type(k) == "string" and string.upper(k) == k then
+                    for k2, v2 in pairs(v) do
+                        if type(v2) == "number" then
+                            table.insert(consts, k .. "." .. tostring(k2) .. "=" .. tostring(v2))
+                        end
+                    end
+                end
+            end
+            table.sort(consts)
+            ServerRules.log("Diagnose Bauen: %s Konstanten = %s", cname, #consts > 0 and table.concat(consts, ",") or "-")
+        end
+    end
     if ConstructionBrush ~= nil and type(ConstructionBrush.ERROR) == "table" then
         local names = {}
         for k, v in pairs(ConstructionBrush.ERROR) do
@@ -187,6 +206,73 @@ for _, s in ipairs(SCAN) do
     ServerRulesBuild.originals[s[1]] = ok and fn or nil
 end
 
+-- Diagnosis lines are counted and written as one summary every DIAG_INTERVAL ms (sculpting sends
+-- many events per second; 0.10.0 wrote two log lines per event).
+ServerRulesBuild.DIAG_INTERVAL = 10000
+ServerRulesBuild.diag = {}
+ServerRulesBuild.diagTimer = 0
+
+function ServerRulesBuild.count(key)
+    if g_server == nil then
+        return
+    end
+    ServerRulesBuild.diag[key] = (ServerRulesBuild.diag[key] or 0) + 1
+end
+
+---Short text of all values (numbers, booleans, strings; tables only as "table")
+function ServerRulesBuild.argText(...)
+    local n = select("#", ...)
+    local parts = {}
+    for i = 1, math.min(n, 6) do
+        local v = select(i, ...)
+        if type(v) == "number" then
+            table.insert(parts, string.format("%.4g", v))
+        elseif type(v) == "table" then
+            table.insert(parts, "table")
+        else
+            table.insert(parts, tostring(v))
+        end
+    end
+    return "(" .. table.concat(parts, ", ") .. ")"
+end
+
+function ServerRulesBuild.flushDiag()
+    local lines = {}
+    for k, v in pairs(ServerRulesBuild.diag) do
+        table.insert(lines, string.format("%d x %s", v, k))
+    end
+    table.sort(lines)
+    for i = 1, math.min(#lines, 15) do
+        ServerRules.log("Diagnose Landschaftsbau (%d s): %s", ServerRulesBuild.DIAG_INTERVAL / 1000, lines[i])
+    end
+    ServerRulesBuild.diag = {}
+end
+
+---Server: counts the results of one landscaping check (which one says no?). Values are not changed.
+-- Checks: only the result is counted (coordinates would make every call unique).
+-- Callbacks (on...): their arguments are the result (e.g. an error code).
+local function packValues(...)
+    return {n = select("#", ...), ...}
+end
+
+local function watchLandscaping(name)
+    if Landscaping == nil or type(Landscaping[name]) ~= "function" then
+        return false
+    end
+    local isCallback = string.sub(name, 1, 2) == "on"
+    Landscaping[name] = Utils.overwrittenFunction(Landscaping[name], function(self, superFunc, ...)
+        if isCallback and g_server ~= nil then
+            ServerRulesBuild.count(string.format("Landscaping.%s%s", name, ServerRulesBuild.argText(...)))
+        end
+        local r = packValues(superFunc(self, ...))
+        if not isCallback and g_server ~= nil then
+            ServerRulesBuild.count(string.format("Landscaping.%s -> %s", name, ServerRulesBuild.argText(unpack(r, 1, r.n))))
+        end
+        return unpack(r, 1, r.n)
+    end)
+    return true
+end
+
 -- diagnosis (server): does the server ask for land ownership while a player event runs?
 ServerRulesBuild.contextName = nil
 ServerRulesBuild.contextChecks = nil
@@ -240,8 +326,9 @@ function ServerRulesBuild.installHooks()
                     for k, v in pairs(ServerRulesBuild.contextChecks or {}) do
                         table.insert(parts, k .. "=" .. v)
                     end
-                    ServerRules.log("Diagnose Besitz: Server-Event %s von Hof %s (erlaubt=%s): Besitz-Abfragen: %s", ServerRulesBuild.contextName,
-                        tostring(ServerRulesRoles.getFarmIdOfConnection(connection)), tostring(allowed), #parts > 0 and table.concat(parts, ", ") or "keine")
+                    table.sort(parts)
+                    ServerRulesBuild.count(string.format("Server-Event %s von Hof %s (erlaubt=%s): Besitz-Abfragen: %s", ServerRulesBuild.contextName,
+                        tostring(ServerRulesRoles.getFarmIdOfConnection(connection)), tostring(allowed), #parts > 0 and table.concat(parts, ", ") or "keine"))
                 end
                 ServerRulesBuild.context = old
                 ServerRulesBuild.contextName, ServerRulesBuild.contextChecks = oldName, oldChecks
@@ -259,12 +346,21 @@ function ServerRulesBuild.installHooks()
             local label = cls == BuyPlaceableEvent and "Kauf/Platzieren" or "Planieren"
             cls.newServerToClient = function(state, ...)
                 if g_server ~= nil then
-                    ServerRules.log("Diagnose Besitz: Antwort %s an Spieler: Status %s", label, tostring(state))
+                    ServerRulesBuild.count(string.format("Antwort %s an Spieler: %s", label, ServerRulesBuild.argText(state, ...)))
                 end
                 return orig(state, ...)
             end
         end
     end
+    -- server diagnosis: results of the landscaping checks (counted, not changed)
+    local watched = {}
+    for _, name in ipairs({"isModificationAreaOnOwnedLand", "isModificationAreaPlacementBlocked", "hasObjectOverlapInModificationArea",
+        "getCost", "onSculptingValidated", "onSculptingApplied"}) do
+        if watchLandscaping(name) then
+            table.insert(watched, name)
+        end
+    end
+    ServerRules.log("Diagnose Landschaftsbau: beobachtet %s", #watched > 0 and table.concat(watched, ",") or "-")
     ServerRulesBuild.hookCount = n
 end
 ---------------------------------------------------------------------------------------------------
@@ -343,6 +439,11 @@ function ServerRulesBuild.onTestLoaded(target, placeable, loadingState, args)
 end
 
 function ServerRulesBuild.update(dt)
+    ServerRulesBuild.diagTimer = ServerRulesBuild.diagTimer + (dt or 0)
+    if ServerRulesBuild.diagTimer >= ServerRulesBuild.DIAG_INTERVAL then
+        ServerRulesBuild.diagTimer = 0
+        ServerRulesBuild.flushDiag()
+    end
     if ServerRulesBuild.testDeleteTimer ~= nil then
         ServerRulesBuild.testDeleteTimer = ServerRulesBuild.testDeleteTimer - dt
         if ServerRulesBuild.testDeleteTimer <= 0 then
