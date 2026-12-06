@@ -123,7 +123,7 @@ function ServerRulesBuild.logDiagnostics()
     for _, s in ipairs(ServerRulesBuild.SCAN or {}) do
         ServerRulesBuild.scanFunction(s[1], ServerRulesBuild.originals[s[1]])
     end
-    ServerRules.log("Diagnose Bauen: Modus build#anywhere = %s, %s Haken gesetzt (erwartet 8)", getMode(), tostring(ServerRulesBuild.hookCount))
+    ServerRules.log("Diagnose Bauen: Modus build#anywhere = %s, %s Haken gesetzt (erwartet 9)", getMode(), tostring(ServerRulesBuild.hookCount))
 end
 
 -- While ignoreLand > 0 every "is this land owned by the farm" question answers yes.
@@ -204,6 +204,12 @@ ServerRulesBuild.SCAN = SCAN
 for _, s in ipairs(SCAN) do
     local ok, fn = pcall(s[2])
     ServerRulesBuild.originals[s[1]] = ok and fn or nil
+end
+
+---Switch <build landscapeBuildingAreas="true"/> (server: own settings, player: synced rules)
+function ServerRulesBuild.isBuildingAreaFree()
+    local rules = ServerRules.getActiveRules ~= nil and ServerRules.getActiveRules() or nil
+    return rules ~= nil and rules.landscapeBuildingAreas == true
 end
 
 -- Diagnosis lines are counted and written as one summary every DIAG_INTERVAL ms (sculpting sends
@@ -351,6 +357,19 @@ function ServerRulesBuild.installHooks()
                 return orig(state, ...)
             end
         end
+    end
+    -- <build landscapeBuildingAreas="true"/>: the placement area of a building (larger than its floor) blocks
+    -- terraforming and painting; with the switch the area counts as free (server and players)
+    if Landscaping ~= nil and Landscaping.isModificationAreaPlacementBlocked ~= nil then
+        Landscaping.isModificationAreaPlacementBlocked = Utils.overwrittenFunction(Landscaping.isModificationAreaPlacementBlocked, function(self, superFunc, ...)
+            local result = superFunc(self, ...)
+            if result and ServerRulesBuild.isBuildingAreaFree() then
+                ServerRulesBuild.count("Gebaeudeflaeche gesperrt -> freigegeben (Schalter landscapeBuildingAreas)")
+                return false
+            end
+            return result
+        end)
+        n = n + 1
     end
     -- server diagnosis: results of the landscaping checks (counted, not changed)
     local watched = {}

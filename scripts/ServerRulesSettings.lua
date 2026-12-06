@@ -135,6 +135,9 @@ function ServerRulesSettings.loadAll(dir)
     if merged.vehicleIcons == nil then
         merged.vehicleIcons = auto.vehicleIcons
     end
+    if merged.landscapeBuildingAreas == nil then
+        merged.landscapeBuildingAreas = auto.landscapeBuildingAreas
+    end
     if merged.handCarry == nil then
         merged.handCarry = auto.handCarry
     end
@@ -182,6 +185,8 @@ function ServerRulesSettings.load(path)
     settings.vehicleIcons = getXMLBool(xml, "serverRules.mapIcons#vehicles")
     -- <handCarry enabled="true" maxMass="5"/>: carry all pallets, big bags and bales by hand
     settings.handCarry = ServerRulesHandCarry.readSettings(xml, "serverRules.handCarry")
+    -- <build landscapeBuildingAreas="true"/>: terraform/paint also inside the placement area of buildings
+    settings.landscapeBuildingAreas = getXMLBool(xml, "serverRules.build#landscapeBuildingAreas")
 
     local i = 0
     while true do
@@ -480,7 +485,7 @@ function ServerRulesSettings.serializeRules(settings)
         table.insert(lines, table.concat({"F", enc(r.name), enc(r.priceFactor), r.forceDirectSell and "1" or ""}, SEP))
     end
     table.insert(lines, table.concat({"H", settings.farmMarkers == false and "0" or "1", settings.farmNotice == false and "0" or "1", enc(settings.farmExclude), settings.vehicleIcons == true and "1" or "0",
-        (settings.handCarry ~= nil and settings.handCarry.enabled) and "1" or "0"}, SEP))
+        (settings.handCarry ~= nil and settings.handCarry.enabled) and "1" or "0", settings.landscapeBuildingAreas == true and "1" or "0"}, SEP))
     if ServerRulesRoles ~= nil then
         ServerRulesRoles.serialize(settings, lines)
     end
@@ -507,6 +512,7 @@ function ServerRulesSettings.deserializeRules(text)
             rules.farmExclude = dec(f[4])
             rules.vehicleIcons = f[5] == "1"
             rules.handCarry = f[6] == "1"
+            rules.landscapeBuildingAreas = f[7] == "1"
         elseif f[1] == "F" then
             table.insert(rules.fillTypeRules, {name = dec(f[2]), priceFactor = decNum(f[3]), forceDirectSell = f[4] == "1"})
         elseif ServerRulesRoles ~= nil and string.sub(f[1] or "", 1, 1) == "R" then

@@ -180,6 +180,19 @@ sapling pallets (base game and mods), and the server raises the limit of every p
 values exist only in the running game; switching off puts the original ones back. The setting is
 sent to the players, so everybody needs this version.
 
+### Landscaping next to buildings (untested in a running game)
+
+```xml
+<build landscapeBuildingAreas="true"/>
+```
+
+Default: off. Every building blocks terraforming and painting in its placement area, which is
+often several metres larger than its floor – a step between floor and ground cannot be smoothed.
+With this switch the server and every player's game treat that area as free (land ownership,
+money and objects standing in the brush are still checked by the game). Map zones that block
+placement are lifted too. Changing the ground under a building can leave it floating or sunk.
+The server log shows a summary "Diagnose Landschaftsbau (10 s): …" of the landscaping checks.
+
 ### Generated rules
 
 The server also reads `serverRules-auto.xml` from the same folder (e.g. written by a balancing
