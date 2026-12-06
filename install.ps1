@@ -21,12 +21,17 @@
                 if ($o -ne $null -and $o.GetAttribute('active') -eq 'true' -and $o.GetAttribute('directory')) { $modDir = $o.GetAttribute('directory') }
             } catch { }
         }
+        # release test only (tools/test-install.ps1): install into a test folder instead of the game
+        if ($env:FS25_SERVERRULES_TESTDIR) { $modDir = $env:FS25_SERVERRULES_TESTDIR }
         if (-not (Test-Path $modDir)) { New-Item -ItemType Directory -Path $modDir -Force | Out-Null }
 
-        $rel = @(Invoke-RestMethod -Uri ('https://api.github.com/repos/' + $repo + '/releases') -UseBasicParsing)[0]
+        # Windows PowerShell 5.1 returns the JSON list as ONE object: @(...)[0] would be the whole list.
+        # Piping it unrolls the list. Pre-releases count (all versions of this project are pre-releases).
+        $liste = Invoke-RestMethod -Uri ('https://api.github.com/repos/' + $repo + '/releases?per_page=30') -UseBasicParsing
+        $rel = @($liste | ForEach-Object { $_ } | Where-Object { -not $_.draft -and @($_.assets | Where-Object { $_.name -eq $name }).Count -gt 0 } |
+            Sort-Object { [datetime]$_.published_at } -Descending) | Select-Object -First 1
         if ($rel -eq $null) { throw 'Keine Version zum Herunterladen gefunden.' }
         $asset = $rel.assets | Where-Object { $_.name -eq $name } | Select-Object -First 1
-        if ($asset -eq $null) { throw 'Die Datei fehlt in der neuesten Version.' }
         $m = [regex]::Match([string]$rel.body, 'SHA-256:\s*([0-9A-Fa-f]{64})')
         if (-not $m.Success) { throw 'Die Pruefsumme fehlt in der neuesten Version.' }
         $soll = $m.Groups[1].Value.ToUpper()

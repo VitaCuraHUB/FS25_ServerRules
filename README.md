@@ -127,6 +127,30 @@ role, or reloads the settings. The assignment is stored in the savegame
 (`serverRules-roles.xml`). Role rules apply to everybody (also the admin); only buying "free of
 charge" is reserved for the admin. Purchases, contracts and selling are checked by the server.
 
+### Used vehicle market (untested in a running game)
+
+```xml
+<usedMarket enabled="true" damageMax="0.80" wearMax="0.85" ageMinMonths="3" ageMaxMonths="240"
+            hoursMin="10" hoursMax="6000" spread="0.15" minDiscount="0.05" maxDiscount="0.75"/>
+```
+
+Default: off. Server only. Each **new** used offer gets damage, wear, age and operating hours from
+one random condition that matches its price: a big discount means a machine in poor condition, a
+small discount a well kept one. Offers that already exist are never changed. All attributes except
+`enabled` are optional (defaults shown).
+
+- With the mod **FS25_CustomUsedMarket** the price stays exactly as that mod sets it (its offer
+  tracking depends on the price); the condition is derived from its discount (`MinDiscount` …
+  `MaxDiscount`). `minDiscount`/`maxDiscount` here are then not used. Number of offers, monthly
+  change and duration are left to that mod.
+- Without it, ServerRules rolls the discount between `minDiscount` and `maxDiscount` and sets the
+  price (rounded to 100).
+
+Suggested CustomUsedMarket settings for a market that changes completely every month (game menu
+→ settings, stored per savegame): MaxOffers 5, MonthlyNewOfferChance 100, NewOffersPerMonth 5,
+OfferDurationMonths 1, ReplaceOldestWhenFull on, MinDiscount 0.05, MaxDiscount 0.80,
+MinimumItemValue 4000.
+
 ### Generated rules
 
 The server also reads `serverRules-auto.xml` from the same folder (e.g. written by a balancing
@@ -142,6 +166,9 @@ tool). Rules in `serverRules.xml` always win over generated ones where both matc
 ## Building
 
 `powershell -ExecutionPolicy Bypass -File tools\build.ps1` → `dist\FS25_ServerRules.zip` (+ SHA-256).
+
+Release steps: build, push, publish the release with `SHA-256: <hash>` in the notes, then test the
+one-line installer online: `powershell -File tools\test-install.ps1 -Sha256 <hash> -Version <x.y.z>`.
 
 ## License
 

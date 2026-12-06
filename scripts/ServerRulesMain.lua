@@ -416,6 +416,7 @@ end
 function listener:deleteMap()
     pcall(ServerRulesFarms.delete)
     pcall(ServerRulesSave.unsubscribe)
+    pcall(ServerRulesUsedMarket.reset)
     ServerRules.gameStarted = false
     ServerRulesRoles.assignment = {}
     ServerRulesRoles.loaded = false
@@ -462,6 +463,11 @@ function listener:update(dt)
         ServerRulesProductions.update(dt)
         ServerRulesBuild.update(dt)
         pcall(ServerRulesSave.update, dt)
+        local okU, errU = pcall(ServerRulesUsedMarket.update, dt)
+        if not okU and not ServerRulesUsedMarket.warned then
+            ServerRulesUsedMarket.warned = true
+            ServerRules.log("Warnung: Gebrauchtmarkt: %s", tostring(errU))
+        end
         local interval = ServerRules.settings ~= nil and ServerRules.settings.reloadInterval or 60
         if interval > 0 then
             ServerRules.reloadTimer = ServerRules.reloadTimer + dt

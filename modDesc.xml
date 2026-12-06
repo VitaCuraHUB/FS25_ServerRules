@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <modDesc descVersion="114">
     <author>FS25_ServerRules contributors</author>
-    <version>0.6.6.0</version>
+    <version>0.7.0.0</version>
     <title>
         <en>Server Rules: Balance and Roles</en>
         <de>Server-Regeln: Balance und Rollen</de>
@@ -37,6 +37,7 @@ Geplant: Rollen je Hof mit Regeln fuer Kaufen, Auftraege, Kredite und Verkauf.]]
         <sourceFile filename="scripts/ServerRulesVehicles.lua"/>
         <sourceFile filename="scripts/ServerRulesFarms.lua"/>
         <sourceFile filename="scripts/ServerRulesSave.lua"/>
+        <sourceFile filename="scripts/ServerRulesUsedMarket.lua"/>
         <sourceFile filename="scripts/ServerRulesMain.lua"/>
     </extraSourceFiles>
     <actions>

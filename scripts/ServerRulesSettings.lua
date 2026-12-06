@@ -132,6 +132,9 @@ function ServerRulesSettings.loadAll(dir)
     if merged.farmNotice == nil then
         merged.farmNotice = auto.farmNotice
     end
+    if merged.usedMarket == nil then
+        merged.usedMarket = auto.usedMarket
+    end
     if merged.farmExclude == nil then
         merged.farmExclude = auto.farmExclude
     end
@@ -167,6 +170,8 @@ function ServerRulesSettings.load(path)
     settings.farmMarkers = getXMLBool(xml, "serverRules.farms#markers")
     settings.farmNotice = getXMLBool(xml, "serverRules.farms#notice")
     settings.farmExclude = getXMLString(xml, "serverRules.farms#exclude")    -- farmland ids, e.g. "37 12"
+    -- <usedMarket enabled="true" .../>: condition of new used offers matching their price (server only)
+    settings.usedMarket = ServerRulesUsedMarket.readSettings(xml, "serverRules.usedMarket")
 
     local i = 0
     while true do
