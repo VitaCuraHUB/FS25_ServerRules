@@ -193,7 +193,10 @@ money and objects standing in the brush are still checked by the game). Map zone
 placement are lifted too. Buildings also write their area into the blocked area map of the
 terrain engine, which leaves that ground untouched even when every check says yes; with the switch
 that map (and the placement collision map) is not used while a player sculpts or paints
-(placing buildings still uses it). Changing
+(placing buildings still uses it). In addition the server clears the blocked area of every
+building owned by a farm (30 s after it was placed or after the server start) – the same call the game
+makes when a building is sold; the building stays. This is saved with the savegame and is not undone
+when the switch is turned off (placing a building again blocks its area again). Changing
 the ground under a building can leave it floating or sunk.
 The server log shows a summary "Diagnose Landschaftsbau (10 s): …" of the landscaping checks.
 

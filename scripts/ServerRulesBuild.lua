@@ -269,10 +269,10 @@ local function watchLandscaping(name)
     local isCallback = string.sub(name, 1, 2) == "on"
     Landscaping[name] = Utils.overwrittenFunction(Landscaping[name], function(self, superFunc, ...)
         if isCallback and g_server ~= nil then
-            ServerRulesBuild.count(string.format("Landscaping.%s%s", name, ServerRulesBuild.argText(...)))
+            ServerRulesBuild.count(string.format("Landscaping.%s%s", name, ServerRulesBuild.argText((...))))
         end
         local r = packValues(superFunc(self, ...))
-        if not isCallback and g_server ~= nil then
+        if not isCallback and g_server ~= nil and name ~= "getCost" then
             ServerRulesBuild.count(string.format("Landscaping.%s -> %s", name, ServerRulesBuild.argText(unpack(r, 1, r.n))))
         end
         return unpack(r, 1, r.n)
@@ -291,6 +291,7 @@ function ServerRulesBuild.noteCheck(name, result, relaxed)
 end
 
 ServerRulesBuild.inSculpt = 0
+ServerRulesBuild.traced = {}
 ServerRulesBuild.ENGINE = {"setTerrainDeformationBlockedAreaMap", "setTerrainDeformationBlockedAreaMaxDisplacement",
     "writeTerrainDeformationBlockedAreas", "setTerrainDeformationOutsideAreaConstraints"}
 -- 0.10.4: the 0.10.3 test showed that Landscaping does not call the engine functions directly but the
@@ -311,6 +312,12 @@ local function wrapCall(tbl, name, label, isMap, skipFirst)
         end
         ServerRulesBuild.count(string.format("Engine: %s%s %s", label, inSculpt and " beim Planieren" or "",
             ServerRulesBuild.argText(select(skipFirst, ...))))
+        local key = label .. (inSculpt and "+" or "-")
+        if isMap and g_server ~= nil and not ServerRulesBuild.traced[key] and debug ~= nil and debug.traceback ~= nil then
+            ServerRulesBuild.traced[key] = true
+            ServerRules.log("Diagnose Landschaftsbau: %s%s aufgerufen von: %s", label, inSculpt and " (beim Planieren)" or "",
+                string.gsub(tostring(debug.traceback("", 2)), "%s+", " "))
+        end
         return orig(...)
     end
     return true
@@ -416,7 +423,7 @@ function ServerRulesBuild.installHooks()
             local label = cls == BuyPlaceableEvent and "Kauf/Platzieren" or "Planieren"
             cls.newServerToClient = function(state, ...)
                 if g_server ~= nil then
-                    ServerRulesBuild.count(string.format("Antwort %s an Spieler: %s", label, ServerRulesBuild.argText(state, ...)))
+                    ServerRulesBuild.count(string.format("Antwort %s an Spieler: %s", label, ServerRulesBuild.argText(state, (...))))
                 end
                 return orig(state, ...)
             end
@@ -539,7 +546,113 @@ function ServerRulesBuild.onTestLoaded(target, placeable, loadingState, args)
     end
 end
 
+---------------------------------------------------------------------------------------------------
+-- 0.10.5: free the blocked area of the farms' buildings (server). Every building writes its area into the
+-- blocked area map of the terrain; selling it clears that with getDeformationObjects(terrain, true, false)
+-- queued in g_terrainDeformationQueue (same call as FS25_RecentConstructionRefund before deleting).
+-- With <build landscapeBuildingAreas="true"/> ServerRules runs that clearing for every building of a farm
+-- (owner not 0) once it stands for UNBLOCK_DELAY ms; the building itself stays. The map is saved with the
+-- savegame, so switching off does not block the areas again (placing a building again blocks its area).
+ServerRulesBuild.UNBLOCK_INTERVAL = 5000
+ServerRulesBuild.UNBLOCK_DELAY = 30000
+ServerRulesBuild.unblockTimer = 0
+ServerRulesBuild.unblockLoggedDone = 0
+ServerRulesBuild.unblockSeen = nil       -- placeable -> first seen (g_time) or true when done (weak keys)
+ServerRulesBuild.unblockStats = {queued = 0, done = 0, none = 0, failed = 0}
+
+local function terrainNode()
+    if g_terrainNode ~= nil and g_terrainNode ~= 0 then
+        return g_terrainNode
+    end
+    local m = g_currentMission
+    if m ~= nil and m.terrainRootNode ~= nil and m.terrainRootNode ~= 0 then
+        return m.terrainRootNode
+    end
+    return nil
+end
+
+---Queues the clearing of the blocked area of one placeable. Returns the number of jobs queued.
+function ServerRulesBuild.unblockPlaceable(placeable)
+    local terrain = terrainNode()
+    if terrain == nil or g_terrainDeformationQueue == nil or placeable.getDeformationObjects == nil then
+        return 0
+    end
+    local ok, objects = pcall(placeable.getDeformationObjects, placeable, terrain, true, false)
+    if not ok or type(objects) ~= "table" then
+        return 0
+    end
+    local n = 0
+    for _, object in ipairs(objects) do
+        local target = {object = object}
+        target.callback = function(t)
+            pcall(function() t.object:delete() end)
+            ServerRulesBuild.unblockStats.done = ServerRulesBuild.unblockStats.done + 1
+        end
+        local queued = pcall(function() g_terrainDeformationQueue:queueJob(object, false, "callback", target) end)
+        if queued then
+            n = n + 1
+        else
+            ServerRulesBuild.unblockStats.failed = ServerRulesBuild.unblockStats.failed + 1
+            pcall(function() object:delete() end)
+        end
+    end
+    return n
+end
+
+function ServerRulesBuild.updateUnblock(dt)
+    ServerRulesBuild.unblockTimer = ServerRulesBuild.unblockTimer - (dt or 0)
+    if ServerRulesBuild.unblockTimer > 0 then
+        return
+    end
+    ServerRulesBuild.unblockTimer = ServerRulesBuild.UNBLOCK_INTERVAL
+    if not ServerRulesBuild.isBuildingAreaFree() then
+        return
+    end
+    local ps = g_currentMission ~= nil and g_currentMission.placeableSystem or nil
+    if ps == nil or ps.placeables == nil then
+        return
+    end
+    if ServerRulesBuild.unblockSeen == nil then
+        ServerRulesBuild.unblockSeen = setmetatable({}, {__mode = "k"})
+    end
+    local now = g_time or 0
+    local before = ServerRulesBuild.unblockStats.queued
+    local buildings = 0
+    for _, placeable in pairs(ps.placeables) do
+        local seen = ServerRulesBuild.unblockSeen[placeable]
+        local owner = placeable.getOwnerFarmId ~= nil and placeable:getOwnerFarmId() or placeable.ownerFarmId
+        if seen ~= true and not placeable.isDeleted and owner ~= nil and owner ~= 0
+            and (FarmManager == nil or owner ~= FarmManager.SPECTATOR_FARM_ID) then
+            if seen == nil then
+                ServerRulesBuild.unblockSeen[placeable] = now
+            elseif now - seen >= ServerRulesBuild.UNBLOCK_DELAY then
+                ServerRulesBuild.unblockSeen[placeable] = true
+                local n = ServerRulesBuild.unblockPlaceable(placeable)
+                if n > 0 then
+                    ServerRulesBuild.unblockStats.queued = ServerRulesBuild.unblockStats.queued + n
+                    buildings = buildings + 1
+                else
+                    ServerRulesBuild.unblockStats.none = ServerRulesBuild.unblockStats.none + 1
+                end
+            end
+        end
+    end
+    local st = ServerRulesBuild.unblockStats
+    if st.queued > before then
+        ServerRules.log("Gebaeudeflaechen fuer Landschaftsbau freigegeben: %d Gebaeude, %d Auftraege (gesamt %d, fertig %d, ohne Sperrflaeche %d, Fehler %d)",
+            buildings, st.queued - before, st.queued, st.done, st.none, st.failed)
+    elseif st.done ~= ServerRulesBuild.unblockLoggedDone then
+        ServerRulesBuild.unblockLoggedDone = st.done
+        ServerRules.log("Gebaeudeflaechen: %d von %d Freigaben fertig", st.done, st.queued)
+    end
+end
+
 function ServerRulesBuild.update(dt)
+    local okU, errU = pcall(ServerRulesBuild.updateUnblock, dt)
+    if not okU and not ServerRulesBuild.unblockWarned then
+        ServerRulesBuild.unblockWarned = true
+        ServerRules.log("Warnung: Gebaeudeflaechen freigeben: %s", tostring(errU))
+    end
     ServerRulesBuild.diagTimer = ServerRulesBuild.diagTimer + (dt or 0)
     if ServerRulesBuild.diagTimer >= ServerRulesBuild.DIAG_INTERVAL then
         ServerRulesBuild.diagTimer = 0
