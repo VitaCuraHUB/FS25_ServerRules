@@ -418,6 +418,7 @@ function listener:deleteMap()
     pcall(ServerRulesSave.unsubscribe)
     pcall(ServerRulesUsedMarket.reset)
     pcall(ServerRulesMapIcons.reset)
+    pcall(ServerRulesHandCarry.reset)
     ServerRules.gameStarted = false
     ServerRulesRoles.assignment = {}
     ServerRulesRoles.loaded = false
@@ -454,6 +455,11 @@ function listener:update(dt)
     local okF, errF = true, nil
     if ServerRules.isGameRunning() then
         okF, errF = pcall(ServerRulesFarms.update, dt)
+        local okH, errH = pcall(ServerRulesHandCarry.update, dt)
+        if not okH and not ServerRulesHandCarry.updateWarned then
+            ServerRulesHandCarry.updateWarned = true
+            ServerRules.log("Warnung: Tragen von Hand: %s", tostring(errH))
+        end
         local okI, errI = pcall(ServerRulesMapIcons.update, dt)
         if not okI and not ServerRulesMapIcons.updateWarned then
             ServerRulesMapIcons.updateWarned = true

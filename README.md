@@ -165,6 +165,21 @@ harvester, tractor, trailer, trailed tool, tool). The icon itself stays the game
 hidden while attached, owner as usual). Pallets, big bags and vehicles whose xml switches the icon
 off (`available="false"`) are left alone.
 
+### Carry pallets, big bags and bales by hand (untested in a running game)
+
+```xml
+<handCarry enabled="true" maxMass="5"/>
+```
+
+Default: off. `maxMass` in tonnes (default 5, at most 100). The game lets a player lift an object
+only if the object allows it (`<supportsPickUp>` in the vehicle xml – no base game pallet or big
+bag has it) and if it is lighter than the limit of the player's hands (checked by the server).
+With this switch the server and every player's game allow pick up for all pallets, big bags and
+sapling pallets (base game and mods), and the server raises the limit of every player's hands to
+`maxMass` – that covers bales too. Pallets already on a trailer (fastened) stay as they are. The
+values exist only in the running game; switching off puts the original ones back. The setting is
+sent to the players, so everybody needs this version.
+
 ### Generated rules
 
 The server also reads `serverRules-auto.xml` from the same folder (e.g. written by a balancing
