@@ -192,7 +192,8 @@ With this switch the server and every player's game treat that area as free (lan
 money and objects standing in the brush are still checked by the game). Map zones that block
 placement are lifted too. Buildings also write their area into the blocked area map of the
 terrain engine, which leaves that ground untouched even when every check says yes; with the switch
-that map is not used while a player sculpts or paints (placing buildings still uses it). Changing
+that map (and the placement collision map) is not used while a player sculpts or paints
+(placing buildings still uses it). Changing
 the ground under a building can leave it floating or sunk.
 The server log shows a summary "Diagnose Landschaftsbau (10 s): …" of the landscaping checks.
 

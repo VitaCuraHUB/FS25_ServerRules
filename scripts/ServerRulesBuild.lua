@@ -93,6 +93,7 @@ function ServerRulesBuild.logDiagnostics()
     listFunctions("Landscaping", Landscaping)
     listFunctions("LandscapingSculptEvent", LandscapingSculptEvent)
     listFunctions("BuyPlaceableEvent", BuyPlaceableEvent)
+    listFunctions("TerrainDeformation", TerrainDeformation)
     for _, cname in ipairs({"Landscaping", "TerrainDeformation", "LandscapingSculptEvent"}) do
         local cls = _G[cname]
         if type(cls) == "table" then
@@ -123,7 +124,7 @@ function ServerRulesBuild.logDiagnostics()
     for _, s in ipairs(ServerRulesBuild.SCAN or {}) do
         ServerRulesBuild.scanFunction(s[1], ServerRulesBuild.originals[s[1]])
     end
-    ServerRules.log("Diagnose Bauen: Modus build#anywhere = %s, %s Haken gesetzt (erwartet 14)", getMode(), tostring(ServerRulesBuild.hookCount))
+    ServerRules.log("Diagnose Bauen: Modus build#anywhere = %s, %s Haken gesetzt (erwartet 19)", getMode(), tostring(ServerRulesBuild.hookCount))
 end
 
 -- While ignoreLand > 0 every "is this land owned by the farm" question answers yes.
@@ -248,7 +249,7 @@ function ServerRulesBuild.flushDiag()
         table.insert(lines, string.format("%d x %s", v, k))
     end
     table.sort(lines)
-    for i = 1, math.min(#lines, 25) do
+    for i = 1, math.min(#lines, 40) do
         ServerRules.log("Diagnose Landschaftsbau (%d s): %s", ServerRulesBuild.DIAG_INTERVAL / 1000, lines[i])
     end
     ServerRulesBuild.diag = {}
@@ -292,30 +293,48 @@ end
 ServerRulesBuild.inSculpt = 0
 ServerRulesBuild.ENGINE = {"setTerrainDeformationBlockedAreaMap", "setTerrainDeformationBlockedAreaMaxDisplacement",
     "writeTerrainDeformationBlockedAreas", "setTerrainDeformationOutsideAreaConstraints"}
+-- 0.10.4: the 0.10.3 test showed that Landscaping does not call the engine functions directly but the
+-- methods of the Lua class TerrainDeformation (same names without "TerrainDeformation").
+ServerRulesBuild.METHODS = {"setBlockedAreaMap", "setBlockedAreaMaxDisplacement", "setOutsideAreaConstraints",
+    "setDynamicObjectCollisionMask", "setDynamicObjectMaxDisplacement"}
 
----Wraps engine functions of the terrain deformation (global table of the game, getfenv(0)).
--- Counted for the diagnosis; the blocked area map is left out while a player sculpts if the switch is on.
+local function wrapCall(tbl, name, label, isMap, skipFirst)
+    local orig = tbl[name]
+    if type(orig) ~= "function" then
+        return false
+    end
+    tbl[name] = function(...)
+        local inSculpt = ServerRulesBuild.inSculpt > 0
+        if isMap and inSculpt and ServerRulesBuild.isBuildingAreaFree() then
+            ServerRulesBuild.count("Engine: Sperrkarte der Gebaeude beim Planieren weggelassen (" .. label .. ", Schalter landscapeBuildingAreas)")
+            return
+        end
+        ServerRulesBuild.count(string.format("Engine: %s%s %s", label, inSculpt and " beim Planieren" or "",
+            ServerRulesBuild.argText(select(skipFirst, ...))))
+        return orig(...)
+    end
+    return true
+end
+
+---Wraps the terrain deformation: engine functions (global table of the game, getfenv(0)) and the methods
+-- of the class TerrainDeformation. Counted for the diagnosis; the blocked area map is left out while a
+-- player sculpts if the switch is on.
 function ServerRulesBuild.hookEngine()
     local G = getfenv ~= nil and getfenv(0) or _G
-    local n = 0
+    local n, total = 0, #ServerRulesBuild.ENGINE + #ServerRulesBuild.METHODS
     for _, name in ipairs(ServerRulesBuild.ENGINE) do
-        local orig = G[name]
-        if type(orig) == "function" then
-            local isMap = name == "setTerrainDeformationBlockedAreaMap"
-            G[name] = function(...)
-                local inSculpt = ServerRulesBuild.inSculpt > 0
-                if isMap and inSculpt and ServerRulesBuild.isBuildingAreaFree() then
-                    ServerRulesBuild.count("Engine: Sperrkarte der Gebaeude beim Planieren weggelassen (Schalter landscapeBuildingAreas)")
-                    return
-                end
-                ServerRulesBuild.count(string.format("Engine: %s%s %s", name, inSculpt and " beim Planieren" or "",
-                    ServerRulesBuild.argText(select(2, ...))))
-                return orig(...)
-            end
+        if wrapCall(G, name, name, name == "setTerrainDeformationBlockedAreaMap", 2) then
             n = n + 1
         end
     end
-    ServerRules.log("Diagnose Landschaftsbau: Engine-Funktionen ueberwacht: %d von %d", n, #ServerRulesBuild.ENGINE)
+    if type(TerrainDeformation) == "table" then
+        for _, name in ipairs(ServerRulesBuild.METHODS) do
+            if wrapCall(TerrainDeformation, name, "TerrainDeformation." .. name, name == "setBlockedAreaMap", 2) then
+                n = n + 1
+            end
+        end
+    end
+    ServerRules.log("Diagnose Landschaftsbau: Engine-Funktionen ueberwacht: %d von %d", n, total)
     return n
 end
 
@@ -358,7 +377,19 @@ function ServerRulesBuild.installHooks()
                 local allowed = g_server ~= nil and connection ~= nil and not connection:getIsServer() and ServerRulesBuild.isAllowedConnection(connection)
                 local sculpting = cls == LandscapingSculptEvent and 1 or 0
                 ServerRulesBuild.inSculpt = ServerRulesBuild.inSculpt + sculpting
+                -- with the switch: hide the placement collision map of the buildings while the server sculpts
+                local hm, pcm = nil, nil
+                if sculpting == 1 and ServerRulesBuild.isBuildingAreaFree() and g_densityMapHeightManager ~= nil
+                    and g_densityMapHeightManager.placementCollisionMap ~= nil then
+                    hm = g_densityMapHeightManager
+                    pcm = hm.placementCollisionMap
+                    hm.placementCollisionMap = nil
+                    ServerRulesBuild.count("Platzierungs-Sperrkarte beim Planieren ausgeblendet (Schalter landscapeBuildingAreas)")
+                end
                 local ok, a, b, c = pcall(withLand, allowed, superFunc, self, connection, ...)
+                if hm ~= nil then
+                    hm.placementCollisionMap = pcm
+                end
                 ServerRulesBuild.inSculpt = ServerRulesBuild.inSculpt - sculpting
                 if g_server ~= nil and connection ~= nil and not connection:getIsServer() then
                     local parts = {}
