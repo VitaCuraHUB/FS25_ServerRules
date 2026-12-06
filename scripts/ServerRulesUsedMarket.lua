@@ -323,6 +323,10 @@ function ServerRulesUsedMarket.generate(sys, target, cfg)
     local reasons = {}
     local lifetime = getLifetimeHours()
     VehicleSaleSystem.GENERATED_HOURLY_CHANCE = 100
+    ServerRulesUsedMarket.generating = true
+    ServerRulesUsedMarket.lifetime = lifetime
+    ServerRulesUsedMarket.hookReasons = reasons
+    local hookStart = ServerRulesUsedMarket.rejectedInHook
     while countGenerated(sys) < target and tries < target * 8 do
         tries = tries + 1
         local before = {}
@@ -365,6 +369,9 @@ function ServerRulesUsedMarket.generate(sys, target, cfg)
     end
     VehicleSaleSystem.GENERATED_HOURLY_CHANCE = 0
     VehicleSaleSystem.MAX_GENERATED_ITEMS = oldMax
+    ServerRulesUsedMarket.generating = false
+    ServerRulesUsedMarket.hookReasons = nil
+    rejected = rejected + (ServerRulesUsedMarket.rejectedInHook - hookStart)
     local why = {}
     for k, v in pairs(reasons) do
         table.insert(why, k .. " " .. v)
@@ -435,6 +442,7 @@ function ServerRulesUsedMarket.update(dt)
             local reason = ServerRulesUsedMarket.pendingChange
             ServerRulesUsedMarket.pendingChange = nil
             local ok, err = pcall(ServerRulesUsedMarket.runChange, sys, cfg, reason)
+            ServerRulesUsedMarket.generating = false
             if not ok then
                 if VehicleSaleSystem ~= nil then
                     VehicleSaleSystem.GENERATED_HOURLY_CHANCE = 0
@@ -490,4 +498,50 @@ function ServerRulesUsedMarket.reset()
     ServerRulesUsedMarket.known = nil
     ServerRulesUsedMarket.timer = ServerRulesUsedMarket.START_DELAY
     ServerRulesUsedMarket.changed = 0
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- The game sends every field of a new offer to the players inside addSale (VehicleSaleAddEvent).
+-- So condition and price must be set BEFORE that, otherwise players already online see the game's
+-- own values until they join again (0.8.0: condition was set one update later). Offers that may
+-- not be on the market are not added at all while ServerRules generates (no needless events).
+-- With FS25_CustomUsedMarket the price comes after addSale, so the condition stays in update().
+-- ---------------------------------------------------------------------------------------------
+ServerRulesUsedMarket.generating = false
+ServerRulesUsedMarket.rejectedInHook = 0
+
+function ServerRulesUsedMarket.addSale(sys, superFunc, item, ...)
+    if g_server ~= nil and type(item) == "table" and not isPlayerOffer(item) and ServerRulesUsedMarket.known ~= nil then
+        local ok, err = pcall(function()
+            local cfg = ServerRulesUsedMarket.getConfig()
+            if ServerRulesUsedMarket.generating then
+                local allowed, why = ServerRulesUsedMarket.isAllowed(item, cfg)
+                if not allowed then
+                    ServerRulesUsedMarket.rejectedInHook = ServerRulesUsedMarket.rejectedInHook + 1
+                    local r = ServerRulesUsedMarket.hookReasons
+                    if r ~= nil then
+                        r[why or "?"] = (r[why or "?"] or 0) + 1
+                    end
+                    item.srRejected = true
+                    return
+                end
+                item.timeLeft = ServerRulesUsedMarket.lifetime or item.timeLeft
+            end
+            if cfg.enabled and getCustomUsedMarket() == nil then
+                ServerRulesUsedMarket.applyCondition(item, cfg)
+                ServerRulesUsedMarket.known[item] = true
+            end
+        end)
+        if not ok then
+            ServerRules.log("FEHLER Gebrauchtmarkt (addSale): %s", tostring(err))
+        elseif item.srRejected then
+            item.srRejected = nil
+            return nil
+        end
+    end
+    return superFunc(sys, item, ...)
+end
+
+if VehicleSaleSystem ~= nil and VehicleSaleSystem.addSale ~= nil and Utils ~= nil and Utils.overwrittenFunction ~= nil then
+    VehicleSaleSystem.addSale = Utils.overwrittenFunction(VehicleSaleSystem.addSale, ServerRulesUsedMarket.addSale)
 end
