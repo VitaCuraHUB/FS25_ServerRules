@@ -299,16 +299,32 @@ ServerRulesBuild.ENGINE = {"setTerrainDeformationBlockedAreaMap", "setTerrainDef
 ServerRulesBuild.METHODS = {"setBlockedAreaMap", "setBlockedAreaMaxDisplacement", "setOutsideAreaConstraints",
     "setDynamicObjectCollisionMask", "setDynamicObjectMaxDisplacement"}
 
+-- 0.10.6: the 0.10.5 log showed that sculpting passes no blocked area map at all, but limits the change
+-- near objects of the landscaping collision mask (buildings, vehicles) to 3 cm (setDynamicObjectMaxDisplacement
+-- 0.03) and in blocked areas to 1 cm. With the switch: mask 0, limits large - like CollisionMask.LANDSCAPING = 0
+-- in FS25_paintAndTerraformAnywhere, but only while a player sculpts and only with the switch.
+ServerRulesBuild.SCULPT_OVERRIDE = {
+    setDynamicObjectCollisionMask = 0,
+    setDynamicObjectMaxDisplacement = 50,
+    setBlockedAreaMaxDisplacement = 50,
+}
+
 local function wrapCall(tbl, name, label, isMap, skipFirst)
     local orig = tbl[name]
     if type(orig) ~= "function" then
         return false
     end
+    local override = skipFirst == 2 and tbl == TerrainDeformation and ServerRulesBuild.SCULPT_OVERRIDE[name] or nil
     tbl[name] = function(...)
         local inSculpt = ServerRulesBuild.inSculpt > 0
         if isMap and inSculpt and ServerRulesBuild.isBuildingAreaFree() then
             ServerRulesBuild.count("Engine: Sperrkarte der Gebaeude beim Planieren weggelassen (" .. label .. ", Schalter landscapeBuildingAreas)")
             return
+        end
+        if override ~= nil and inSculpt and ServerRulesBuild.isBuildingAreaFree() then
+            ServerRulesBuild.count(string.format("Engine: %s beim Planieren %s -> %s (Schalter landscapeBuildingAreas)", label,
+                ServerRulesBuild.argText(select(2, ...)), tostring(override)))
+            return orig((...), override)
         end
         ServerRulesBuild.count(string.format("Engine: %s%s %s", label, inSculpt and " beim Planieren" or "",
             ServerRulesBuild.argText(select(skipFirst, ...))))

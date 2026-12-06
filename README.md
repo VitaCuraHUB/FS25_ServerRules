@@ -196,8 +196,10 @@ that map (and the placement collision map) is not used while a player sculpts or
 (placing buildings still uses it). In addition the server clears the blocked area of every
 building owned by a farm (30 s after it was placed or after the server start) – the same call the game
 makes when a building is sold; the building stays. This is saved with the savegame and is not undone
-when the switch is turned off (placing a building again blocks its area again). Changing
-the ground under a building can leave it floating or sunk.
+when the switch is turned off (placing a building again blocks its area again). While a player sculpts, the game also limits the change next to objects
+(buildings, vehicles – landscaping collision mask) to 3 cm and in blocked areas to 1 cm; with the switch
+these limits are lifted too. Changing the ground under a building can leave it floating or sunk, and
+vehicles or objects standing in the brush can be lifted or fall when the ground under them moves.
 The server log shows a summary "Diagnose Landschaftsbau (10 s): …" of the landscaping checks.
 
 ### Generated rules
