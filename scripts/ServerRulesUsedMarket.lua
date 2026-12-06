@@ -230,7 +230,41 @@ function ServerRulesUsedMarket.isMonthlyActive(cfg)
     return true
 end
 
----May this offer stay on the market? (in the store, not excluded, buyable for a role, worth enough)
+-- shop categories and folder names of goods (pallets, big bags, bales, objects) - only vehicles and tools are offered
+ServerRulesUsedMarket.GOODS_WORDS = {"pallet", "bigbag", "bale", "consumable"}
+ServerRulesUsedMarket.GOODS_FOLDERS = {"/pallets/", "/bigbags/", "/bigbag/", "/bales/", "/objects/", "/consumables/"}
+
+---Is this store item goods (pallet, big bag, ...) rather than a vehicle or tool?
+function ServerRulesUsedMarket.isGoods(storeItem, xmlFilename)
+    local cats = {}
+    if storeItem.categoryNames ~= nil then
+        for _, c in pairs(storeItem.categoryNames) do
+            table.insert(cats, string.lower(tostring(c)))
+        end
+    end
+    if storeItem.categoryName ~= nil then
+        table.insert(cats, string.lower(tostring(storeItem.categoryName)))
+    end
+    for _, c in ipairs(cats) do
+        for _, w in ipairs(ServerRulesUsedMarket.GOODS_WORDS) do
+            if string.find(c, w, 1, true) ~= nil then
+                return true
+            end
+        end
+    end
+    if storeItem.isPallet == true or storeItem.isBigBag == true then
+        return true
+    end
+    local name = string.lower(tostring(xmlFilename or storeItem.xmlFilename or ""))
+    for _, f in ipairs(ServerRulesUsedMarket.GOODS_FOLDERS) do
+        if string.find(name, f, 1, true) ~= nil then
+            return true
+        end
+    end
+    return false
+end
+
+---May this offer stay on the market? (in the store, not goods, not excluded, buyable for a role, worth enough)
 function ServerRulesUsedMarket.isAllowed(item, cfg)
     if g_storeManager == nil or item.xmlFilename == nil then
         return false, "unbekannt"
@@ -242,7 +276,10 @@ function ServerRulesUsedMarket.isAllowed(item, cfg)
     if storeItem.showInStore == false then
         return false, "im Shop versteckt"
     end
-    local ref = ServerRulesUsedMarket.getReferencePrice(item) or storeItem.price or 0
+    if ServerRulesUsedMarket.isGoods(storeItem, item.xmlFilename) then
+        return false, "Palette/Ware"
+    end
+    local ref =ServerRulesUsedMarket.getReferencePrice(item) or storeItem.price or 0
     if ref < cfg.minValue then
         return false, "zu billig"
     end

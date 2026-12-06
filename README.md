@@ -139,7 +139,7 @@ Default: off. Server only. All attributes except `enabled` are optional (default
 
 - **Monthly change:** at every month change all generated offers are removed and `monthlyOffers`
   new ones appear (0 = off), picked by the game's own generator from the whole store including
-  mod vehicles. ServerRules drops offers that are hidden in the shop, cost less than `minValue`
+  mod vehicles. ServerRules drops goods (pallets, big bags, bales, objects), offers that are hidden in the shop, cost less than `minValue`
   new, contain a word of `exclude` in their xml file name, or that no role may buy. Between month
   changes the game makes no further offers and the offers do not expire. When the market is
   almost empty at server start (e.g. right after switching on), it is filled once. Offers from
