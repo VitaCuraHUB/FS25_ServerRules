@@ -22,12 +22,15 @@ ServerRulesUsedMarket.changed = 0
 ServerRulesUsedMarket.DEFAULTS = {
     enabled = false,
     minDiscount = 0.05,     -- only used without CustomUsedMarket
-    maxDiscount = 0.75,
+    maxDiscount = 0.80,
     damageMin = 0.00, damageMax = 0.80,
     wearMin = 0.00, wearMax = 0.85,
     ageMinMonths = 3, ageMaxMonths = 240,
     hoursMin = 10, hoursMax = 6000,
-    spread = 0.15            -- random spread of each value around the condition (0..1)
+    spread = 0.15,           -- random spread of each value around the condition (0..1)
+    monthlyOffers = 10,      -- offers after each month change (0 = no monthly change)
+    minValue = 4000,         -- smallest new price of an offered item
+    exclude = ""             -- words in the xml file name that are never offered, e.g. "lizard kinze"
 }
 
 local function clamp(v, a, b)
@@ -66,6 +69,8 @@ function ServerRulesUsedMarket.getConfig()
     c.ageMinMonths = math.max(0, c.ageMinMonths); c.ageMaxMonths = math.max(c.ageMinMonths, c.ageMaxMonths)
     c.hoursMin = math.max(0, c.hoursMin); c.hoursMax = math.max(c.hoursMin, c.hoursMax)
     c.spread = clamp(c.spread, 0, 0.5)
+    c.monthlyOffers = math.floor(clamp(c.monthlyOffers, 0, 50))
+    c.minValue = math.max(0, c.minValue)
     return c
 end
 
@@ -86,7 +91,10 @@ function ServerRulesUsedMarket.readSettings(xml, key)
         ageMaxMonths = getXMLInt(xml, key .. "#ageMaxMonths"),
         hoursMin = getXMLInt(xml, key .. "#hoursMin"),
         hoursMax = getXMLInt(xml, key .. "#hoursMax"),
-        spread = getXMLFloat(xml, key .. "#spread")
+        spread = getXMLFloat(xml, key .. "#spread"),
+        monthlyOffers = getXMLInt(xml, key .. "#monthlyOffers"),
+        minValue = getXMLInt(xml, key .. "#minValue"),
+        exclude = getXMLString(xml, key .. "#exclude")
     }
 end
 
@@ -164,7 +172,205 @@ function ServerRulesUsedMarket.applyCondition(item, cfg, random)
         math.floor(item.damage * 100 + 0.5), math.floor(item.wear * 100 + 0.5), item.age, hours)
 end
 
----Server update: give every offer that appeared since the last look its condition
+-- ---------------------------------------------------------------------------------------------
+-- Monthly change (Alex 06.12.2026): at every month change all generated offers go and
+-- `monthlyOffers` new ones (default 10) come, from the whole store incl. mod vehicles. The game's
+-- own generator makes them (so ids, configurations and the network work as usual); ServerRules
+-- only switches it on for that moment, drops offers that are not buyable here and gives the rest
+-- the condition above. Between month changes the game makes no further offers.
+-- Offers from players (isGenerated == false) are never touched.
+-- Not together with FS25_CustomUsedMarket (it steers the same thing) - then this part stays off.
+-- ---------------------------------------------------------------------------------------------
+
+ServerRulesUsedMarket.pendingChange = nil      -- "Monatswechsel" / "Start" when work is waiting
+ServerRulesUsedMarket.subscribed = false
+ServerRulesUsedMarket.nativeChance = nil       -- game value, restored when the feature is off
+ServerRulesUsedMarket.cumWarned = false
+
+local function isPlayerOffer(item)
+    return item.isGenerated == false
+end
+
+local function countGenerated(sys)
+    local n = 0
+    for _, item in ipairs(sys.items) do
+        if not isPlayerOffer(item) then
+            n = n + 1
+        end
+    end
+    return n
+end
+
+local function removeOffer(sys, item)
+    if sys.removeSale ~= nil then
+        sys:removeSale(item)
+    else
+        for i = #sys.items, 1, -1 do
+            if sys.items[i] == item then
+                table.remove(sys.items, i)
+                break
+            end
+        end
+    end
+end
+
+---Monthly change active? (switch on, offers > 0, no CustomUsedMarket)
+function ServerRulesUsedMarket.isMonthlyActive(cfg)
+    cfg = cfg or ServerRulesUsedMarket.getConfig()
+    if not cfg.enabled or cfg.monthlyOffers <= 0 or g_server == nil then
+        return false
+    end
+    if getCustomUsedMarket() ~= nil then
+        if not ServerRulesUsedMarket.cumWarned then
+            ServerRulesUsedMarket.cumWarned = true
+            ServerRules.log("Gebrauchtmarkt: Monatswechsel AUS, weil FS25_CustomUsedMarket geladen ist (beide steuern dasselbe)")
+        end
+        return false
+    end
+    return true
+end
+
+---May this offer stay on the market? (in the store, not excluded, buyable for a role, worth enough)
+function ServerRulesUsedMarket.isAllowed(item, cfg)
+    if g_storeManager == nil or item.xmlFilename == nil then
+        return false, "unbekannt"
+    end
+    local storeItem = g_storeManager:getItemByXMLFilename(item.xmlFilename)
+    if storeItem == nil then
+        return false, "nicht im Shop"
+    end
+    if storeItem.showInStore == false then
+        return false, "im Shop versteckt"
+    end
+    local ref = ServerRulesUsedMarket.getReferencePrice(item) or storeItem.price or 0
+    if ref < cfg.minValue then
+        return false, "zu billig"
+    end
+    if cfg.exclude ~= nil and cfg.exclude ~= "" then
+        local name = string.lower(item.xmlFilename)
+        for word in string.gmatch(string.lower(cfg.exclude), "%S+") do
+            if string.find(name, word, 1, true) ~= nil then
+                return false, "ausgeschlossen (" .. word .. ")"
+            end
+        end
+    end
+    local roles = ServerRules.settings ~= nil and ServerRules.settings.roles or nil
+    if roles ~= nil and #roles > 0 and ServerRulesRoles ~= nil and ServerRulesRoles.canBuy ~= nil then
+        for _, role in ipairs(roles) do
+            local ok, can = pcall(ServerRulesRoles.canBuy, role, storeItem)
+            if not ok or can then
+                return true
+            end
+        end
+        return false, "fuer keine Rolle kaufbar"
+    end
+    return true
+end
+
+---Hours an offer must last: one month plus two days reserve (it is removed at the month change)
+local function getLifetimeHours()
+    local env = g_currentMission ~= nil and g_currentMission.environment or nil
+    local days = env ~= nil and tonumber(env.plannedDaysPerPeriod) or 1
+    return math.max(1, days) * 24 + 48
+end
+
+---Lets the game generate offers until `target` generated offers exist. Returns count, rejected.
+function ServerRulesUsedMarket.generate(sys, target, cfg)
+    local hourly = sys.onHourChanged or sys.hourChanged
+    if hourly == nil or VehicleSaleSystem == nil then
+        ServerRules.log("Gebrauchtmarkt: FEHLER - Erzeugung des Spiels nicht gefunden")
+        return countGenerated(sys), 0
+    end
+    local oldMax = VehicleSaleSystem.MAX_GENERATED_ITEMS
+    local rejected, tries = 0, 0
+    local reasons = {}
+    local lifetime = getLifetimeHours()
+    VehicleSaleSystem.GENERATED_HOURLY_CHANCE = 100
+    while countGenerated(sys) < target and tries < target * 8 do
+        tries = tries + 1
+        local before = {}
+        for _, item in ipairs(sys.items) do
+            before[item] = true
+        end
+        VehicleSaleSystem.MAX_GENERATED_ITEMS = countGenerated(sys) + 2
+        hourly(sys)
+        local fresh = {}
+        for _, item in ipairs(sys.items) do
+            if not before[item] then
+                table.insert(fresh, item)
+            end
+        end
+        for _, item in ipairs(fresh) do
+            local ok, why = ServerRulesUsedMarket.isAllowed(item, cfg)
+            if ok then
+                item.timeLeft = lifetime
+            else
+                rejected = rejected + 1
+                reasons[why or "?"] = (reasons[why or "?"] or 0) + 1
+                removeOffer(sys, item)
+            end
+        end
+        -- other offers aged one hour during this call: keep them alive
+        for _, item in ipairs(sys.items) do
+            if not isPlayerOffer(item) and before[item] and type(item.timeLeft) == "number" and item.timeLeft < lifetime then
+                item.timeLeft = lifetime
+            end
+        end
+    end
+    -- never more than asked for (newest first out)
+    while countGenerated(sys) > target do
+        for i = #sys.items, 1, -1 do
+            if not isPlayerOffer(sys.items[i]) then
+                removeOffer(sys, sys.items[i])
+                break
+            end
+        end
+    end
+    VehicleSaleSystem.GENERATED_HOURLY_CHANCE = 0
+    VehicleSaleSystem.MAX_GENERATED_ITEMS = oldMax
+    local why = {}
+    for k, v in pairs(reasons) do
+        table.insert(why, k .. " " .. v)
+    end
+    if #why > 0 then
+        ServerRules.log("Gebrauchtmarkt: %d Angebote verworfen (%s)", rejected, table.concat(why, ", "))
+    end
+    return countGenerated(sys), rejected
+end
+
+---Month change: all generated offers out, new ones in
+function ServerRulesUsedMarket.runChange(sys, cfg, reason)
+    local removed = 0
+    if reason == "Monatswechsel" then
+        for i = #sys.items, 1, -1 do
+            local item = sys.items[i]
+            if not isPlayerOffer(item) then
+                removeOffer(sys, item)
+                removed = removed + 1
+            end
+        end
+    end
+    local count, rejected = ServerRulesUsedMarket.generate(sys, cfg.monthlyOffers, cfg)
+    ServerRules.log("Gebrauchtmarkt %s: %d alte Angebote entfernt, jetzt %d Angebote (Ziel %d, %d verworfen)",
+        reason, removed, count, cfg.monthlyOffers, rejected)
+end
+
+function ServerRulesUsedMarket.onPeriodChanged()
+    if g_server ~= nil then
+        ServerRulesUsedMarket.pendingChange = "Monatswechsel"
+    end
+end
+
+function ServerRulesUsedMarket.subscribe()
+    if ServerRulesUsedMarket.subscribed or g_server == nil or g_messageCenter == nil or MessageType == nil or MessageType.PERIOD_CHANGED == nil then
+        return
+    end
+    -- only mark it here; the work runs in the next update, outside the game's own period handling
+    g_messageCenter:subscribe(MessageType.PERIOD_CHANGED, ServerRulesUsedMarket.onPeriodChanged, ServerRulesUsedMarket)
+    ServerRulesUsedMarket.subscribed = true
+end
+
+---Server update: monthly change when due, then give every new offer its condition
 function ServerRulesUsedMarket.update(dt)
     local sys = getSystem()
     if sys == nil or sys.items == nil then
@@ -177,15 +383,45 @@ function ServerRulesUsedMarket.update(dt)
     ServerRulesUsedMarket.timer = ServerRulesUsedMarket.CHECK_INTERVAL
 
     local first = ServerRulesUsedMarket.known == nil
+    local cfg = ServerRulesUsedMarket.getConfig()
+    local monthly = not first and ServerRulesUsedMarket.isMonthlyActive(cfg)
+
+    -- the game makes no offers of its own while the monthly change is on
+    if monthly then
+        if ServerRulesUsedMarket.nativeChance == nil and VehicleSaleSystem ~= nil then
+            ServerRulesUsedMarket.nativeChance = VehicleSaleSystem.GENERATED_HOURLY_CHANCE
+        end
+        if VehicleSaleSystem ~= nil then
+            VehicleSaleSystem.GENERATED_HOURLY_CHANCE = 0
+        end
+        if ServerRulesUsedMarket.pendingChange ~= nil then
+            local reason = ServerRulesUsedMarket.pendingChange
+            ServerRulesUsedMarket.pendingChange = nil
+            local ok, err = pcall(ServerRulesUsedMarket.runChange, sys, cfg, reason)
+            if not ok then
+                if VehicleSaleSystem ~= nil then
+                    VehicleSaleSystem.GENERATED_HOURLY_CHANCE = 0
+                end
+                ServerRules.log("FEHLER Gebrauchtmarkt %s: %s", reason, tostring(err))
+            end
+        end
+    else
+        ServerRulesUsedMarket.pendingChange = nil
+        if ServerRulesUsedMarket.nativeChance ~= nil and VehicleSaleSystem ~= nil then
+            VehicleSaleSystem.GENERATED_HOURLY_CHANCE = ServerRulesUsedMarket.nativeChance
+            ServerRulesUsedMarket.nativeChance = nil
+        end
+    end
+
     if first then
         ServerRulesUsedMarket.known = setmetatable({}, {__mode = "k"})
+        ServerRulesUsedMarket.subscribe()
     end
-    local cfg = ServerRulesUsedMarket.getConfig()
     for _, item in ipairs(sys.items) do
         if not ServerRulesUsedMarket.known[item] then
             ServerRulesUsedMarket.known[item] = true
-            -- offers from the savegame (first look) and offers made while the switch was off stay as they are
-            if not first and cfg.enabled then
+            -- offers from the savegame (first look), from players and those made while the switch was off stay as they are
+            if not first and cfg.enabled and not isPlayerOffer(item) then
                 local ok, err = pcall(ServerRulesUsedMarket.applyCondition, item, cfg)
                 if not ok then
                     ServerRules.log("FEHLER Gebrauchtmarkt: %s", tostring(err))
@@ -194,13 +430,26 @@ function ServerRulesUsedMarket.update(dt)
         end
     end
     if first then
-        ServerRules.log("Gebrauchtmarkt: %s, %d Angebote vorhanden (bleiben unveraendert)%s",
-            cfg.enabled and "Zustand passend zum Preis AN" or "aus", #sys.items,
+        local active = ServerRulesUsedMarket.isMonthlyActive(cfg)
+        ServerRules.log("Gebrauchtmarkt: %s, Monatswechsel %s, %d Angebote vorhanden (bleiben unveraendert)%s",
+            cfg.enabled and "Zustand passend zum Preis AN" or "aus",
+            active and ("AN (" .. cfg.monthlyOffers .. " Angebote)") or "aus", #sys.items,
             getCustomUsedMarket() ~= nil and ", Preise von CustomUsedMarket" or "")
+        -- start: fill up once when the market is almost empty (e.g. right after switching it on)
+        if active and countGenerated(sys) < cfg.monthlyOffers / 2 then
+            ServerRulesUsedMarket.pendingChange = "Start"
+        end
     end
 end
 
 function ServerRulesUsedMarket.reset()
+    if ServerRulesUsedMarket.subscribed and g_messageCenter ~= nil then
+        g_messageCenter:unsubscribeAll(ServerRulesUsedMarket)
+    end
+    ServerRulesUsedMarket.subscribed = false
+    ServerRulesUsedMarket.pendingChange = nil
+    ServerRulesUsedMarket.nativeChance = nil
+    ServerRulesUsedMarket.cumWarned = false
     ServerRulesUsedMarket.known = nil
     ServerRulesUsedMarket.timer = ServerRulesUsedMarket.START_DELAY
     ServerRulesUsedMarket.changed = 0

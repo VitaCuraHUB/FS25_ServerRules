@@ -131,25 +131,26 @@ charge" is reserved for the admin. Purchases, contracts and selling are checked 
 
 ```xml
 <usedMarket enabled="true" damageMax="0.80" wearMax="0.85" ageMinMonths="3" ageMaxMonths="240"
-            hoursMin="10" hoursMax="6000" spread="0.15" minDiscount="0.05" maxDiscount="0.75"/>
+            hoursMin="10" hoursMax="6000" spread="0.15" minDiscount="0.05" maxDiscount="0.80"
+            monthlyOffers="10" minValue="4000" exclude=""/>
 ```
 
-Default: off. Server only. Each **new** used offer gets damage, wear, age and operating hours from
-one random condition that matches its price: a big discount means a machine in poor condition, a
-small discount a well kept one. Offers that already exist are never changed. All attributes except
-`enabled` are optional (defaults shown).
+Default: off. Server only. All attributes except `enabled` are optional (defaults shown).
 
-- With the mod **FS25_CustomUsedMarket** the price stays exactly as that mod sets it (its offer
-  tracking depends on the price); the condition is derived from its discount (`MinDiscount` …
-  `MaxDiscount`). `minDiscount`/`maxDiscount` here are then not used. Number of offers, monthly
-  change and duration are left to that mod.
-- Without it, ServerRules rolls the discount between `minDiscount` and `maxDiscount` and sets the
-  price (rounded to 100).
-
-Suggested CustomUsedMarket settings for a market that changes completely every month (game menu
-→ settings, stored per savegame): MaxOffers 5, MonthlyNewOfferChance 100, NewOffersPerMonth 5,
-OfferDurationMonths 1, ReplaceOldestWhenFull on, MinDiscount 0.05, MaxDiscount 0.80,
-MinimumItemValue 4000.
+- **Monthly change:** at every month change all generated offers are removed and `monthlyOffers`
+  new ones appear (0 = off), picked by the game's own generator from the whole store including
+  mod vehicles. ServerRules drops offers that are hidden in the shop, cost less than `minValue`
+  new, contain a word of `exclude` in their xml file name, or that no role may buy. Between month
+  changes the game makes no further offers and the offers do not expire. When the market is
+  almost empty at server start (e.g. right after switching on), it is filled once. Offers from
+  players (`isGenerated = false`) are never touched.
+- **Condition:** each new offer gets damage, wear, age and operating hours from one random
+  condition that matches its price: a big discount means a machine in poor condition, a small
+  discount a well kept one. ServerRules rolls the discount between `minDiscount` and
+  `maxDiscount` and sets the price (rounded to 100). Offers that already exist are never changed.
+- **FS25_CustomUsedMarket** steers the same thing: if it is loaded, the monthly change stays off
+  and the condition follows its discount (its price stays unchanged). Recommended: do not use it
+  together with this feature.
 
 ### Generated rules
 
