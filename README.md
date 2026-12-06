@@ -152,6 +152,19 @@ Default: off. Server only. All attributes except `enabled` are optional (default
   and the condition follows its discount (its price stays unchanged). Recommended: do not use it
   together with this feature.
 
+### Map icons for vehicles (untested in a running game)
+
+```xml
+<mapIcons vehicles="true"/>
+```
+
+Default: off. Runs on each player's game (the setting is sent to the players). The game gives every
+vehicle a map icon; its kind comes from `<mapHotspot type="..."/>` in the vehicle xml, and without
+that entry the kind is "other". ServerRules changes only that kind to one that fits (cutter,
+harvester, tractor, trailer, trailed tool, tool). The icon itself stays the game's own (clickable,
+hidden while attached, owner as usual). Pallets, big bags and vehicles whose xml switches the icon
+off (`available="false"`) are left alone.
+
 ### Generated rules
 
 The server also reads `serverRules-auto.xml` from the same folder (e.g. written by a balancing

@@ -417,6 +417,7 @@ function listener:deleteMap()
     pcall(ServerRulesFarms.delete)
     pcall(ServerRulesSave.unsubscribe)
     pcall(ServerRulesUsedMarket.reset)
+    pcall(ServerRulesMapIcons.reset)
     ServerRules.gameStarted = false
     ServerRulesRoles.assignment = {}
     ServerRulesRoles.loaded = false
@@ -453,6 +454,11 @@ function listener:update(dt)
     local okF, errF = true, nil
     if ServerRules.isGameRunning() then
         okF, errF = pcall(ServerRulesFarms.update, dt)
+        local okI, errI = pcall(ServerRulesMapIcons.update, dt)
+        if not okI and not ServerRulesMapIcons.updateWarned then
+            ServerRulesMapIcons.updateWarned = true
+            ServerRules.log("Warnung: Kartensymbole: %s", tostring(errI))
+        end
     end
     if not okF and not ServerRulesFarms.warned then
         ServerRulesFarms.warned = true

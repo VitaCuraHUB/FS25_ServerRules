@@ -132,6 +132,9 @@ function ServerRulesSettings.loadAll(dir)
     if merged.farmNotice == nil then
         merged.farmNotice = auto.farmNotice
     end
+    if merged.vehicleIcons == nil then
+        merged.vehicleIcons = auto.vehicleIcons
+    end
     if merged.usedMarket == nil then
         merged.usedMarket = auto.usedMarket
     end
@@ -172,6 +175,8 @@ function ServerRulesSettings.load(path)
     settings.farmExclude = getXMLString(xml, "serverRules.farms#exclude")    -- farmland ids, e.g. "37 12"
     -- <usedMarket enabled="true" .../>: condition of new used offers matching their price (server only)
     settings.usedMarket = ServerRulesUsedMarket.readSettings(xml, "serverRules.usedMarket")
+    -- <mapIcons vehicles="true"/>: fitting map icon for vehicles without one (players' games)
+    settings.vehicleIcons = getXMLBool(xml, "serverRules.mapIcons#vehicles")
 
     local i = 0
     while true do
@@ -469,7 +474,7 @@ function ServerRulesSettings.serializeRules(settings)
     for _, r in ipairs(settings.fillTypeRules or {}) do
         table.insert(lines, table.concat({"F", enc(r.name), enc(r.priceFactor), r.forceDirectSell and "1" or ""}, SEP))
     end
-    table.insert(lines, table.concat({"H", settings.farmMarkers == false and "0" or "1", settings.farmNotice == false and "0" or "1", enc(settings.farmExclude)}, SEP))
+    table.insert(lines, table.concat({"H", settings.farmMarkers == false and "0" or "1", settings.farmNotice == false and "0" or "1", enc(settings.farmExclude), settings.vehicleIcons == true and "1" or "0"}, SEP))
     if ServerRulesRoles ~= nil then
         ServerRulesRoles.serialize(settings, lines)
     end
@@ -494,6 +499,7 @@ function ServerRulesSettings.deserializeRules(text)
             rules.farmMarkers = f[2] ~= "0"
             rules.farmNotice = f[3] ~= "0"
             rules.farmExclude = dec(f[4])
+            rules.vehicleIcons = f[5] == "1"
         elseif f[1] == "F" then
             table.insert(rules.fillTypeRules, {name = dec(f[2]), priceFactor = decNum(f[3]), forceDirectSell = f[4] == "1"})
         elseif ServerRulesRoles ~= nil and string.sub(f[1] or "", 1, 1) == "R" then
