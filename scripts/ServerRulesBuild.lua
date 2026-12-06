@@ -123,7 +123,7 @@ function ServerRulesBuild.logDiagnostics()
     for _, s in ipairs(ServerRulesBuild.SCAN or {}) do
         ServerRulesBuild.scanFunction(s[1], ServerRulesBuild.originals[s[1]])
     end
-    ServerRules.log("Diagnose Bauen: Modus build#anywhere = %s, %s Haken gesetzt (erwartet 9)", getMode(), tostring(ServerRulesBuild.hookCount))
+    ServerRules.log("Diagnose Bauen: Modus build#anywhere = %s, %s Haken gesetzt (erwartet 14)", getMode(), tostring(ServerRulesBuild.hookCount))
 end
 
 -- While ignoreLand > 0 every "is this land owned by the farm" question answers yes.
@@ -248,7 +248,7 @@ function ServerRulesBuild.flushDiag()
         table.insert(lines, string.format("%d x %s", v, k))
     end
     table.sort(lines)
-    for i = 1, math.min(#lines, 15) do
+    for i = 1, math.min(#lines, 25) do
         ServerRules.log("Diagnose Landschaftsbau (%d s): %s", ServerRulesBuild.DIAG_INTERVAL / 1000, lines[i])
     end
     ServerRulesBuild.diag = {}
@@ -289,6 +289,36 @@ function ServerRulesBuild.noteCheck(name, result, relaxed)
     end
 end
 
+ServerRulesBuild.inSculpt = 0
+ServerRulesBuild.ENGINE = {"setTerrainDeformationBlockedAreaMap", "setTerrainDeformationBlockedAreaMaxDisplacement",
+    "writeTerrainDeformationBlockedAreas", "setTerrainDeformationOutsideAreaConstraints"}
+
+---Wraps engine functions of the terrain deformation (global table of the game, getfenv(0)).
+-- Counted for the diagnosis; the blocked area map is left out while a player sculpts if the switch is on.
+function ServerRulesBuild.hookEngine()
+    local G = getfenv ~= nil and getfenv(0) or _G
+    local n = 0
+    for _, name in ipairs(ServerRulesBuild.ENGINE) do
+        local orig = G[name]
+        if type(orig) == "function" then
+            local isMap = name == "setTerrainDeformationBlockedAreaMap"
+            G[name] = function(...)
+                local inSculpt = ServerRulesBuild.inSculpt > 0
+                if isMap and inSculpt and ServerRulesBuild.isBuildingAreaFree() then
+                    ServerRulesBuild.count("Engine: Sperrkarte der Gebaeude beim Planieren weggelassen (Schalter landscapeBuildingAreas)")
+                    return
+                end
+                ServerRulesBuild.count(string.format("Engine: %s%s %s", name, inSculpt and " beim Planieren" or "",
+                    ServerRulesBuild.argText(select(2, ...))))
+                return orig(...)
+            end
+            n = n + 1
+        end
+    end
+    ServerRules.log("Diagnose Landschaftsbau: Engine-Funktionen ueberwacht: %d von %d", n, #ServerRulesBuild.ENGINE)
+    return n
+end
+
 function ServerRulesBuild.installHooks()
     local n = 0
     for _, name in ipairs({"getIsOwnedByFarmAlongLine", "getIsOwnedByFarmAtWorldPosition", "getCanAccessLandAtWorldPosition"}) do
@@ -326,7 +356,10 @@ function ServerRulesBuild.installHooks()
                 ServerRulesBuild.contextName = cls == BuyPlaceableEvent and "Kauf/Platzieren" or "Planieren"
                 ServerRulesBuild.contextChecks = {}
                 local allowed = g_server ~= nil and connection ~= nil and not connection:getIsServer() and ServerRulesBuild.isAllowedConnection(connection)
+                local sculpting = cls == LandscapingSculptEvent and 1 or 0
+                ServerRulesBuild.inSculpt = ServerRulesBuild.inSculpt + sculpting
                 local ok, a, b, c = pcall(withLand, allowed, superFunc, self, connection, ...)
+                ServerRulesBuild.inSculpt = ServerRulesBuild.inSculpt - sculpting
                 if g_server ~= nil and connection ~= nil and not connection:getIsServer() then
                     local parts = {}
                     for k, v in pairs(ServerRulesBuild.contextChecks or {}) do
@@ -371,6 +404,24 @@ function ServerRulesBuild.installHooks()
         end)
         n = n + 1
     end
+    -- 0.10.3: the 0.10.2 test showed every check saying yes and the server answering "success", but the
+    -- ground in a strip around the building did not move. Buildings write their area into the blocked
+    -- area map of the terrain engine (writeTerrainDeformationBlockedAreas); every sculpt passes that map
+    -- to the engine, which then leaves those pixels alone. With the switch the map is not passed while a
+    -- player sculpts (placing buildings is not affected).
+    if Landscaping ~= nil and type(Landscaping.sculpt) == "function" then
+        Landscaping.sculpt = Utils.overwrittenFunction(Landscaping.sculpt, function(self, superFunc, ...)
+            ServerRulesBuild.inSculpt = ServerRulesBuild.inSculpt + 1
+            local r = packValues(pcall(superFunc, self, ...))
+            ServerRulesBuild.inSculpt = ServerRulesBuild.inSculpt - 1
+            if not r[1] then
+                error(r[2])
+            end
+            return unpack(r, 2, r.n)
+        end)
+        n = n + 1
+    end
+    n = n + ServerRulesBuild.hookEngine()
     -- server diagnosis: results of the landscaping checks (counted, not changed)
     local watched = {}
     for _, name in ipairs({"isModificationAreaOnOwnedLand", "isModificationAreaPlacementBlocked", "hasObjectOverlapInModificationArea",
