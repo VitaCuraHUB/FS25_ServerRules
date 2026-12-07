@@ -61,7 +61,16 @@ ServerRulesRoles.TEXTS = {
         sellText = "Verkaufen an fremden Stellen: %s",
         allowed = "erlaubt",
         denied = "gesperrt",
-        notSynced = "Die Regeln werden noch vom Server geladen - bitte kurz warten."
+        notSynced = "Die Regeln werden noch vom Server geladen - bitte kurz warten.",
+        levelMenu = "Gelaende an Gebaeude angleichen (im Gebaeude stehen)",
+        levelOff = "Gelaende angleichen ist aus (Schalter levelToBuilding in serverRules.xml).",
+        levelNoBuilding = "Kein Gebaeude gefunden - bitte im oder direkt am Gebaeude stehen.",
+        levelNoFloor = "%s: Bodenplatte nicht gefunden - nichts geaendert.",
+        levelVehicles = "%s: %s Fahrzeug(e)/Geraet(e) im Bereich (z. B. %s) - bitte erst wegfahren.",
+        levelBusy = "Angleichen laeuft schon - bitte kurz warten.",
+        levelStarted = "%s: Gelaende wird auf Plattenhoehe gebracht (+%s cm, Rampe %s m) ...",
+        levelDone = "%s: Gelaende angeglichen.",
+        levelFailed = "%s: Angleichen fehlgeschlagen (%s)."
     },
     en = {
         buyDenied = "As %s you may not buy this: %s",
@@ -95,7 +104,16 @@ ServerRulesRoles.TEXTS = {
         sellText = "Selling at other selling points: %s",
         allowed = "allowed",
         denied = "blocked",
-        notSynced = "The rules are still loading from the server - please wait a moment."
+        notSynced = "The rules are still loading from the server - please wait a moment.",
+        levelMenu = "Match ground to building (stand inside it)",
+        levelOff = "Matching the ground is off (switch levelToBuilding in serverRules.xml).",
+        levelNoBuilding = "No building found - please stand in or right next to the building.",
+        levelNoFloor = "%s: floor slab not found - nothing changed.",
+        levelVehicles = "%s: %s vehicle(s)/tool(s) in the area (e.g. %s) - please move them first.",
+        levelBusy = "Matching is already running - please wait a moment.",
+        levelStarted = "%s: ground is brought to floor height (+%s cm, ramp %s m) ...",
+        levelDone = "%s: ground matched.",
+        levelFailed = "%s: matching failed (%s)."
     }
 }
 
@@ -460,7 +478,8 @@ function ServerRulesRoles.notifyFarm(farmId, key, ...)
     end
 end
 
-ServerRulesRoles.DIALOG_KEYS = {buyDenied = true, missionDenied = true, sellDenied = true, freeDenied = true, notAdmin = true}
+ServerRulesRoles.DIALOG_KEYS = {buyDenied = true, missionDenied = true, sellDenied = true, freeDenied = true, notAdmin = true,
+    levelOff = true, levelNoBuilding = true, levelNoFloor = true, levelVehicles = true, levelFailed = true, levelDone = true}
 ServerRulesRoles.dialogQueue = {}
 
 function ServerRulesRoles.showNotification(key, args)
@@ -989,6 +1008,8 @@ function ServerRulesRoles.runAdminAction(action, farmId, roleId, connection)
         ServerRulesRoles.setRole(farmId, roleId)
         local role = rules ~= nil and rules.rolesById ~= nil and rules.rolesById[roleId] or nil
         ServerRulesRoles.notify(connection, "roleSet", ServerRulesRoles.getFarmName(farmId), role ~= nil and role.name or ServerRulesRoles.text("noRole"))
+    elseif action == "levelBuilding" then
+        ServerRulesLevel.run(connection, roleId)
     elseif action == "reload" then
         ServerRules.reloadSettings(false)
         ServerRulesRoles.notify(connection, "reloaded", tostring(ServerRules.revision))

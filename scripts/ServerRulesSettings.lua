@@ -138,6 +138,9 @@ function ServerRulesSettings.loadAll(dir)
     if merged.landscapeBuildingAreas == nil then
         merged.landscapeBuildingAreas = auto.landscapeBuildingAreas
     end
+    if merged.levelBuilding == nil then
+        merged.levelBuilding = auto.levelBuilding
+    end
     if merged.handCarry == nil then
         merged.handCarry = auto.handCarry
     end
@@ -187,6 +190,8 @@ function ServerRulesSettings.load(path)
     settings.handCarry = ServerRulesHandCarry.readSettings(xml, "serverRules.handCarry")
     -- <build landscapeBuildingAreas="true"/>: terraform/paint also inside the placement area of buildings
     settings.landscapeBuildingAreas = getXMLBool(xml, "serverRules.build#landscapeBuildingAreas")
+    -- <build levelToBuilding="true" rampWidth="6" rampSlope="25"/>: match the ground to a building (admin, server only)
+    settings.levelBuilding = ServerRulesLevel.readSettings(xml, "serverRules.build")
 
     local i = 0
     while true do

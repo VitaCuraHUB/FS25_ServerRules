@@ -112,6 +112,18 @@ function ServerRulesMenu.chooseRole(farm)
     end, T("menuTitle"), T("chooseRole", tostring(farm.name)), options)
 end
 
+---Admin: match the ground around the building the player stands in (server does the work)
+function ServerRulesMenu.levelBuilding()
+    local pos = ""
+    if g_localPlayer ~= nil and g_localPlayer.getPosition ~= nil then
+        local x, _, z = g_localPlayer:getPosition()
+        if type(x) == "number" then
+            pos = string.format("%.2f;%.2f", x, z)
+        end
+    end
+    sendAdmin("levelBuilding", 0, pos)
+end
+
 function ServerRulesMenu.open()
     if g_gui == nil or g_currentMission == nil then
         return
@@ -126,7 +138,7 @@ function ServerRulesMenu.open()
         return
     end
     local farms = getFarms()
-    local options = {T("adminShowOnly"), T("adminReload"), T("adminSave")}
+    local options = {T("adminShowOnly"), T("adminReload"), T("adminSave"), T("levelMenu")}
     for _, farm in ipairs(farms) do
         table.insert(options, string.format("%s (%s)", tostring(farm.name), roleName(farm.farmId)))
     end
@@ -140,8 +152,10 @@ function ServerRulesMenu.open()
             sendAdmin("reload", 0, "")
         elseif index == 3 then
             sendAdmin("save", 0, "")
-        elseif farms[index - 3] ~= nil then
-            ServerRulesMenu.chooseRole(farms[index - 3])
+        elseif index == 4 then
+            ServerRulesMenu.levelBuilding()
+        elseif farms[index - 4] ~= nil then
+            ServerRulesMenu.chooseRole(farms[index - 4])
         end
     end, T("menuTitle"), T("adminChooseFarm"), options)
 end
