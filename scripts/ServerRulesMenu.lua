@@ -116,9 +116,9 @@ end
 function ServerRulesMenu.levelBuilding()
     local pos = ""
     if g_localPlayer ~= nil and g_localPlayer.getPosition ~= nil then
-        local x, _, z = g_localPlayer:getPosition()
+        local x, y, z = g_localPlayer:getPosition()
         if type(x) == "number" then
-            pos = string.format("%.2f;%.2f", x, z)
+            pos = string.format("%.2f;%.2f;%.2f", x, z, y or 0)
         end
     end
     sendAdmin("levelBuilding", 0, pos)

@@ -211,7 +211,8 @@ The server log shows a summary "Diagnose Landschaftsbau (10 s): …" of the land
 Default: off. Server only, admin only. When a building is placed the game levels the ground to the
 underside of its floor slab, which leaves a step between slab and ground. Stand in (or right next to)
 the building, press **Ctrl+R** and choose "Gelaende an Gebaeude angleichen". The server measures the
-top of the floor (raycast onto the building inside its leveling areas), runs the game's own leveling
+top of the floor (raycasts onto the building inside its leveling areas; if they hit nothing, the floor
+right under the admin, then the admin's own height), runs the game's own leveling
 of that building again, lifted to the floor top (2 cm below), and lets the ground run out as a ramp
 of `rampWidth` metres with at most `rampSlope` percent. It is refused while vehicles, tools or pallets
 stand in the area (building + ramp) – move them first. Neighbouring buildings keep the game's

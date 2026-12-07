@@ -161,8 +161,46 @@ local function deleteObjects(objects)
 end
 
 ---Floor top above the leveling planes: median of (raycast hit - plane height). nil if nothing hit.
+---Collision mask for floors: static objects, buildings, roads (no terrain, no vehicles/players)
+function ServerRulesLevel.floorMask(withTerrain)
+    if CollisionFlag == nil then
+        return nil
+    end
+    local names = {"STATIC_OBJECT", "BUILDING", "ROAD", "STATIC_WORLD"}
+    if withTerrain then
+        table.insert(names, "TERRAIN")
+    end
+    local mask, seen = 0, {}
+    for _, name in ipairs(names) do
+        local v = CollisionFlag[name]
+        if type(v) == "number" and v > 0 and not seen[v] then
+            seen[v] = true
+            mask = mask + v
+        end
+    end
+    return mask > 0 and mask or nil
+end
+
+---Plane height of the leveling areas at x/z (nil if outside all)
+function ServerRulesLevel.planeHeightAt(capture, x, z)
+    for _, a in ipairs(capture.areas) do
+        if not capture.paint[a.object] and type(a.ax) == "number" and type(a.bz) == "number" then
+            local det = a.ax * a.bz - a.az * a.bx
+            if math.abs(det) > 0.0001 then
+                local dx, dz = x - a.x, z - a.z
+                local u = (dx * a.bz - dz * a.bx) / det
+                local v = (a.ax * dz - a.az * dx) / det
+                if u >= -0.05 and u <= 1.05 and v >= -0.05 and v <= 1.05 then
+                    return a.y + u * a.ay + v * a.by
+                end
+            end
+        end
+    end
+    return nil
+end
+
 function ServerRulesLevel.measureLift(capture)
-    local mask = CollisionFlag ~= nil and CollisionFlag.STATIC_OBJECT or nil
+    local mask = ServerRulesLevel.floorMask(false)
     if RaycastUtil == nil or RaycastUtil.raycastClosest == nil or mask == nil then
         return nil, 0, "RaycastUtil/CollisionFlag fehlt"
     end
@@ -176,7 +214,7 @@ function ServerRulesLevel.measureLift(capture)
                     local py = a.y + u * a.ay + v * a.by
                     local pz = a.z + u * a.az + v * a.bz
                     samples = samples + 1
-                    local hitId, _, hy = RaycastUtil.raycastClosest(px, py + 2.5, pz, 0, -1, 0, 3.6, mask)
+                    local hitId, _, hy = RaycastUtil.raycastClosest(px, py + 1.2, pz, 0, -1, 0, 2.4, mask)
                     if hitId ~= nil and hitId ~= 0 and type(hy) == "number" then
                         local d = hy - py
                         if d > -0.05 and d < 1.0 then
@@ -234,21 +272,21 @@ local function playerPosition(connection, posText)
     if connection ~= nil and g_currentMission.getPlayerByConnection ~= nil then
         local ok, player = pcall(g_currentMission.getPlayerByConnection, g_currentMission, connection)
         if ok and player ~= nil and player.getPosition ~= nil then
-            local x, _, z = player:getPosition()
+            local x, y, z = player:getPosition()
             if type(x) == "number" then
-                return x, z
+                return x, z, y
             end
         end
     end
     if connection == nil and g_localPlayer ~= nil and g_localPlayer.getPosition ~= nil then
-        local x, _, z = g_localPlayer:getPosition()
+        local x, y, z = g_localPlayer:getPosition()
         if type(x) == "number" then
-            return x, z
+            return x, z, y
         end
     end
-    local x, z = string.match(tostring(posText or ""), "^(%-?[%d%.]+);(%-?[%d%.]+)$")
+    local x, z, y = string.match(tostring(posText or ""), "^(%-?[%d%.]+);(%-?[%d%.]+);?(%-?[%d%.]*)$")
     if x ~= nil then
-        return tonumber(x), tonumber(z)
+        return tonumber(x), tonumber(z), tonumber(y)
     end
     return nil
 end
@@ -282,7 +320,7 @@ function ServerRulesLevel.runUnsafe(connection, posText)
         notify(connection, "levelFailed", "?", "TerrainDeformation fehlt")
         return
     end
-    local x, z = playerPosition(connection, posText)
+    local x, z, y = playerPosition(connection, posText)
     if x == nil then
         notify(connection, "levelNoBuilding")
         return
@@ -303,10 +341,37 @@ function ServerRulesLevel.runUnsafe(connection, posText)
         return
     end
     local lift, samples, hits = ServerRulesLevel.measureLift(capture)
+    local source = "Messpunkte"
+    local plane = ServerRulesLevel.planeHeightAt(capture, x, z)
+    local underPlayer, playerY = nil, y
+    if lift == nil and plane ~= nil and type(y) == "number" then
+        -- fallback 1: the floor right under the admin (he stands on the slab)
+        local mask = ServerRulesLevel.floorMask(true)
+        if RaycastUtil ~= nil and RaycastUtil.raycastClosest ~= nil and mask ~= nil then
+            local hitId, _, hy = RaycastUtil.raycastClosest(x, y + 0.5, z, 0, -1, 0, 3, mask)
+            if hitId ~= nil and hitId ~= 0 and type(hy) == "number" then
+                underPlayer = hy
+                local d = hy - plane
+                if d > 0.03 and d < 1.0 then
+                    lift, source = d, "unter dem Spieler"
+                end
+            end
+        end
+        -- fallback 2: the admin's own height (feet)
+        if lift == nil then
+            local d = y - plane
+            if d > -0.05 and d < 1.0 then
+                lift, source = d, "Spielerhoehe"
+            end
+        end
+    end
     local o = capture.outside or {}
-    ServerRules.log("Gelaende angleichen: %s (%s), %d Flaechen, Rand (%s, %s, %s), Boden %s von %d Messpunkten, Anhebung %s",
+    ServerRules.log("Gelaende angleichen: %s (%s), %d Flaechen, Rand (%s, %s, %s), Boden %s von %d Messpunkten, Ebene %s, Spieler %s, unter Spieler %s, Anhebung %s (%s)",
         name, tostring(placeable.configFileName), #capture.areas, tostring(o[1]), tostring(o[2]), tostring(o[3]),
-        tostring(hits), samples or 0, lift ~= nil and string.format("%.3f m", lift) or "-")
+        tostring(hits), samples or 0, plane ~= nil and string.format("%.3f", plane) or "-",
+        type(playerY) == "number" and string.format("%.3f", playerY) or "-",
+        underPlayer ~= nil and string.format("%.3f", underPlayer) or "-",
+        lift ~= nil and string.format("%.3f m", lift) or "-", source)
     if lift == nil then
         notify(connection, "levelNoFloor", name)
         return
