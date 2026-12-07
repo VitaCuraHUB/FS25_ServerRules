@@ -62,14 +62,19 @@ ServerRulesRoles.TEXTS = {
         allowed = "erlaubt",
         denied = "gesperrt",
         notSynced = "Die Regeln werden noch vom Server geladen - bitte kurz warten.",
-        levelMenu = "Gelaende an Gebaeude angleichen (im Gebaeude stehen)",
+        levelMenu = "Gelaende an Gebaeude angleichen (Gebaeude ansehen)",
+        levelUndoMenu = "Letztes Angleichen rueckgaengig machen",
+        levelNothing = "%s: Gelaende passt schon - nichts zu aendern.",
+        levelPartly = "%s: %s von %s Punkten konnten nicht geaendert werden - Rest ist angeglichen.",
+        levelNoUndo = "Nichts zum Rueckgaengigmachen (nur das letzte Angleichen seit dem Serverstart).",
+        levelUndone = "%s: Angleichen rueckgaengig gemacht.",
         levelOff = "Gelaende angleichen ist aus (Schalter levelToBuilding in serverRules.xml).",
-        levelNoBuilding = "Kein Gebaeude gefunden - bitte im oder direkt am Gebaeude stehen.",
+        levelNoBuilding = "Kein Gebaeude gefunden - bitte das Gebaeude ansehen oder hineinstellen.",
         levelNoFloor = "%s: Bodenplatte nicht gefunden - nichts geaendert.",
         levelVehicles = "%s: %s Fahrzeug(e)/Geraet(e) im Bereich (z. B. %s) - bitte erst wegfahren.",
         levelBusy = "Angleichen laeuft schon - bitte kurz warten.",
-        levelStarted = "%s: Gelaende wird auf Plattenhoehe gebracht (+%s cm, Rampe %s m) ...",
-        levelDone = "%s: Gelaende angeglichen.",
+        levelStarted = "%s: Gelaende wird angeglichen (%s Punkte, Rampe %s m) ...",
+        levelDone = "%s: Gelaende angeglichen - Rand %s cm genau, steilste Stelle %s %%, %s Punkte unveraendert (Fahrzeuge, Nachbarn).",
         levelFailed = "%s: Angleichen fehlgeschlagen (%s)."
     },
     en = {
@@ -105,14 +110,19 @@ ServerRulesRoles.TEXTS = {
         allowed = "allowed",
         denied = "blocked",
         notSynced = "The rules are still loading from the server - please wait a moment.",
-        levelMenu = "Match ground to building (stand inside it)",
+        levelMenu = "Match ground to building (look at it)",
+        levelUndoMenu = "Undo the last ground matching",
+        levelNothing = "%s: the ground already fits - nothing to change.",
+        levelPartly = "%s: %s of %s points could not be changed - the rest is matched.",
+        levelNoUndo = "Nothing to undo (only the last matching since the server start).",
+        levelUndone = "%s: ground matching undone.",
         levelOff = "Matching the ground is off (switch levelToBuilding in serverRules.xml).",
-        levelNoBuilding = "No building found - please stand in or right next to the building.",
+        levelNoBuilding = "No building found - please look at the building or stand in it.",
         levelNoFloor = "%s: floor slab not found - nothing changed.",
         levelVehicles = "%s: %s vehicle(s)/tool(s) in the area (e.g. %s) - please move them first.",
         levelBusy = "Matching is already running - please wait a moment.",
-        levelStarted = "%s: ground is brought to floor height (+%s cm, ramp %s m) ...",
-        levelDone = "%s: ground matched.",
+        levelStarted = "%s: matching the ground (%s points, ramp %s m) ...",
+        levelDone = "%s: ground matched - edge within %s cm, steepest point %s %%, %s points left as they were (vehicles, neighbours).",
         levelFailed = "%s: matching failed (%s)."
     }
 }
@@ -479,7 +489,8 @@ function ServerRulesRoles.notifyFarm(farmId, key, ...)
 end
 
 ServerRulesRoles.DIALOG_KEYS = {buyDenied = true, missionDenied = true, sellDenied = true, freeDenied = true, notAdmin = true,
-    levelOff = true, levelNoBuilding = true, levelNoFloor = true, levelVehicles = true, levelFailed = true, levelDone = true}
+    levelOff = true, levelNoBuilding = true, levelNoFloor = true, levelVehicles = true, levelFailed = true, levelDone = true,
+    levelPartly = true, levelNothing = true, levelNoUndo = true, levelUndone = true}
 ServerRulesRoles.dialogQueue = {}
 
 function ServerRulesRoles.showNotification(key, args)
@@ -1010,6 +1021,8 @@ function ServerRulesRoles.runAdminAction(action, farmId, roleId, connection)
         ServerRulesRoles.notify(connection, "roleSet", ServerRulesRoles.getFarmName(farmId), role ~= nil and role.name or ServerRulesRoles.text("noRole"))
     elseif action == "levelBuilding" then
         ServerRulesLevel.run(connection, roleId)
+    elseif action == "levelUndo" then
+        ServerRulesLevel.undo(connection)
     elseif action == "reload" then
         ServerRules.reloadSettings(false)
         ServerRulesRoles.notify(connection, "reloaded", tostring(ServerRules.revision))

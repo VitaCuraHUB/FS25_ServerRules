@@ -460,6 +460,13 @@ function listener:update(dt)
             ServerRulesHandCarry.updateWarned = true
             ServerRules.log("Warnung: Tragen von Hand: %s", tostring(errH))
         end
+        if g_server ~= nil then
+            local okL, errL = pcall(ServerRulesLevel.update, dt)
+            if not okL and not ServerRulesLevel.updateWarned then
+                ServerRulesLevel.updateWarned = true
+                ServerRules.log("Warnung: Gelaende angleichen: %s", tostring(errL))
+            end
+        end
         local okI, errI = pcall(ServerRulesMapIcons.update, dt)
         if not okI and not ServerRulesMapIcons.updateWarned then
             ServerRulesMapIcons.updateWarned = true

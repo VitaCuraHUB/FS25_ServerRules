@@ -1,29 +1,52 @@
--- FS25_ServerRules - match the ground around a building to its floor slab (Alex, 07.12.2026, trial)
+-- FS25_ServerRules - match the ground around a building to its floor slab (Alex, 07.12.2026)
 --
--- When a building is placed, the game levels the ground to the building's leveling areas - that is
--- the underside of the floor slab, so after placing there is a step (e.g. 20 cm) between the slab
--- and the ground. This function re-runs the game's own leveling of one building, but
---   1. lifted by the slab: the height comes from a raycast onto the building's floor (static
---      collision) inside its leveling areas, minus 2 cm,
---   2. with a gentle ramp outside: setOutsideAreaConstraints(rampWidth, atan(rampSlope %)).
--- It runs on the server through the game's terrain deformation queue (the same way as when a
--- building is placed). Vehicles/objects standing in the area are not protected by the deformation
--- (collision mask 0, otherwise the building itself blocks it), so the server refuses while a
--- vehicle stands in the area. Neighbouring buildings keep the game's protection (blocked area,
--- 10 cm).
+-- Version 0.12: built from scratch after the 0.11 trials (night test on the server, 07.12.2026).
 --
--- Trigger: admin, Ctrl+R -> "Gelaende an Gebaeude angleichen", standing in or next to the building.
--- Switch: <build levelToBuilding="true" rampWidth="6" rampSlope="25"/> (server only). Default off.
+-- What the game does: when a building is placed, it levels the ground to the building's leveling
+-- areas. Those areas are often much larger than the floor slab (garage: 13 x 18 m area, 12 x 16 m
+-- slab), and with free placement the ground can stay far below the slab (garage: 20-50 cm step).
+-- Re-running the game's own leveling does not help: its area, blocked area map and collision limits
+-- leave a strip next to the building unchanged and its outside smoothing makes waves.
+--
+-- What this does (server, admin):
+--   1. Floor: raycasts onto the building's collision inside its leveling areas; the most common height
+--      is the floor top. The slab outline is the set of raster points (0.5 m) that hit that floor.
+--   2. Target for every terrain vertex around the slab (signed distance to the slab edge d):
+--        under the slab (d <= 0, up to 1.5 m in): floor - 4 cm (hidden, supports the edge)
+--        edge (0 < d <= apron, default 1 m):      floor - 1 cm (flush, drive in without a step)
+--        ramp (apron < d <= apron + L):            blends smoothly (smoothstep) into the existing ground
+--      L = ramp length from the largest height difference at the end of the default ramp and the
+--      maximum slope (rampSlope %), at least rampWidth, at most 25 m. Raise and lower both work.
+--   3. Kept as they are: vertices under other buildings, roads, fences and map objects (collision,
+--      not the virtual leveling area), vertices under vehicles/pallets. The ramp runs out towards them.
+--   4. Applied with own TerrainDeformation objects (one small flat area per vertex, no blocked area
+--      map, no collision limits), through the game's deformation queue. That queue result is sent to
+--      all players by the game (seen by Alex in the 0.11 test). Chunks of 300 vertices; a failed chunk
+--      is split and retried.
+--   5. Check: deviation at the edge, largest slope, points left out - logged and shown to the admin.
+--      The previous heights are kept in memory: "rueckgaengig" restores them (until a server restart).
+--
+-- Trigger: admin, Ctrl+R -> "Gelaende an Gebaeude angleichen". The building is the one the admin
+-- looks at (camera centre), otherwise the one he stands in or next to.
+-- Switch: <build levelToBuilding="true" rampWidth="6" rampSlope="25" apron="1"/> (server only).
 
 ServerRulesLevel = {}
-ServerRulesLevel.DEFAULT_RAMP_WIDTH = 6        -- m
-ServerRulesLevel.DEFAULT_RAMP_SLOPE = 25       -- percent
+ServerRulesLevel.DEFAULT_RAMP_WIDTH = 6        -- m, shortest ramp
+ServerRulesLevel.DEFAULT_RAMP_SLOPE = 25       -- percent, steepest ramp
+ServerRulesLevel.DEFAULT_APRON = 1             -- m, flat strip at floor height
+ServerRulesLevel.MAX_RAMP = 25                 -- m
 ServerRulesLevel.SEARCH_RADIUS = 30            -- m from the building's root, if not standing inside
-ServerRulesLevel.FLOOR_GAP = 0.02              -- terrain stays this much below the floor top
-ServerRulesLevel.BUSY_TIMEOUT = 60000
+ServerRulesLevel.EDGE_GAP = 0.01               -- terrain at the edge this much below the floor top
+ServerRulesLevel.UNDER_GAP = 0.04              -- terrain under the slab this much below the floor top
+ServerRulesLevel.INNER = 1.5                   -- m under the slab that are changed
+ServerRulesLevel.RASTER = 0.5                  -- m, slab raster
+ServerRulesLevel.PROTECT_BLEND = 2             -- m, ramp runs out over this distance towards kept points
+ServerRulesLevel.CHUNK = 300
+ServerRulesLevel.BUSY_TIMEOUT = 120000
 ServerRulesLevel.busySince = nil
+ServerRulesLevel.last = nil                    -- undo: {name, pts}
 
----Reads <build levelToBuilding="..." rampWidth="..." rampSlope="..."/>. nil if not set.
+---Reads <build levelToBuilding="..." .../>. nil if not set.
 function ServerRulesLevel.readSettings(xml, key)
     local enabled = getXMLBool(xml, key .. "#levelToBuilding")
     if enabled == nil then
@@ -31,7 +54,9 @@ function ServerRulesLevel.readSettings(xml, key)
     end
     local width = getXMLFloat(xml, key .. "#rampWidth") or ServerRulesLevel.DEFAULT_RAMP_WIDTH
     local slope = getXMLFloat(xml, key .. "#rampSlope") or ServerRulesLevel.DEFAULT_RAMP_SLOPE
-    return {enabled = enabled, rampWidth = math.max(1, math.min(width, 30)), rampSlope = math.max(2, math.min(slope, 100))}
+    local apron = getXMLFloat(xml, key .. "#apron") or ServerRulesLevel.DEFAULT_APRON
+    return {enabled = enabled, rampWidth = math.max(1, math.min(width, ServerRulesLevel.MAX_RAMP)),
+        rampSlope = math.max(2, math.min(slope, 100)), apron = math.max(0, math.min(apron, 5))}
 end
 
 function ServerRulesLevel.getConfig()
@@ -40,7 +65,12 @@ function ServerRulesLevel.getConfig()
     if c == nil or c.enabled ~= true then
         return nil
     end
+    c.apron = c.apron or ServerRulesLevel.DEFAULT_APRON
     return c
+end
+
+local function log(...)
+    ServerRules.log(...)
 end
 
 local function placeableName(placeable)
@@ -51,6 +81,47 @@ local function placeableName(placeable)
         end
     end
     return tostring(placeable.configFileName or "?")
+end
+
+local function smooth(t)
+    if t <= 0 then
+        return 0
+    elseif t >= 1 then
+        return 1
+    end
+    return t * t * (3 - 2 * t)
+end
+
+local function terrainHeight(x, z)
+    return getTerrainHeightAtWorldPos(g_terrainNode, x, 0, z)
+end
+
+---Collision mask for floors: static objects, buildings, roads (no terrain, no vehicles/players)
+function ServerRulesLevel.floorMask(withTerrain)
+    if CollisionFlag == nil then
+        return nil
+    end
+    local names = {"STATIC_OBJECT", "BUILDING", "ROAD", "STATIC_WORLD"}
+    if withTerrain then
+        table.insert(names, "TERRAIN")
+    end
+    local mask, seen = 0, {}
+    for _, name in ipairs(names) do
+        local v = CollisionFlag[name]
+        if type(v) == "number" and v > 0 and not seen[v] then
+            seen[v] = true
+            mask = mask + v
+        end
+    end
+    return mask > 0 and mask or nil
+end
+
+local function raycastDown(x, y, z, dist, mask)
+    local hitId, _, hy = RaycastUtil.raycastClosest(x, y, z, 0, -1, 0, dist, mask)
+    if hitId ~= nil and hitId ~= 0 and type(hy) == "number" then
+        return hitId, hy
+    end
+    return nil
 end
 
 ---true if x/z lies inside the parallelogram start/width/height (leveling area nodes)
@@ -73,12 +144,13 @@ function ServerRulesLevel.areaContains(area, x, z)
     return a >= -0.05 and a <= 1.05 and b >= -0.05 and b <= 1.05
 end
 
----Nearest building with leveling areas: one the position lies in, else the nearest root within SEARCH_RADIUS
-function ServerRulesLevel.findPlaceable(x, z)
+---Building with leveling areas: one the position lies in, else the nearest root within radius
+function ServerRulesLevel.findPlaceable(x, z, radius)
     local system = g_currentMission ~= nil and g_currentMission.placeableSystem or nil
     if system == nil then
         return nil
     end
+    radius = radius or ServerRulesLevel.SEARCH_RADIUS
     local best, bestDist = nil, math.huge
     for _, placeable in pairs(system.placeables or {}) do
         local spec = placeable.spec_leveling
@@ -96,7 +168,7 @@ function ServerRulesLevel.findPlaceable(x, z)
             if inside then
                 dist = dist - 10000     -- inside always wins
             end
-            if (inside or dist <= ServerRulesLevel.SEARCH_RADIUS) and dist < bestDist then
+            if (inside or dist <= radius) and dist < bestDist then
                 best, bestDist = placeable, dist
             end
         end
@@ -104,13 +176,11 @@ function ServerRulesLevel.findPlaceable(x, z)
     return best
 end
 
----Calls placeable:getDeformationObjects with TerrainDeformation methods temporarily wrapped.
--- capture.areas: {object, x, y, z, ax, ay, az, bx, by, bz}; capture.paint[object] = true for paint objects.
--- With lift ~= nil every area is lifted by lift and the outside constraints / collision mask are replaced.
-function ServerRulesLevel.getObjects(placeable, lift, cfg)
+---Leveling areas of a placeable as the game passes them (getDeformationObjects, nothing applied).
+-- Returns list of {x, y, z, ax, ay, az, bx, by, bz} (side vectors relative), without paint areas.
+function ServerRulesLevel.getAreas(placeable)
     local TD = TerrainDeformation
-    local capture = {areas = {}, paint = {}, outside = nil}
-    local saved = {}
+    local areas, paint, saved = {}, {}, {}
     local function wrap(name, fn)
         if type(TD[name]) == "function" then
             saved[name] = TD[name]
@@ -121,327 +191,645 @@ function ServerRulesLevel.getObjects(placeable, lift, cfg)
         end
     end
     wrap("addArea", function(orig, self, x, y, z, ax, ay, az, bx, by, bz, ...)
-        table.insert(capture.areas, {object = self, x = x, y = y, z = z, ax = ax, ay = ay, az = az, bx = bx, by = by, bz = bz})
-        if lift ~= nil and type(y) == "number" then
-            y = y + lift
-        end
+        table.insert(areas, {object = self, x = x, y = y, z = z, ax = ax, ay = ay, az = az, bx = bx, by = by, bz = bz})
         return orig(self, x, y, z, ax, ay, az, bx, by, bz, ...)
     end)
     wrap("enablePaintingMode", function(orig, self, ...)
-        capture.paint[self] = true
+        paint[self] = true
         return orig(self, ...)
-    end)
-    wrap("setOutsideAreaConstraints", function(orig, self, dist, slope, edge, ...)
-        capture.outside = {dist, slope, edge}
-        if lift ~= nil then
-            return orig(self, cfg.rampWidth, math.atan(cfg.rampSlope / 100), edge, ...)
-        end
-        return orig(self, dist, slope, edge, ...)
-    end)
-    wrap("setDynamicObjectCollisionMask", function(orig, self, mask, ...)
-        if lift ~= nil then
-            return orig(self, 0, ...)
-        end
-        return orig(self, mask, ...)
     end)
     local ok, objects = pcall(placeable.getDeformationObjects, placeable, g_terrainNode, false, false)
     for name, fn in pairs(saved) do
         TD[name] = fn
     end
-    if not ok then
-        return nil, capture, tostring(objects)
-    end
-    return objects or {}, capture, nil
-end
-
-local function deleteObjects(objects)
-    for _, object in ipairs(objects or {}) do
-        pcall(function() object:delete() end)
-    end
-end
-
----Floor top above the leveling planes: median of (raycast hit - plane height). nil if nothing hit.
----Collision mask for floors: static objects, buildings, roads (no terrain, no vehicles/players)
-function ServerRulesLevel.floorMask(withTerrain)
-    if CollisionFlag == nil then
-        return nil
-    end
-    local names = {"STATIC_OBJECT", "BUILDING", "ROAD", "STATIC_WORLD"}
-    if withTerrain then
-        table.insert(names, "TERRAIN")
-    end
-    local mask, seen = 0, {}
-    for _, name in ipairs(names) do
-        local v = CollisionFlag[name]
-        if type(v) == "number" and v > 0 and not seen[v] then
-            seen[v] = true
-            mask = mask + v
+    if ok then
+        for _, object in ipairs(objects or {}) do
+            pcall(function() object:delete() end)
         end
     end
-    return mask > 0 and mask or nil
+    local list = {}
+    for _, a in ipairs(areas) do
+        if not paint[a.object] and type(a.ax) == "number" and type(a.bz) == "number" then
+            table.insert(list, a)
+        end
+    end
+    return list, (not ok) and tostring(objects) or nil
+end
+
+local function areaBounds(areas)
+    local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
+    for _, a in ipairs(areas) do
+        for _, p in ipairs({{a.x, a.z}, {a.x + a.ax, a.z + a.az}, {a.x + a.bx, a.z + a.bz}, {a.x + a.ax + a.bx, a.z + a.az + a.bz}}) do
+            minX, maxX = math.min(minX, p[1]), math.max(maxX, p[1])
+            minZ, maxZ = math.min(minZ, p[2]), math.max(maxZ, p[2])
+        end
+    end
+    return minX, maxX, minZ, maxZ
 end
 
 ---Plane height of the leveling areas at x/z (nil if outside all)
-function ServerRulesLevel.planeHeightAt(capture, x, z)
-    for _, a in ipairs(capture.areas) do
-        if not capture.paint[a.object] and type(a.ax) == "number" and type(a.bz) == "number" then
-            local det = a.ax * a.bz - a.az * a.bx
-            if math.abs(det) > 0.0001 then
-                local dx, dz = x - a.x, z - a.z
-                local u = (dx * a.bz - dz * a.bx) / det
-                local v = (a.ax * dz - a.az * dx) / det
-                if u >= -0.05 and u <= 1.05 and v >= -0.05 and v <= 1.05 then
-                    return a.y + u * a.ay + v * a.by
-                end
+function ServerRulesLevel.planeHeightAt(areas, x, z)
+    for _, a in ipairs(areas) do
+        local det = a.ax * a.bz - a.az * a.bx
+        if math.abs(det) > 0.0001 then
+            local dx, dz = x - a.x, z - a.z
+            local u = (dx * a.bz - dz * a.bx) / det
+            local v = (a.ax * dz - a.az * dx) / det
+            if u >= -0.05 and u <= 1.05 and v >= -0.05 and v <= 1.05 then
+                return a.y + u * a.ay + v * a.by
             end
         end
     end
     return nil
 end
 
-function ServerRulesLevel.measureLift(capture)
+---Floor top: most common raycast hit height (2 cm classes) between plane - 10 cm and plane + 1 m.
+-- Returns floorTop, number of hits in that class, number of samples.
+function ServerRulesLevel.measureFloor(areas)
     local mask = ServerRulesLevel.floorMask(false)
     if RaycastUtil == nil or RaycastUtil.raycastClosest == nil or mask == nil then
-        return nil, 0, "RaycastUtil/CollisionFlag fehlt"
+        return nil, 0, 0
     end
-    local diffs = {}
-    local samples = 0
-    for _, a in ipairs(capture.areas) do
-        if not capture.paint[a.object] and type(a.ax) == "number" and type(a.bz) == "number" then
-            for _, u in ipairs({0.2, 0.5, 0.8}) do
-                for _, v in ipairs({0.2, 0.5, 0.8}) do
-                    local px = a.x + u * a.ax + v * a.bx
-                    local py = a.y + u * a.ay + v * a.by
-                    local pz = a.z + u * a.az + v * a.bz
-                    samples = samples + 1
-                    local hitId, _, hy = RaycastUtil.raycastClosest(px, py + 1.2, pz, 0, -1, 0, 2.4, mask)
-                    if hitId ~= nil and hitId ~= 0 and type(hy) == "number" then
-                        local d = hy - py
-                        if d > -0.05 and d < 1.0 then
-                            table.insert(diffs, d)
+    local classes, samples = {}, 0
+    for _, a in ipairs(areas) do
+        for _, u in ipairs({0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9}) do
+            for _, v in ipairs({0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9}) do
+                local px, py, pz = a.x + u * a.ax + v * a.bx, a.y + u * a.ay + v * a.by, a.z + u * a.az + v * a.bz
+                samples = samples + 1
+                local _, hy = raycastDown(px, py + 1.2, pz, 2.4, mask)
+                if hy ~= nil and hy - py > -0.1 and hy - py < 1.0 then
+                    local key = math.floor((hy - py) / 0.02 + 0.5)
+                    local c = classes[key] or {n = 0, sum = 0}
+                    c.n, c.sum = c.n + 1, c.sum + (hy - py)
+                    classes[key] = c
+                end
+            end
+        end
+    end
+    local best = nil
+    for _, c in pairs(classes) do
+        if best == nil or c.n > best.n then
+            best = c
+        end
+    end
+    if best == nil then
+        return nil, 0, samples
+    end
+    return best.sum / best.n, best.n, samples       -- offset over the plane
+end
+
+---Slab outline: raster over the leveling areas (+2 m); signed distance field (chamfer) around it.
+function ServerRulesLevel.buildSlab(areas, offset, reach)
+    local s = ServerRulesLevel.RASTER
+    local mask = ServerRulesLevel.floorMask(false)
+    local minX, maxX, minZ, maxZ = areaBounds(areas)
+    local rx0, rx1, rz0, rz1 = minX - 2, maxX + 2, minZ - 2, maxZ + 2
+    local gx0, gz0 = rx0 - reach - 2, rz0 - reach - 2
+    local nx = math.floor((rx1 + reach + 2 - gx0) / s) + 2
+    local nz = math.floor((rz1 + reach + 2 - gz0) / s) + 2
+    local inside, hits = {}, 0
+    local bx0, bx1, bz0, bz1 = math.huge, -math.huge, math.huge, -math.huge
+    for j = 1, nz do
+        local z = gz0 + (j - 1) * s
+        if z >= rz0 and z <= rz1 then
+            for i = 1, nx do
+                local x = gx0 + (i - 1) * s
+                if x >= rx0 and x <= rx1 then
+                    local plane = ServerRulesLevel.planeHeightAt(areas, x, z)
+                    if plane ~= nil then
+                        local floor = plane + offset
+                        local _, hy = raycastDown(x, floor + 1.0, z, 1.6, mask)
+                        if hy ~= nil and math.abs(hy - floor) < 0.05 then
+                            inside[(j - 1) * nx + i] = true
+                            hits = hits + 1
+                            bx0, bx1, bz0, bz1 = math.min(bx0, x), math.max(bx1, x), math.min(bz0, z), math.max(bz1, z)
                         end
                     end
                 end
             end
         end
     end
-    if #diffs == 0 then
-        return nil, samples, nil
+    if hits == 0 then
+        return nil
     end
-    table.sort(diffs)
-    return diffs[math.floor((#diffs + 1) / 2)], samples, #diffs
+    local slab = {s = s, gx0 = gx0, gz0 = gz0, nx = nx, nz = nz, hits = hits, bx0 = bx0, bx1 = bx1, bz0 = bz0, bz1 = bz1, offset = offset}
+    slab.dOut, slab.dIn = {}, {}
+    for k = 1, nx * nz do
+        if inside[k] then
+            slab.dOut[k], slab.dIn[k] = 0, 1e9
+        else
+            slab.dOut[k], slab.dIn[k] = 1e9, 0
+        end
+    end
+    ServerRulesLevel.chamferSlab(slab)
+    return slab
 end
 
----Bounding box (x/z) of the leveling areas
-local function areaBounds(capture)
-    local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
-    for _, a in ipairs(capture.areas) do
-        if not capture.paint[a.object] and type(a.ax) == "number" then
-            for _, p in ipairs({{a.x, a.z}, {a.x + a.ax, a.z + a.az}, {a.x + a.bx, a.z + a.bz}, {a.x + a.ax + a.bx, a.z + a.az + a.bz}}) do
-                minX, maxX = math.min(minX, p[1]), math.max(maxX, p[1])
-                minZ, maxZ = math.min(minZ, p[2]), math.max(maxZ, p[2])
+---Distance transform (two-pass chamfer) of slab.dOut / slab.dIn in raster cells
+function ServerRulesLevel.chamferSlab(slab)
+    local nx, nz = slab.nx, slab.nz
+    local function chamfer(d)
+        local a, b = 1, 1.41421
+        for j = 1, nz do
+            for i = 1, nx do
+                local k = (j - 1) * nx + i
+                local v = d[k]
+                if i > 1 then v = math.min(v, d[k - 1] + a) end
+                if j > 1 then
+                    v = math.min(v, d[k - nx] + a)
+                    if i > 1 then v = math.min(v, d[k - nx - 1] + b) end
+                    if i < nx then v = math.min(v, d[k - nx + 1] + b) end
+                end
+                d[k] = v
+            end
+        end
+        for j = nz, 1, -1 do
+            for i = nx, 1, -1 do
+                local k = (j - 1) * nx + i
+                local v = d[k]
+                if i < nx then v = math.min(v, d[k + 1] + a) end
+                if j < nz then
+                    v = math.min(v, d[k + nx] + a)
+                    if i < nx then v = math.min(v, d[k + nx + 1] + b) end
+                    if i > 1 then v = math.min(v, d[k + nx - 1] + b) end
+                end
+                d[k] = v
             end
         end
     end
-    if minX == math.huge then
-        return nil
-    end
-    return minX, maxX, minZ, maxZ
+    chamfer(slab.dOut)
+    chamfer(slab.dIn)
 end
 
----Vehicles (incl. pallets, tools) standing in the box
-function ServerRulesLevel.vehiclesIn(minX, maxX, minZ, maxZ)
-    local n, example = 0, nil
+---Signed distance to the slab edge (m, positive outside)
+function ServerRulesLevel.slabDist(slab, x, z)
+    local i = math.floor((x - slab.gx0) / slab.s + 0.5) + 1
+    local j = math.floor((z - slab.gz0) / slab.s + 0.5) + 1
+    if i < 1 or j < 1 or i > slab.nx or j > slab.nz then
+        return math.huge
+    end
+    local k = (j - 1) * slab.nx + i
+    if slab.dOut[k] > 0 then
+        return slab.dOut[k] * slab.s - slab.s * 0.5
+    end
+    return -(slab.dIn[k] * slab.s - slab.s * 0.5)
+end
+
+---Fallback slab for buildings without floor collision: the leveling areas themselves
+function ServerRulesLevel.areaSlab(areas, reach)
+    local s = ServerRulesLevel.RASTER
+    local minX, maxX, minZ, maxZ = areaBounds(areas)
+    local slab = {s = s, gx0 = minX - reach - 2, gz0 = minZ - reach - 2, bx0 = minX, bx1 = maxX, bz0 = minZ, bz1 = maxZ, offset = 0, hits = 0}
+    slab.nx = math.floor((maxX + reach + 2 - slab.gx0) / s) + 2
+    slab.nz = math.floor((maxZ + reach + 2 - slab.gz0) / s) + 2
+    slab.dOut, slab.dIn = {}, {}
+    for j = 1, slab.nz do
+        for i = 1, slab.nx do
+            local k = (j - 1) * slab.nx + i
+            local x, z = slab.gx0 + (i - 1) * s, slab.gz0 + (j - 1) * s
+            local inside = ServerRulesLevel.planeHeightAt(areas, x, z) ~= nil
+            slab.dOut[k], slab.dIn[k] = inside and 0 or 1e9, inside and 1e9 or 0
+        end
+    end
+    return slab
+end
+
+---Node belongs to the placeable? (walks up the scene graph)
+local function ownerOf(node, roots)
+    local n = node
+    for _ = 1, 80 do
+        if n == nil or n == 0 then
+            return nil
+        end
+        local p = roots[n]
+        if p ~= nil then
+            return p
+        end
+        n = getParent(n)
+    end
+    return nil
+end
+
+---Vehicles (incl. pallets, tools) as circles
+local function vehicleCircles()
+    local list = {}
     local system = g_currentMission.vehicleSystem
     for _, vehicle in pairs(system ~= nil and system.vehicles or {}) do
         if not vehicle.isDeleted and vehicle.rootNode ~= nil then
             local x, _, z = getWorldTranslation(vehicle.rootNode)
-            if x >= minX and x <= maxX and z >= minZ and z <= maxZ then
-                n = n + 1
-                if example == nil then
-                    local ok, name = pcall(function() return vehicle:getName() end)
-                    example = ok and name or tostring(vehicle.configFileName)
+            local size = vehicle.size or {}
+            local r = math.max(tonumber(size.length) or 3, tonumber(size.width) or 2) * 0.5 + 0.75
+            table.insert(list, {x = x, z = z, r = r, vehicle = vehicle})
+        end
+    end
+    return list
+end
+
+---Plan: target heights for all terrain vertices around the slab
+function ServerRulesLevel.plan(placeable, slab, floorTop, cfg)
+    local unit = getTerrainHeightmapUnitSize(g_terrainNode)
+    local half = getTerrainSize(g_terrainNode) * 0.5
+    local H = floorTop - ServerRulesLevel.EDGE_GAP
+    local apron = cfg.apron
+    local function snap(v)
+        return math.floor((v + half) / unit + 0.5) * unit - half
+    end
+    local function eachVertex(r, fn)
+        for x = snap(slab.bx0 - r), slab.bx1 + r + unit * 0.5, unit do
+            for z = snap(slab.bz0 - r), slab.bz1 + r + unit * 0.5, unit do
+                fn(x, z)
+            end
+        end
+    end
+    -- what must stay: other buildings/roads/fences/map objects (collision near the ground), vehicles
+    local roots = {}
+    for _, p in pairs(g_currentMission.placeableSystem.placeables or {}) do
+        if p.rootNode ~= nil then
+            roots[p.rootNode] = p
+        end
+    end
+    local mask = ServerRulesLevel.floorMask(false)
+    local vehicles = vehicleCircles()
+    local reachMax = apron + ServerRulesLevel.MAX_RAMP
+    local kept, keptVehicles, vehicleNames = {}, 0, {}
+    local verts = {}
+    eachVertex(reachMax, function(x, z)
+        local d = ServerRulesLevel.slabDist(slab, x, z)
+        if d > reachMax or d < -ServerRulesLevel.INNER then
+            return
+        end
+        local c = terrainHeight(x, z)
+        local v = {x = x, z = z, d = d, c = c}
+        if d > 0 then
+            for _, vc in ipairs(vehicles) do
+                if (vc.x - x) ^ 2 + (vc.z - z) ^ 2 <= vc.r * vc.r then
+                    v.kept = "vehicle"
+                    v.vehicle = vc.vehicle
+                    break
+                end
+            end
+            if v.kept == nil then
+                local hitId, hy = raycastDown(x, c + 3, z, 3.6, mask)
+                if hitId ~= nil then
+                    if ownerOf(hitId, roots) ~= placeable then
+                        v.kept = "object"           -- other building, road, fence, map object
+                    elseif hy < floorTop - 0.06 or (hy > floorTop + 0.06 and hy < floorTop + 1.8) then
+                        v.kept = "own"              -- low part of the building itself (pit, ramp, step)
+                    end                             -- floor level = slab edge, higher = roof: ignored
+                end
+            end
+        end
+        if v.kept ~= nil then
+            table.insert(kept, v)
+        end
+        table.insert(verts, v)
+    end)
+    -- ramp length from the height difference at the end of the shortest ramp
+    -- (repeated: a longer ramp reaches further out, where the ground may differ more)
+    local L, maxDiff = cfg.rampWidth, 0
+    for _ = 1, 4 do
+        local probe = apron + L
+        for _, v in ipairs(verts) do
+            if v.kept == nil and math.abs(v.d - probe) <= unit * 0.75 then
+                maxDiff = math.max(maxDiff, math.abs(v.c - H))
+            end
+        end
+        local newL = math.max(cfg.rampWidth, math.min(ServerRulesLevel.MAX_RAMP, maxDiff * 1.5 / (cfg.rampSlope / 100)))
+        if newL <= L + 0.5 then
+            L = math.max(L, newL)
+            break
+        end
+        L = newL
+    end
+    local reach = apron + L
+    -- distance to the nearest kept point (brute force over kept points nearby)
+    local pts, nKept, vehiclesInReach = {}, 0, {}
+    keptVehicles = 0
+    for _, v in ipairs(verts) do
+        if v.d <= reach then
+            if v.kept ~= nil then
+                nKept = nKept + 1
+                if v.vehicle ~= nil and not vehiclesInReach[v.vehicle] then
+                    vehiclesInReach[v.vehicle] = true
+                    keptVehicles = keptVehicles + 1
+                end
+            else
+                local t
+                if v.d <= 0 then
+                    -- under the slab (hidden): supports the edge, and nothing pokes through the floor
+                    t = floorTop - ServerRulesLevel.UNDER_GAP
+                elseif v.d <= apron then
+                    t = H
+                else
+                    local w = smooth((v.d - apron) / L)
+                    if #kept > 0 then
+                        local best = math.huge
+                        for _, k in ipairs(kept) do
+                            local dd = (k.x - v.x) ^ 2 + (k.z - v.z) ^ 2
+                            if dd < best then
+                                best = dd
+                            end
+                        end
+                        w = math.max(w, 1 - smooth(math.sqrt(best) / ServerRulesLevel.PROTECT_BLEND))
+                    end
+                    t = H + (v.c - H) * w
+                end
+                if t ~= nil and math.abs(t - v.c) > 0.003 then
+                    v.t = t
+                    table.insert(pts, v)
                 end
             end
         end
     end
-    return n, example
+    return pts, {unit = unit, H = H, L = L, maxDiff = maxDiff, kept = nKept, keptVehicles = keptVehicles, reach = reach}
 end
 
-local function playerPosition(connection, posText)
-    if connection ~= nil and g_currentMission.getPlayerByConnection ~= nil then
-        local ok, player = pcall(g_currentMission.getPlayerByConnection, g_currentMission, connection)
-        if ok and player ~= nil and player.getPosition ~= nil then
-            local x, y, z = player:getPosition()
-            if type(x) == "number" then
-                return x, z, y
+---One TerrainDeformation object: a small flat area at each vertex, no limits
+local function makeObject(pts, i1, i2, unit, field)
+    local object = TerrainDeformation.new(g_terrainNode)
+    local h = unit * 0.45
+    for i = i1, i2 do
+        local p = pts[i]
+        object:addArea(p.x - h, p[field], p.z - h, 2 * h, 0, 0, 0, 0, 2 * h, -1, false)
+    end
+    object:setOutsideAreaConstraints(0, 1.309, 1.309)
+    object:setBlockedAreaMaxDisplacement(100)
+    object:setDynamicObjectCollisionMask(0)
+    object:setDynamicObjectMaxDisplacement(100)
+    return object
+end
+
+---Applies pts (height in field "t" or "c") in chunks; failed chunks are split and retried.
+function ServerRulesLevel.apply(pts, unit, field, onDone)
+    local job = {queue = {}, ok = 0, failed = 0, failedPoints = 0}
+    local function nextChunk()
+        local c = table.remove(job.queue, 1)
+        if c == nil then
+            onDone(job)
+            return
+        end
+        job.cur = {object = makeObject(pts, c[1], c[2], unit, field), i1 = c[1], i2 = c[2]}
+        g_terrainDeformationQueue:queueJob(job.cur.object, false, "callback", job)
+    end
+    function job.callback(self, errorCode, volume, blockedName)
+        local cur = self.cur
+        pcall(function() cur.object:delete() end)
+        if errorCode == TerrainDeformation.STATE_SUCCESS then
+            self.ok = self.ok + 1
+        else
+            local n = cur.i2 - cur.i1 + 1
+            log("Gelaende angleichen: Teil %d-%d Status %s (Volumen %s, blockiert %s)%s", cur.i1, cur.i2, tostring(errorCode),
+                tostring(volume), tostring(blockedName), n > 8 and " - wird geteilt" or " - aufgegeben")
+            if n > 8 then
+                local m = math.floor((cur.i1 + cur.i2) / 2)
+                table.insert(self.queue, 1, {m + 1, cur.i2})
+                table.insert(self.queue, 1, {cur.i1, m})
+            else
+                self.failed = self.failed + 1
+                self.failedPoints = self.failedPoints + n
+            end
+        end
+        nextChunk()
+    end
+    -- chunks of CHUNK points
+    job.queue = {}
+    for i = 1, #pts, ServerRulesLevel.CHUNK do
+        table.insert(job.queue, {i, math.min(#pts, i + ServerRulesLevel.CHUNK - 1)})
+    end
+    nextChunk()
+end
+
+---Result check: deviation at the edge, largest slope of the ramp
+function ServerRulesLevel.check(pts, info)
+    local unit = info.unit
+    local edge, err, off, index = 0, 0, 0, {}
+    for _, p in ipairs(pts) do
+        p.h = terrainHeight(p.x, p.z)
+        err = math.max(err, math.abs(p.h - p.t))
+        if math.abs(p.h - p.t) > 0.03 then
+            off = off + 1
+        end
+        if p.d > 0 and p.d <= 1 then
+            edge = math.max(edge, math.abs(p.h - info.H))
+        end
+        index[string.format("%d,%d", math.floor(p.x / unit + 0.5), math.floor(p.z / unit + 0.5))] = p
+    end
+    local slope = 0
+    for _, p in ipairs(pts) do
+        if p.d > 0 then
+            local ix, iz = math.floor(p.x / unit + 0.5), math.floor(p.z / unit + 0.5)
+            for _, nb in ipairs({{1, 0}, {0, 1}}) do
+                local q = index[string.format("%d,%d", ix + nb[1], iz + nb[2])]
+                if q ~= nil and q.d > 0 then
+                    slope = math.max(slope, math.abs(p.h - q.h) / unit)
+                end
             end
         end
     end
-    if connection == nil and g_localPlayer ~= nil and g_localPlayer.getPosition ~= nil then
-        local x, y, z = g_localPlayer:getPosition()
-        if type(x) == "number" then
-            return x, z, y
+    return edge, err, off, slope
+end
+
+---Height profile in 8 directions from the slab (log only)
+function ServerRulesLevel.profile(slab, floorTop, label)
+    local cx, cz = (slab.bx0 + slab.bx1) / 2, (slab.bz0 + slab.bz1) / 2
+    local lines = {}
+    for k = 0, 7 do
+        local ang = k * math.pi / 4
+        local dx, dz = math.cos(ang), math.sin(ang)
+        local r = 0
+        while r < 60 and ServerRulesLevel.slabDist(slab, cx + dx * r, cz + dz * r) <= 0 do
+            r = r + 0.25
+        end
+        local parts = {}
+        for _, d in ipairs({0, 0.5, 1, 2, 3, 4, 6, 8, 10}) do
+            local h = terrainHeight(cx + dx * (r + d), cz + dz * (r + d))
+            table.insert(parts, string.format("%+.0f", (h - floorTop) * 100))
+        end
+        table.insert(lines, string.format("%d: %s", k * 45, table.concat(parts, " ")))
+    end
+    log("Gelaende angleichen: Profil %s (cm zur Platte bei 0/0.5/1/2/3/4/6/8/10 m) %s", label, table.concat(lines, " | "))
+end
+
+local function lookAndPosition(connection, posText)
+    local f = {}
+    -- centimetres as integers (a decimal comma in some locales would break floats)
+    for v in string.gmatch(tostring(posText or "") .. ";", "([^;]*);") do
+        local n = tonumber(v)
+        table.insert(f, n ~= nil and n / 100 or false)
+    end
+    for i = 1, 5 do
+        if f[i] == false then f[i] = nil end
+    end
+    local x, z, y = nil, nil, nil
+    if connection ~= nil and g_currentMission.getPlayerByConnection ~= nil then
+        local ok, player = pcall(g_currentMission.getPlayerByConnection, g_currentMission, connection)
+        if ok and player ~= nil and player.getPosition ~= nil then
+            x, y, z = player:getPosition()
         end
     end
-    local x, z, y = string.match(tostring(posText or ""), "^(%-?[%d%.]+);(%-?[%d%.]+);?(%-?[%d%.]*)$")
-    if x ~= nil then
-        return tonumber(x), tonumber(z), tonumber(y)
+    if type(x) ~= "number" and f[1] ~= nil and f[2] ~= nil then
+        x, z, y = f[1], f[2], f[3]
     end
-    return nil
+    if type(x) ~= "number" and connection == nil and g_dedicatedServer == nil and g_localPlayer ~= nil and g_localPlayer.getPosition ~= nil then
+        x, y, z = g_localPlayer:getPosition()
+    end
+    return x, z, y, f[4], f[5]
 end
 
 local function notify(connection, key, ...)
     ServerRulesRoles.notify(connection, key, ...)
 end
 
----Server: admin action "levelBuilding" (posText = "x;z" of the player as fallback)
+---Server: admin action "levelBuilding" (posText = "x;z;y;lookX;lookZ" from the admin's game)
 function ServerRulesLevel.run(connection, posText)
     local ok, err = pcall(ServerRulesLevel.runUnsafe, connection, posText)
     if not ok then
         ServerRulesLevel.busySince = nil
-        ServerRules.log("FEHLER Gelaende angleichen: %s", tostring(err))
+        log("FEHLER Gelaende angleichen: %s", tostring(err))
         notify(connection, "levelFailed", "?", tostring(err))
     end
 end
 
-function ServerRulesLevel.runUnsafe(connection, posText)
+local function startCheck(connection)
     local cfg = ServerRulesLevel.getConfig()
     if cfg == nil then
         notify(connection, "levelOff")
-        return
+        return nil
     end
-    local now = g_time or 0
+    local now = getTimeSec ~= nil and getTimeSec() * 1000 or (g_time or 0)
     if ServerRulesLevel.busySince ~= nil and now - ServerRulesLevel.busySince < ServerRulesLevel.BUSY_TIMEOUT then
         notify(connection, "levelBusy")
+        return nil
+    end
+    if TerrainDeformation == nil or g_terrainDeformationQueue == nil or g_terrainNode == nil or RaycastUtil == nil then
+        notify(connection, "levelFailed", "?", "TerrainDeformation/RaycastUtil fehlt")
+        return nil
+    end
+    return cfg, now
+end
+
+function ServerRulesLevel.runUnsafe(connection, posText)
+    local cfg, now = startCheck(connection)
+    if cfg == nil then
         return
     end
-    if TerrainDeformation == nil or g_terrainDeformationQueue == nil or g_terrainNode == nil then
-        notify(connection, "levelFailed", "?", "TerrainDeformation fehlt")
-        return
+    local x, z, y, lx, lz = lookAndPosition(connection, posText)
+    local placeable = nil
+    if lx ~= nil and lz ~= nil then
+        placeable = ServerRulesLevel.findPlaceable(lx, lz, 15)
     end
-    local x, z, y = playerPosition(connection, posText)
-    if x == nil then
-        notify(connection, "levelNoBuilding")
-        return
+    if placeable == nil and x ~= nil then
+        placeable = ServerRulesLevel.findPlaceable(x, z)
     end
-    local placeable = ServerRulesLevel.findPlaceable(x, z)
     if placeable == nil then
-        ServerRules.log("Gelaende angleichen: kein Gebaeude bei %.1f / %.1f", x, z)
+        log("Gelaende angleichen: kein Gebaeude bei %s / %s (Blick %s / %s)", tostring(x), tostring(z), tostring(lx), tostring(lz))
         notify(connection, "levelNoBuilding")
         return
     end
     local name = placeableName(placeable)
-
-    -- pass 1: only look (areas, outside constraints), then measure the floor
-    local objects, capture, err = ServerRulesLevel.getObjects(placeable, nil, cfg)
-    deleteObjects(objects)
-    if objects == nil then
-        notify(connection, "levelFailed", name, tostring(err))
+    local areas, err = ServerRulesLevel.getAreas(placeable)
+    if #areas == 0 then
+        notify(connection, "levelFailed", name, err or "keine Planierflaeche")
         return
     end
-    local lift, samples, hits = ServerRulesLevel.measureLift(capture)
-    local source = "Messpunkte"
-    local plane = ServerRulesLevel.planeHeightAt(capture, x, z)
-    local underPlayer, playerY = nil, y
-    if lift == nil and plane ~= nil and type(y) == "number" then
-        -- fallback 1: the floor right under the admin (he stands on the slab)
-        local mask = ServerRulesLevel.floorMask(true)
-        if RaycastUtil ~= nil and RaycastUtil.raycastClosest ~= nil and mask ~= nil then
-            local hitId, _, hy = RaycastUtil.raycastClosest(x, y + 0.5, z, 0, -1, 0, 3, mask)
-            if hitId ~= nil and hitId ~= 0 and type(hy) == "number" then
-                underPlayer = hy
-                local d = hy - plane
-                if d > 0.03 and d < 1.0 then
-                    lift, source = d, "unter dem Spieler"
-                end
-            end
-        end
-        -- fallback 2: the admin's own height (feet)
-        if lift == nil then
-            local d = y - plane
-            if d > -0.05 and d < 1.0 then
-                lift, source = d, "Spielerhoehe"
-            end
+
+    -- floor top
+    local offset, hits, samples = ServerRulesLevel.measureFloor(areas)
+    local source = "Gebaeudeboden"
+    if offset == nil and type(y) == "number" and x ~= nil then
+        local plane = ServerRulesLevel.planeHeightAt(areas, x, z)
+        if plane ~= nil and y - plane > -0.05 and y - plane < 1.0 then
+            offset, source = y - plane, "Spielerhoehe"
         end
     end
-    local o = capture.outside or {}
-    ServerRules.log("Gelaende angleichen: %s (%s), %d Flaechen, Rand (%s, %s, %s), Boden %s von %d Messpunkten, Ebene %s, Spieler %s, unter Spieler %s, Anhebung %s (%s)",
-        name, tostring(placeable.configFileName), #capture.areas, tostring(o[1]), tostring(o[2]), tostring(o[3]),
-        tostring(hits), samples or 0, plane ~= nil and string.format("%.3f", plane) or "-",
-        type(playerY) == "number" and string.format("%.3f", playerY) or "-",
-        underPlayer ~= nil and string.format("%.3f", underPlayer) or "-",
-        lift ~= nil and string.format("%.3f m", lift) or "-", source)
-    if lift == nil then
-        notify(connection, "levelNoFloor", name)
-        return
-    end
-    lift = math.max(0, lift - ServerRulesLevel.FLOOR_GAP)
-
-    local minX, maxX, minZ, maxZ = areaBounds(capture)
-    if minX == nil then
-        notify(connection, "levelNoFloor", name)
-        return
-    end
-    local m = cfg.rampWidth
-    local nVehicles, example = ServerRulesLevel.vehiclesIn(minX - m, maxX + m, minZ - m, maxZ + m)
-    if nVehicles > 0 then
-        ServerRules.log("Gelaende angleichen: %s abgelehnt - %d Fahrzeuge im Bereich (z. B. %s)", name, nVehicles, tostring(example))
-        notify(connection, "levelVehicles", name, nVehicles, tostring(example))
-        return
-    end
-
-    -- pass 2: the real objects, lifted, with ramp and without collision mask
-    local objects2, capture2, err2 = ServerRulesLevel.getObjects(placeable, lift, cfg)
-    if objects2 == nil then
-        notify(connection, "levelFailed", name, tostring(err2))
-        return
-    end
-    local jobs = {}
-    for _, object in ipairs(objects2) do
-        if capture2.paint[object] then
-            pcall(function() object:delete() end)
+    local reachMax = cfg.apron + ServerRulesLevel.MAX_RAMP
+    local slab = nil
+    if offset ~= nil and source == "Gebaeudeboden" then
+        if hits < math.max(4, samples * 0.2) then
+            log("Gelaende angleichen: %s - Boden unsicher (%d von %d Messpunkten), nehme die Planierflaeche", name, hits, samples)
+            offset, source = nil, nil
         else
-            table.insert(jobs, object)
+            slab = ServerRulesLevel.buildSlab(areas, offset, reachMax)
+            if slab ~= nil and slab.hits < 8 then
+                log("Gelaende angleichen: %s - Bodenplatte zu klein (%d Rasterpunkte), nehme die Planierflaeche", name, slab.hits)
+                slab, offset, source = nil, nil, nil
+            end
         end
     end
-    if #jobs == 0 then
-        notify(connection, "levelFailed", name, "keine Planierflaeche")
+    if slab == nil then
+        -- no floor collision: the leveling areas are the floor (offset from the player or 0)
+        if source ~= "Spielerhoehe" then
+            offset, source = 0, "Planierflaeche"
+        end
+        slab = ServerRulesLevel.areaSlab(areas, reachMax)
+        ServerRulesLevel.chamferSlab(slab)
+    end
+    local planeY = areas[1].y + (areas[1].ay + areas[1].by) * 0.5
+    local floorTop = (ServerRulesLevel.planeHeightAt(areas, (slab.bx0 + slab.bx1) / 2, (slab.bz0 + slab.bz1) / 2) or planeY) + offset
+
+    local pts, info = ServerRulesLevel.plan(placeable, slab, floorTop, cfg)
+    log("Gelaende angleichen: %s (%s), Boden %.3f aus %s (%s von %s Messpunkten), Platte %d Rasterpunkte, Rand %.1f m, Rampe %.1f m (Unterschied bis %.2f m), %d Punkte zu aendern, %d bleiben (davon bei %d Fahrzeugen)",
+        name, tostring(placeable.configFileName), floorTop, source, tostring(hits), tostring(samples), slab.hits or 0, cfg.apron, info.L,
+        info.maxDiff, #pts, info.kept, info.keptVehicles)
+    ServerRulesLevel.profile(slab, floorTop, "vorher")
+    if #pts == 0 then
+        notify(connection, "levelNothing", name)
         return
     end
+
     ServerRulesLevel.busySince = now
-    local job = {index = 1, objects = jobs, name = name, connection = connection,
-        bounds = {minX - m, maxX + m, minZ - m, maxZ + m}, lift = lift}
-    function job.callback(self, errorCode, displacedVolume, blockedObjectName)
-        local object = self.objects[self.index]
-        pcall(function() object:delete() end)
-        local success = TerrainDeformation.STATE_SUCCESS == nil or errorCode == TerrainDeformation.STATE_SUCCESS
-        ServerRules.log("Gelaende angleichen: %s Teil %d/%d -> Status %s, Volumen %s, blockiert von %s", self.name, self.index,
-            #self.objects, tostring(errorCode), tostring(displacedVolume), tostring(blockedObjectName))
-        if not success then
-            ServerRulesLevel.busySince = nil
-            notify(self.connection, "levelFailed", self.name, "Status " .. tostring(errorCode))
-            for i = self.index + 1, #self.objects do
-                pcall(function() self.objects[i]:delete() end)
-            end
-            return
-        end
-        self.index = self.index + 1
-        if self.objects[self.index] ~= nil then
-            g_terrainDeformationQueue:queueJob(self.objects[self.index], false, "callback", self)
-            return
-        end
+    notify(connection, "levelStarted", name, #pts, string.format("%.0f", info.L))
+    local t0 = getTimeSec ~= nil and getTimeSec() or 0
+    ServerRulesLevel.apply(pts, info.unit, "t", function(job)
         ServerRulesLevel.busySince = nil
-        local b = self.bounds
+        local edge, errMax, off, slope = ServerRulesLevel.check(pts, info)
+        ServerRulesLevel.last = {name = name, pts = pts, unit = info.unit}
+        local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
+        for _, p in ipairs(pts) do
+            minX, maxX, minZ, maxZ = math.min(minX, p.x), math.max(maxX, p.x), math.min(minZ, p.z), math.max(maxZ, p.z)
+        end
         pcall(function()
             if g_currentMission.aiSystem ~= nil then
-                g_currentMission.aiSystem:setAreaDirty(b[1], b[2], b[3], b[4])
+                g_currentMission.aiSystem:setAreaDirty(minX, maxX, minZ, maxZ)
             end
         end)
-        ServerRules.log("Gelaende angleichen: %s fertig (Anhebung %.2f m)", self.name, self.lift)
-        notify(self.connection, "levelDone", self.name)
+        log("Gelaende angleichen: %s fertig in %.1f s - %d Teile ok, %d Teile (%d Punkte) nicht moeglich; Rand max %.1f cm neben der Platte, Ziel max %.1f cm daneben (%d Punkte > 3 cm), steilste Stelle %.0f %%",
+            name, (getTimeSec ~= nil and getTimeSec() or 0) - t0, job.ok, job.failed, job.failedPoints, edge * 100, errMax * 100, off, slope * 100)
+        ServerRulesLevel.profile(slab, floorTop, "nachher")
+        if job.failedPoints > 0 then
+            notify(connection, "levelPartly", name, job.failedPoints, #pts)
+        else
+            notify(connection, "levelDone", name, string.format("%.0f", edge * 100), string.format("%.0f", slope * 100), info.kept)
+        end
+    end)
+end
+
+---Server: admin action "levelUndo" - restores the heights before the last run
+function ServerRulesLevel.undo(connection)
+    local ok, err = pcall(function()
+        local cfg, now = startCheck(connection)
+        if cfg == nil then
+            return
+        end
+        local last = ServerRulesLevel.last
+        if last == nil then
+            notify(connection, "levelNoUndo")
+            return
+        end
+        ServerRulesLevel.busySince = now
+        ServerRulesLevel.apply(last.pts, last.unit, "c", function(job)
+            ServerRulesLevel.busySince = nil
+            ServerRulesLevel.last = nil
+            log("Gelaende angleichen: %s rueckgaengig gemacht (%d Teile ok, %d Punkte nicht moeglich)", last.name, job.ok, job.failedPoints)
+            notify(connection, "levelUndone", last.name)
+        end)
+    end)
+    if not ok then
+        ServerRulesLevel.busySince = nil
+        log("FEHLER Gelaende angleichen rueckgaengig: %s", tostring(err))
+        notify(connection, "levelFailed", "?", tostring(err))
     end
-    ServerRules.log("Gelaende angleichen: %s - Anhebung %.2f m, Rampe %.1f m mit %.0f %%, %d Teil(e)", name, lift, cfg.rampWidth, cfg.rampSlope, #jobs)
-    notify(connection, "levelStarted", name, math.floor(lift * 100 + 0.5), cfg.rampWidth)
-    g_terrainDeformationQueue:queueJob(jobs[1], false, "callback", job)
+end
+
+function ServerRulesLevel.update(dt)
 end

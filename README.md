@@ -202,21 +202,32 @@ these limits are lifted too. Changing the ground under a building can leave it f
 vehicles or objects standing in the brush can be lifted or fall when the ground under them moves.
 The server log shows a summary "Diagnose Landschaftsbau (10 s): …" of the landscaping checks.
 
-### Match the ground to a building (trial, untested in a running game)
+### Match the ground to a building (tested on a dedicated server, not yet by a player)
 
 ```xml
-<build levelToBuilding="true" rampWidth="6" rampSlope="25"/>
+<build levelToBuilding="true" rampWidth="6" rampSlope="25" apron="1"/>
 ```
 
-Default: off. Server only, admin only. When a building is placed the game levels the ground to the
-underside of its floor slab, which leaves a step between slab and ground. Stand in (or right next to)
-the building, press **Ctrl+R** and choose "Gelaende an Gebaeude angleichen". The server measures the
-top of the floor (raycasts onto the building inside its leveling areas; if they hit nothing, the floor
-right under the admin, then the admin's own height), runs the game's own leveling
-of that building again, lifted to the floor top (2 cm below), and lets the ground run out as a ramp
-of `rampWidth` metres with at most `rampSlope` percent. It is refused while vehicles, tools or pallets
-stand in the area (building + ramp) – move them first. Neighbouring buildings keep the game's
-protection. The change goes through the game's terrain deformation queue like placing a building.
+Default: off. Server only, admin only. When a building is placed, the game levels the ground to its
+leveling area, which is often larger than the floor slab, and with free placement the ground can stay
+well below the slab (a step at the entrance). This function makes the ground flush with the floor:
+
+1. Look at the building (or stand in it), press **Ctrl+R**, choose "Gelaende an Gebaeude angleichen".
+2. The server finds the floor top (raycasts onto the building) and the slab outline (0.5 m raster),
+   then sets every terrain vertex: under the slab edge 4 cm below the floor (hidden), `apron` metres
+   around the slab flush (1 cm below the floor), then a smooth ramp into the existing ground. The ramp
+   is at least `rampWidth` m long and long enough for at most `rampSlope` percent (up to 25 m). The
+   ground is raised or lowered as needed.
+3. Left as they are: ground under other buildings, roads, fences and map objects (their collision,
+   not their virtual leveling area) and under vehicles, pallets and tools - the ramp runs out towards
+   them. Move vehicles away first if the ground under them should change too.
+4. The result is reported (accuracy at the edge, steepest point, points left as they were). "Letztes
+   Angleichen rueckgaengig machen" in the same menu restores the previous heights (only the last run,
+   until the server restarts).
+
+Buildings without a recognisable floor (tents, houses) use their leveling area as the floor. The
+change goes through the game's terrain deformation queue, like placing a building; the game sends the
+result to all players.
 
 ### Generated rules
 
