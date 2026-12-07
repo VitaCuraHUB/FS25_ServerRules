@@ -569,6 +569,10 @@ end
 -- With <build landscapeBuildingAreas="true"/> ServerRules runs that clearing for every building of a farm
 -- (owner not 0) once it stands for UNBLOCK_DELAY ms; the building itself stays. The map is saved with the
 -- savegame, so switching off does not block the areas again (placing a building again blocks its area).
+-- 0.13.1: NO LONGER CALLED. Those jobs also smooth the ground around the building (outside area
+-- constraints 5/10/1 m, 75 deg) and undid hand-made or levelled ground after every restart (Alex,
+-- 07.12.2026). Since 0.10.6 the blocked-area limits are lifted while landscaping (installHooks), which
+-- is all that is needed. The functions stay only for reference.
 ServerRulesBuild.UNBLOCK_INTERVAL = 5000
 ServerRulesBuild.UNBLOCK_DELAY = 30000
 ServerRulesBuild.unblockTimer = 0
@@ -664,11 +668,6 @@ function ServerRulesBuild.updateUnblock(dt)
 end
 
 function ServerRulesBuild.update(dt)
-    local okU, errU = pcall(ServerRulesBuild.updateUnblock, dt)
-    if not okU and not ServerRulesBuild.unblockWarned then
-        ServerRulesBuild.unblockWarned = true
-        ServerRules.log("Warnung: Gebaeudeflaechen freigeben: %s", tostring(errU))
-    end
     ServerRulesBuild.diagTimer = ServerRulesBuild.diagTimer + (dt or 0)
     if ServerRulesBuild.diagTimer >= ServerRulesBuild.DIAG_INTERVAL then
         ServerRulesBuild.diagTimer = 0
