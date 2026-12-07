@@ -229,6 +229,19 @@ Buildings without a recognisable floor (tents, houses) use their leveling area a
 change goes through the game's terrain deformation queue, like placing a building; the game sends the
 result to all players.
 
+### Hide map NPCs (untested in a running game)
+
+```xml
+<npcs hide="GRANDPA"/>
+```
+
+Default: none hidden. Names as in the map's `maps_npcs.xml` (e.g. `GRANDPA`, `FARMER`, `FORESTER`,
+`HELPER`, `ANIMAL_DEALER`), separated by spaces or commas. On the server and on every player's game the
+listed NPCs are moved 10 m below their spot (no figure, too far away for the "talk to" prompt) and
+their map icon is hidden. The NPC itself stays: land, contracts and the savegame are unchanged, and no
+base game file is touched. The server writes `NPC ausgeblendet: <name>` to the log. Removing a name
+shows the NPC again after the next restart.
+
 ### Generated rules
 
 The server also reads `serverRules-auto.xml` from the same folder (e.g. written by a balancing

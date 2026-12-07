@@ -144,6 +144,9 @@ function ServerRulesSettings.loadAll(dir)
     if merged.handCarry == nil then
         merged.handCarry = auto.handCarry
     end
+    if merged.hiddenNpcs == nil then
+        merged.hiddenNpcs = auto.hiddenNpcs
+    end
     if merged.usedMarket == nil then
         merged.usedMarket = auto.usedMarket
     end
@@ -192,6 +195,8 @@ function ServerRulesSettings.load(path)
     settings.landscapeBuildingAreas = getXMLBool(xml, "serverRules.build#landscapeBuildingAreas")
     -- <build levelToBuilding="true" rampWidth="6" rampSlope="25"/>: match the ground to a building (admin, server only)
     settings.levelBuilding = ServerRulesLevel.readSettings(xml, "serverRules.build")
+    -- <npcs hide="GRANDPA"/>: hide these map NPCs (server and players)
+    settings.hiddenNpcs = ServerRulesNpcs.readSettings(xml, "serverRules.npcs")
 
     local i = 0
     while true do
@@ -491,6 +496,9 @@ function ServerRulesSettings.serializeRules(settings)
     end
     table.insert(lines, table.concat({"H", settings.farmMarkers == false and "0" or "1", settings.farmNotice == false and "0" or "1", enc(settings.farmExclude), settings.vehicleIcons == true and "1" or "0",
         (settings.handCarry ~= nil and settings.handCarry.enabled) and "1" or "0", settings.landscapeBuildingAreas == true and "1" or "0"}, SEP))
+    if settings.hiddenNpcs ~= nil and settings.hiddenNpcs ~= "" then
+        table.insert(lines, table.concat({"N", enc(settings.hiddenNpcs)}, SEP))
+    end
     if ServerRulesRoles ~= nil then
         ServerRulesRoles.serialize(settings, lines)
     end
@@ -518,6 +526,8 @@ function ServerRulesSettings.deserializeRules(text)
             rules.vehicleIcons = f[5] == "1"
             rules.handCarry = f[6] == "1"
             rules.landscapeBuildingAreas = f[7] == "1"
+        elseif f[1] == "N" then
+            rules.hiddenNpcs = dec(f[2])
         elseif f[1] == "F" then
             table.insert(rules.fillTypeRules, {name = dec(f[2]), priceFactor = decNum(f[3]), forceDirectSell = f[4] == "1"})
         elseif ServerRulesRoles ~= nil and string.sub(f[1] or "", 1, 1) == "R" then

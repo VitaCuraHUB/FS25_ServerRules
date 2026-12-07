@@ -55,7 +55,16 @@ function ServerRules.reloadSettings(isStart)
         ServerRules.writeCheckFile()
     end
     if not isStart then
+        ServerRules.applyNpcs()
         ServerRules.broadcastSnapshot()
+    end
+end
+
+---Hide the NPCs of the list (server: after loading and after a changed file; players: when the rules arrive)
+function ServerRules.applyNpcs()
+    local ok, err = pcall(ServerRulesNpcs.apply)
+    if not ok then
+        ServerRules.log("Warnung: NPC ausblenden: %s", tostring(err))
     end
 end
 
@@ -302,6 +311,7 @@ function ServerRules.onRulesChunk(revision, chunkIndex, chunkCount, text)
         c.rulesRevision = revision
         c.rulesPending = nil
         ServerRulesVehicles.rulesChanged()
+        ServerRules.applyNpcs()
         local points, productions, storage = ServerRulesProductions.applyAll(c.rules)
         ServerRules.log("Produktionsregeln vom Server uebernommen (Stand %d): %d Gebaeude, %d Rezepte, %d Lagerplaetze geaendert",
             revision, points, productions, storage)
@@ -385,6 +395,8 @@ function ServerRules.onAllLoaded()
     end
     -- save when players leave (a paused empty server makes no autosave)
     pcall(ServerRulesSave.subscribe)
+    -- hidden map NPCs (also when the settings file is broken: uses the early loaded settings)
+    ServerRules.applyNpcs()
     -- roles first: even with a broken settings file the assignment must not get lost
     local n = ServerRulesRoles.load()
     if ServerRules.settings == nil then
@@ -419,6 +431,7 @@ function listener:deleteMap()
     pcall(ServerRulesUsedMarket.reset)
     pcall(ServerRulesMapIcons.reset)
     pcall(ServerRulesHandCarry.reset)
+    pcall(ServerRulesNpcs.reset)
     ServerRules.gameStarted = false
     ServerRulesRoles.assignment = {}
     ServerRulesRoles.loaded = false
@@ -563,6 +576,8 @@ end
 ServerRulesRoles.installHooks()
 -- building outside the own land (I-34)
 ServerRulesBuild.installHooks()
+-- hidden map NPCs: before the map places them
+ServerRulesNpcs.installHooks()
 
 if FSCareerMissionInfo ~= nil and FSCareerMissionInfo.saveToXMLFile ~= nil then
     FSCareerMissionInfo.saveToXMLFile = Utils.appendedFunction(FSCareerMissionInfo.saveToXMLFile, function(missionInfo, ...)
