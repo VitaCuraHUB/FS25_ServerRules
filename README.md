@@ -241,6 +241,26 @@ their map icon is hidden. The NPC itself stays: land, contracts and the savegame
 base game file is touched. The server writes `NPC ausgeblendet: <name>` to the log. Removing a name
 shows the NPC again after the next restart.
 
+### Move the pallet place of a building (tested on a dedicated server, not yet by a player)
+
+```xml
+<pallets>
+    <move building="sheepGoatBarn.xml" near="-209.86 7.83" x="8" z="-15.3" turn="90"/>
+</pallets>
+```
+
+Default: nothing moved. For buildings that spawn pallets (wool, eggs, honey, production goods) whose
+pallet place is blocked, e.g. by another building. `building` is the end of the building's xml file
+name; `near` (optional) is the world x z of the building, then only the building within 3 m is changed.
+`x`/`z` are the new centre of all pallet rows in the building's own coordinates (metres, as in its
+i3d), `turn` an extra rotation of the rows in degrees. After loading, the server moves the spawn places
+(if they share a parent node, that node, so the pallet trigger moves along), puts them on the ground
+and recalculates the place data the game uses for spawning. Mod files and savegame stay unchanged;
+pallets already standing somewhere are not moved. The server writes `Palettenplatz verlegt: ...` with
+the old and new position to the log. Changes take effect after a restart; removing the entry restores
+the original place after the next restart. The new place must be free: the game itself only checks
+for other pallets and vehicles there, not for walls or fences.
+
 ### Generated rules
 
 The server also reads `serverRules-auto.xml` from the same folder (e.g. written by a balancing

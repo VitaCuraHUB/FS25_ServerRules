@@ -56,8 +56,18 @@ function ServerRules.reloadSettings(isStart)
     end
     if not isStart then
         ServerRules.applyNpcs()
+        ServerRules.applyPallets()
         ServerRules.broadcastSnapshot()
     end
+end
+
+---Move pallet places of buildings (server only)
+function ServerRules.applyPallets()
+    local ok, err = pcall(ServerRulesPallets.apply)
+    if not ok then
+        ServerRules.log("Warnung: Palettenplatz: %s", tostring(err))
+    end
+    ServerRulesPallets.loaded = true
 end
 
 ---Hide the NPCs of the list (server: after loading and after a changed file; players: when the rules arrive)
@@ -397,6 +407,8 @@ function ServerRules.onAllLoaded()
     pcall(ServerRulesSave.subscribe)
     -- hidden map NPCs (also when the settings file is broken: uses the early loaded settings)
     ServerRules.applyNpcs()
+    -- moved pallet places
+    ServerRules.applyPallets()
     -- roles first: even with a broken settings file the assignment must not get lost
     local n = ServerRulesRoles.load()
     if ServerRules.settings == nil then
@@ -432,6 +444,7 @@ function listener:deleteMap()
     pcall(ServerRulesMapIcons.reset)
     pcall(ServerRulesHandCarry.reset)
     pcall(ServerRulesNpcs.reset)
+    pcall(ServerRulesPallets.reset)
     ServerRules.gameStarted = false
     ServerRulesRoles.assignment = {}
     ServerRulesRoles.loaded = false
@@ -578,6 +591,7 @@ ServerRulesRoles.installHooks()
 ServerRulesBuild.installHooks()
 -- hidden map NPCs: before the map places them
 ServerRulesNpcs.installHooks()
+ServerRulesPallets.installHooks()
 
 if FSCareerMissionInfo ~= nil and FSCareerMissionInfo.saveToXMLFile ~= nil then
     FSCareerMissionInfo.saveToXMLFile = Utils.appendedFunction(FSCareerMissionInfo.saveToXMLFile, function(missionInfo, ...)

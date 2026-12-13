@@ -147,6 +147,9 @@ function ServerRulesSettings.loadAll(dir)
     if merged.hiddenNpcs == nil then
         merged.hiddenNpcs = auto.hiddenNpcs
     end
+    if merged.palletMoves == nil then
+        merged.palletMoves = auto.palletMoves
+    end
     if merged.usedMarket == nil then
         merged.usedMarket = auto.usedMarket
     end
@@ -197,6 +200,8 @@ function ServerRulesSettings.load(path)
     settings.levelBuilding = ServerRulesLevel.readSettings(xml, "serverRules.build")
     -- <npcs hide="GRANDPA"/>: hide these map NPCs (server and players)
     settings.hiddenNpcs = ServerRulesNpcs.readSettings(xml, "serverRules.npcs")
+    -- <pallets><move building="sheepGoatBarn.xml" x="5" z="-12"/></pallets>: move pallet places (server only)
+    settings.palletMoves = ServerRulesPallets.readSettings(xml, "serverRules.pallets")
 
     local i = 0
     while true do
