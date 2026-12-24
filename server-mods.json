@@ -9,15 +9,15 @@
                  },
                  {
                      "datei":  "FS25_Auftragsketten.zip",
-                     "version":  "0.10.0.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_Auftragsketten/releases/download/v0.10.0/FS25_Auftragsketten.zip",
-                     "sha256":  "08D7FAACBE3604D5F2586766A1C22C103B5FEFE7F3774A3DA611DCF3E36BAFBA"
+                     "version":  "0.10.1.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_Auftragsketten/releases/download/v0.10.1/FS25_Auftragsketten.zip",
+                     "sha256":  "6334C54E4B3D1E8166829BFC424E6F87208703690BF348BD1699B14BCC809E33"
                  },
                  {
                      "datei":  "FS25_Hofwirtschaft.zip",
-                     "version":  "1.1.0.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_Hofwirtschaft/releases/download/v1.1.0/FS25_Hofwirtschaft.zip",
-                     "sha256":  "B5229753899167B27EB235A4108C026591DC1ECF109A2279322C717C9E1F9844"
+                     "version":  "1.1.1.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_Hofwirtschaft/releases/download/v1.1.1/FS25_Hofwirtschaft.zip",
+                     "sha256":  "C7E9282176EF95630C9BE97EB4D47998A8FC3DE1A39A352EC2A9309F455DE875"
                  },
                  {
                      "datei":  "FS25_AutoDrive.zip",
