@@ -104,7 +104,7 @@ function ServerRulesSettings.loadAll(dir)
         return auto, warnings, broken, files
     end
     local merged = manual
-    for _, listName in ipairs({"priceRules", "productionRules", "storageRules", "vehicleRules", "siloRules", "incomeRules"}) do
+    for _, listName in ipairs({"priceRules", "productionRules", "pointRules", "storageRules", "vehicleRules", "siloRules", "incomeRules"}) do
         local list = {}
         for _, r in ipairs(auto[listName] or {}) do
             table.insert(list, r)
@@ -379,6 +379,7 @@ end
 --   </production>
 --   <production mod="FS25_X" cyclesFactor="0.1" costsFactor="5" inputFactor="1" outputFactor="0.5"/>
 --   <storage item="FS25_X/xml/bakery.xml" fillType="CAKE" capacity="5000"/>
+--   <point item="FS25_X/xml/factory.xml" sharedThroughput="true"/>   active recipes share the capacity
 --   <storage mod="FS25_X" capacityFactor="0.5"/>
 -- </productions>
 -- <fillTypes>
@@ -387,6 +388,7 @@ end
 -- Most specific rule wins: item > mod; with id/fillType > without; tie -> later rule.
 function ServerRulesSettings.loadProductionRules(xml, settings, warnings)
     settings.productionRules = {}
+    settings.pointRules = {}
     settings.storageRules = {}
     settings.fillTypeRules = {}
 
@@ -437,6 +439,33 @@ function ServerRulesSettings.loadProductionRules(xml, settings, warnings)
         else
             rule.score = (rule.item ~= nil and 100 or 0) + (rule.mod ~= nil and 10 or 0) + (rule.id ~= nil and 1 or 0)
             table.insert(settings.productionRules, rule)
+        end
+        i = i + 1
+    end
+
+    i = 0
+    while true do
+        local key = string.format("serverRules.productions.point(%d)", i)
+        if not hasXMLProperty(xml, key) then
+            break
+        end
+        local name = string.format("Fabrikregel %d", i + 1)
+        local rule = {
+            order = i,
+            item = ServerRules.normalizeKey(readString(xml, key .. "#item")),
+            mod = readString(xml, key .. "#mod"),
+            sharedThroughput = getXMLBool(xml, key .. "#sharedThroughput")
+        }
+        if rule.mod ~= nil then
+            rule.mod = string.lower(rule.mod)
+        end
+        if rule.item == nil and rule.mod == nil then
+            table.insert(warnings, string.format("%s: item oder mod fehlt - Regel ignoriert", name))
+        elseif rule.sharedThroughput == nil then
+            table.insert(warnings, string.format("%s: sharedThroughput fehlt - Regel ignoriert", name))
+        else
+            rule.score = (rule.item ~= nil and 100 or 0) + (rule.mod ~= nil and 10 or 0)
+            table.insert(settings.pointRules, rule)
         end
         i = i + 1
     end
@@ -558,6 +587,9 @@ function ServerRulesSettings.serializeRules(settings)
         table.insert(lines, table.concat({"P", enc(r.order), enc(r.item), enc(r.mod), enc(r.id), enc(r.cyclesPerHour), enc(r.cyclesFactor),
             enc(r.costsPerHour), enc(r.costsFactor), enc(r.inputFactor), enc(r.outputFactor), encMap(r.inputs), encMap(r.outputs), enc(r.score), r.disabled and "1" or ""}, SEP))
     end
+    for _, r in ipairs(settings.pointRules or {}) do
+        table.insert(lines, table.concat({"T", enc(r.order), enc(r.item), enc(r.mod), r.sharedThroughput and "1" or "0", enc(r.score)}, SEP))
+    end
     for _, r in ipairs(settings.storageRules or {}) do
         table.insert(lines, table.concat({"S", enc(r.order), enc(r.item), enc(r.mod), enc(r.fillType), enc(r.capacity), enc(r.capacityFactor), enc(r.score)}, SEP))
     end
@@ -597,13 +629,15 @@ function ServerRulesSettings.serializeRules(settings)
 end
 
 function ServerRulesSettings.deserializeRules(text)
-    local rules = {productionRules = {}, storageRules = {}, fillTypeRules = {}, vehicleRules = {}, siloRules = {}, incomeRules = {}, hiddenKeys = {}}
+    local rules = {productionRules = {}, pointRules = {}, storageRules = {}, fillTypeRules = {}, vehicleRules = {}, siloRules = {}, incomeRules = {}, hiddenKeys = {}}
     for line in string.gmatch(text or "", "[^\n]+") do
         local f = split(line)
         if f[1] == "P" then
             table.insert(rules.productionRules, {order = decNum(f[2]) or 0, item = dec(f[3]), mod = dec(f[4]), id = dec(f[5]),
                 cyclesPerHour = decNum(f[6]), cyclesFactor = decNum(f[7]), costsPerHour = decNum(f[8]), costsFactor = decNum(f[9]),
                 inputFactor = decNum(f[10]), outputFactor = decNum(f[11]), inputs = decMap(f[12]), outputs = decMap(f[13]), score = decNum(f[14]) or 0, disabled = f[15] == "1"})
+        elseif f[1] == "T" then
+            table.insert(rules.pointRules, {order = decNum(f[2]) or 0, item = dec(f[3]), mod = dec(f[4]), sharedThroughput = f[5] == "1", score = decNum(f[6]) or 0})
         elseif f[1] == "S" then
             table.insert(rules.storageRules, {order = decNum(f[2]) or 0, item = dec(f[3]), mod = dec(f[4]), fillType = dec(f[5]),
                 capacity = decNum(f[6]), capacityFactor = decNum(f[7]), score = decNum(f[8]) or 0})

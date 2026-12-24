@@ -82,6 +82,20 @@ check("Produktion angepasst", pp.productions[1].cyclesPerMinute == 0.5 and pp.pr
 ServerRulesProductions.applyToPoint(pp, nil)
 check("Produktion zurueck", pp.productions[1].cyclesPerMinute == 1 and pp.productions[1].outputs[1].amount == 4)
 
+-- point rule: active recipes share the capacity of the building (balance: many parallel recipes)
+write(auto, '<productions><point item="data/p/farm.xml" sharedThroughput="true"/></productions>')
+write(manual, '')
+ServerRules.reloadSettings(false)
+local farm = {owningPlaceable = {configFileName = "data/p/farm.xml"}, sharedThroughputCapacity = false, productions = {}}
+ServerRulesProductions.applyToPoint(farm, ServerRules.settings)
+check("Fabrikregel: Rezepte teilen sich die Leistung", farm.sharedThroughputCapacity == true)
+local sent = ServerRulesSettings.deserializeRules(ServerRules.rulesText)
+farm.sharedThroughputCapacity = false
+ServerRulesProductions.applyToPoint(farm, sent)
+check("Fabrikregel kommt beim Mitspieler an", farm.sharedThroughputCapacity == true)
+ServerRulesProductions.applyToPoint(farm, nil)
+check("Fabrikregel zurueckgenommen: Original", farm.sharedThroughputCapacity == false)
+
 -- texts
 g_languageShortName = "de"
 check("Umlaute", ServerRulesRoles.text("levelMenu"):find("Gel\195\164nde", 1, true) ~= nil)
