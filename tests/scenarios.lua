@@ -149,3 +149,27 @@ check("delete an Tafel", BOARD.delete == 1)
 ServerRulesBoard = nil
 ServerRules.board("update", 1)
 check("ohne Tafel kein Fehler", true)
+
+-- Hof-Marker: Kaufpreis in der Waehrung und Schreibweise des Spiels (englische Spieler, andere Waehrung)
+do
+    local alt = { g_currentMission, g_farmlandManager, g_i18n, getWorldTranslation, ServerRulesRoles.text, ServerRulesFarms.farms, localToWorld }
+    localToWorld = function() return 0, 0, 0 end
+    local house = { rootNode = 1, spec_farmhouse = {}, getName = function() return "House" end }
+    local shed = { rootNode = 1, typeName = "shed", getName = function() return "Shed" end }
+    getWorldTranslation = function() return 0, 0, 0 end
+    g_currentMission = { placeableSystem = { placeables = { house, shed } } }
+    g_farmlandManager = { getFarmlandAtWorldPosition = function() return { id = 7, price = 1234000 } end, getFarmlandOwner = function() return 0 end }
+    ServerRulesRoles.text = function(_, _, preis) return "Farm " .. tostring(preis) end
+    local function preisText()
+        ServerRulesFarms.farms = nil
+        ServerRulesFarms.init()
+        local f = ServerRulesFarms.farms and ServerRulesFarms.farms[1]
+        return f ~= nil and f.label or ""
+    end
+    g_i18n = { formatMoney = function(_, v) return "$" .. v end }
+    check("Hof-Marker: Preis wie im Spiel", string.find(preisText(), "Farm $1234000", 1, true) ~= nil)
+    g_i18n = nil
+    check("Hof-Marker: ohne Spielfunktion wie bisher", string.find(preisText(), "Farm 1.234.000 \226\130\172", 1, true) ~= nil)
+    g_currentMission, g_farmlandManager, g_i18n, getWorldTranslation, ServerRulesRoles.text, ServerRulesFarms.farms = unpack(alt, 1, 6)
+    localToWorld = alt[7]
+end

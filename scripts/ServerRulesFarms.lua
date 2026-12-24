@@ -68,6 +68,11 @@ local function getOwner(farmlandId)
 end
 
 local function formatMoney(value)
+    -- Waehrung und Schreibweise wie im Spiel (Spieler koennen Dollar oder Pfund eingestellt haben)
+    if g_i18n ~= nil and g_i18n.formatMoney ~= nil then
+        local ok, text = pcall(g_i18n.formatMoney, g_i18n, math.floor((value or 0) / 1000 + 0.5) * 1000, 0, true, true)
+        if ok and type(text) == "string" then return text end
+    end
     local s = tostring(math.floor((value or 0) / 1000 + 0.5) * 1000)
     s = string.reverse(s):gsub("(%d%d%d)", "%1."):reverse()
     return (string.gsub(s, "^%.", "")) .. " \226\130\172"    -- euro sign (UTF-8)
