@@ -9,12 +9,10 @@ models and their own recipes belong to their authors:
 | FS25_AddableTriggers | farmerfivetom |
 | FS25_applePlantage, FS25_dairyProduction | OmaTana |
 | FS25_centralEthanol | Schultz Modding, JacerShepherd |
-| FS25_ExtendedGoodsAndProductions | Fasde |
 | FS25_Feed_mixing_plants | DS-Power |
 | FS25_FishFarming | GWENDAL |
 | FS25_Flour_Crusher | MA7Studio |
 | FS25_GrainDryer | Superfly1842 |
-| FS25_Greenhouse_Wood | NazzaB82 |
 | FS25_orchardsAndGreenhouses_crossplay | MrHector |
 | FS25_supermarketproductions, FS25_townproductions, FS25_Wood_autoload | Lets be having moo |
 | FS25_Woodchips_Processing | FFMT StormNL |
