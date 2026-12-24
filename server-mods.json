@@ -3,21 +3,21 @@
     "mods":  [
                  {
                      "datei":  "FS25_ServerRules.zip",
-                     "version":  "0.18.1.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_ServerRules/releases/download/v0.18.1/FS25_ServerRules.zip",
-                     "sha256":  "FDA495A6436D93C056271101039196723AE83DC76A25D857B4C3AD2810B6C5A3"
+                     "version":  "0.18.2.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_ServerRules/releases/download/v0.18.2/FS25_ServerRules.zip",
+                     "sha256":  "CC60F9B76350FDDF60DD325AD14CB3E261330C67CCF4AE17F40F46FC76B09099"
                  },
                  {
                      "datei":  "FS25_Auftragsketten.zip",
-                     "version":  "0.4.2.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_Auftragsketten/releases/download/v0.4.2/FS25_Auftragsketten.zip",
-                     "sha256":  "5DA8289A0C6E8184B223A5B2C537FFD2709ABD4EACE17AF8E3AF7C78850CCB10"
+                     "version":  "0.9.0.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_Auftragsketten/releases/download/v0.9.0/FS25_Auftragsketten.zip",
+                     "sha256":  "B4ED8466C04F01C0E0A875CA9575CE9E41EC1F03269CFD4CF8AFED6116294928"
                  },
                  {
                      "datei":  "FS25_Hofwirtschaft.zip",
-                     "version":  "1.0.1.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_Hofwirtschaft/releases/download/v1.0.1/FS25_Hofwirtschaft.zip",
-                     "sha256":  "BA73B46A4C639EB22C725BF7792C2DD7C654606139AA78BAE04FCD8C351811DE"
+                     "version":  "1.0.2.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_Hofwirtschaft/releases/download/v1.0.2/FS25_Hofwirtschaft.zip",
+                     "sha256":  "4AACF010832778F5FDE8CD823855C112B596BB85AF8BF6146631A5D32C25A1E6"
                  },
                  {
                      "datei":  "FS25_AutoDrive.zip",
