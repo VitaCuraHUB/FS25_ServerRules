@@ -254,6 +254,40 @@ end
 
 local originalSetOutputMode = nil
 
+---A good that a building only passes on (output = input of the same recipe, for example a distributor). Selling it directly would
+-- turn cheap goods from the shop into money without any work.
+function ServerRulesProductions.isPassedOn(pp, fillTypeId)
+    for _, production in ipairs(pp.productions or {}) do
+        local isInput, isOutput = false, false
+        for _, input in ipairs(production.inputs or {}) do
+            isInput = isInput or input.type == fillTypeId
+        end
+        for _, output in ipairs(production.outputs or {}) do
+            isOutput = isOutput or output.type == fillTypeId
+        end
+        if isInput and isOutput then
+            return true
+        end
+    end
+    return false
+end
+
+---Savegames from before this rule: goods that are only passed on go back to the storage
+function ServerRulesProductions.stopPassedOnSales(pp)
+    if pp.outputFillTypeIdsDirectSell == nil or ProductionPoint.OUTPUT_MODE == nil or next(pp.outputFillTypeIdsDirectSell) == nil then
+        return
+    end
+    local list = {}
+    for fillTypeId, isOn in pairs(pp.outputFillTypeIdsDirectSell) do
+        if isOn and not ServerRulesProductions.forcedDirectSell[fillTypeId] and ServerRulesProductions.isPassedOn(pp, fillTypeId) then
+            table.insert(list, fillTypeId)
+        end
+    end
+    for _, fillTypeId in ipairs(list) do
+        pp:setOutputDistributionMode(fillTypeId, ProductionPoint.OUTPUT_MODE.KEEP)
+    end
+end
+
 ---Switches every forced output of this production point to "sell directly"
 function ServerRulesProductions.enforceDirectSell(pp)
     if pp.productions == nil or ProductionPoint.OUTPUT_MODE == nil or next(ServerRulesProductions.forcedDirectSell) == nil then
@@ -473,6 +507,9 @@ if ProductionPoint ~= nil and ProductionPoint.setOutputDistributionMode ~= nil t
     ProductionPoint.setOutputDistributionMode = Utils.overwrittenFunction(ProductionPoint.setOutputDistributionMode, function(self, superFunc, fillTypeId, mode, ...)
         if fillTypeId ~= nil and ServerRulesProductions.forcedDirectSell[fillTypeId] and ProductionPoint.OUTPUT_MODE ~= nil then
             mode = ProductionPoint.OUTPUT_MODE.DIRECT_SELL
+        elseif ProductionPoint.OUTPUT_MODE ~= nil and mode == ProductionPoint.OUTPUT_MODE.DIRECT_SELL
+            and ServerRulesProductions.isPassedOn(self, fillTypeId) then
+            mode = ProductionPoint.OUTPUT_MODE.KEEP
         end
         return superFunc(self, fillTypeId, mode, ...)
     end)
@@ -513,6 +550,7 @@ function ServerRulesProductions.update(dt)
     local forced = ServerRulesProductions.forcedDirectSell
     for _, pp in ipairs(ServerRulesProductions.points) do
         if not pp.isDeleted and pp.productions ~= nil then
+            pcall(ServerRulesProductions.stopPassedOnSales, pp)
             local doneFt = {}
             for _, production in ipairs(pp.productions) do
                 if next(forced) ~= nil and ProductionPoint.OUTPUT_MODE ~= nil and pp.setOutputDistributionMode ~= nil then

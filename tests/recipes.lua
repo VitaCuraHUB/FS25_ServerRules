@@ -66,6 +66,25 @@ check(R.add(places, K, board) == true and places.v[K .. ".palletSpawner.spawnPla
 places = building({[K .. ".palletSpawner.spawnPlaces.spawnPlace(0)#fillTypes"] = "BOARDS", [K .. ".palletSpawner.spawnPlaces.spawnPlace(1)#startNode"] = "x"})
 check(R.add(places, K, board) == true and places.v[K .. ".palletSpawner.spawnPlaces.spawnPlace(0)#fillTypes"] == "BOARDS", "a free place is enough")
 
+-- a place for water only is the last choice
+local neck = building({[K .. ".sellingStation.unloadTrigger(0)#fillTypes"] = "WATER", [K .. ".sellingStation.unloadTrigger(1)#fillTypes"] = "WOODCHIPS"})
+check(R.add(neck, K, board) == true and neck.v[K .. ".sellingStation.unloadTrigger(0)#fillTypes"] == "WATER"
+    and neck.v[K .. ".sellingStation.unloadTrigger(1)#fillTypes"] == "WOODCHIPS STRAW", "straw goes to the pit, not to the filler neck for water")
+neck = building({[K .. ".sellingStation.unloadTrigger(0)#fillTypes"] = "WATER"})
+check(R.add(neck, K, board) == true and neck.v[K .. ".sellingStation.unloadTrigger(0)#fillTypes"] == "WATER STRAW WOODCHIPS", "only a filler neck: better than nothing")
+
+-- goods that a building only passes on are never sold directly
+local P = ServerRulesProductions
+local passing = {productions = {{inputs = {{type = 1}}, outputs = {{type = 1}}}, {inputs = {{type = 2}}, outputs = {{type = 3}}}, {inputs = {{type = 3}}, outputs = {{type = 4}}}}}
+check(P.isPassedOn(passing, 1) and not P.isPassedOn(passing, 2) and not P.isPassedOn(passing, 3) and not P.isPassedOn(passing, 4), "passed on = in and out of the same recipe")
+local savedModes, modes = ProductionPoint.OUTPUT_MODE, {}
+ProductionPoint.OUTPUT_MODE = {KEEP = 0, DIRECT_SELL = 1, AUTO_DELIVER = 2}
+passing.outputFillTypeIdsDirectSell = {[1] = true, [3] = true}
+passing.setOutputDistributionMode = function(_, ft, mode) modes[ft] = mode end
+P.stopPassedOnSales(passing)
+check(modes[1] == 0 and modes[3] == nil, "old savegame: the passed on good goes back to the storage, real products stay on sale")
+ProductionPoint.OUTPUT_MODE = savedModes
+
 -- the list that ships with the mod
 local ids, files = {}, 0
 for _, r in ipairs(R.LIST) do

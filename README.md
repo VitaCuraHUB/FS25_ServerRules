@@ -128,6 +128,8 @@ Two more things changed for all factories:
 - Recipes that **share the capacity** of a building now share its running costs as well. The game charges the full costs of every
   active recipe, although each one only runs at a part of its speed.
 - A **smaller storage** from new rules never cuts off goods that are already in it.
+- Goods that a building **only passes on** (a distributor: output = input of the same recipe) cannot be sold directly from it. Otherwise
+  cheap goods from the shop would turn into money without any work. Spreading them to other buildings works as before.
 
 ### Storage limits and income of buildings (0.18.0)
 

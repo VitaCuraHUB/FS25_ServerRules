@@ -39,16 +39,20 @@ local function getNodes(xmlFile, base)
 end
 
 ---Unloading or loading triggers that name their goods one by one. Returns the first one that takes the good, else the first one that
--- could, else nil.
+-- could, else nil. A place for water only is the last choice: it is often a small filler neck.
 local function findTrigger(xmlFile, base, fillType)
-    local free = nil
+    local free, freeIsWater = nil, false
     for _, node in ipairs(getNodes(xmlFile, base)) do
         local names = xmlFile:getString(node .. "#fillTypes")
         if names ~= nil then
-            if split(names)[fillType] then
+            local set, words = split(names)
+            if set[fillType] then
                 return node, true
             end
-            free = free or node
+            local isWater = #words == 1 and set.WATER == true
+            if free == nil or freeIsWater and not isWater then
+                free, freeIsWater = node, isWater
+            end
         end
     end
     return free, false
