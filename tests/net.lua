@@ -18,8 +18,9 @@ local overrun
 local function put(s, v, n) for _ = 1, n do s.bits[#s.bits + 1] = v % 2; v = math.floor(v / 2) end end
 local function get(s, n)
     local v, m = 0, 1
+    if s.pos > (s.limit or #s.bits) then overrun, s.pos = true, s.pos + n return 0 end      -- behind the end: only zeros
     for _ = 1, n do
-        local b = s.bits[s.pos]
+        local b = s.pos <= (s.limit or math.huge) and s.bits[s.pos] or nil
         if b == nil then overrun = true; b = 0 end
         v, m, s.pos = v + b * m, m * 2, s.pos + 1
     end
@@ -62,7 +63,7 @@ end
 function streamReadString(s)
     local n, t = get(s, 16), {}
     for i = 1, n do
-        if s.pos > #s.bits then overrun = true break end
+        if s.pos > (s.limit or #s.bits) then overrun = true break end
         t[i] = string.char(get(s, 8))
     end
     return table.concat(t)
@@ -116,8 +117,7 @@ for _, x in ipairs(examples) do
     -- truncated at every 5th bit: never a Lua error
     local err = nil
     for n = 0, #s.bits - 1, math.max(1, math.floor(#s.bits / 400)) do
-        local cut = stream()
-        for i = 1, n do cut.bits[i] = s.bits[i] end
+        local cut = { bits = s.bits, pos = 1, limit = n }        -- the same bits, only shorter
         local ok, e = pcall(function() _G[x[1]].emptyNew():readStream(cut, FROM_SERVER) end)
         if not ok then err = err or e end
     end

@@ -9,6 +9,9 @@
 --
 -- Everything a recipe needs is checked first. If the building cannot take or give out one of the goods, the recipe is left out
 -- completely and the log says why.
+--
+-- How a good is moved ("bulk", "pallet", "direct" = sold at once by the building) stands in the list: the flags of the fill types
+-- (isBulkType, isPalletType) are often wrong when a map or mod defines the good again (measured in the game: POTATO has none).
 
 ServerRulesRecipes = {}
 local R = ServerRulesRecipes
@@ -62,32 +65,25 @@ local function planTriggers(xmlFile, key, recipe)
         return node ~= nil
     end
     for _, input in ipairs(recipe.inputs) do
-        local desc = g_fillTypeManager:getFillTypeByName(input[1])
-        if desc == nil then
+        if g_fillTypeManager:getFillTypeByName(input[1]) == nil then
             return nil, "good is unknown: " .. input[1]
         end
         local station = key .. ".sellingStation"
-        local found = false
-        if desc.isBulkType then
-            found = use(station .. ".unloadTrigger", input[1]) or found
-        end
-        if desc.isPalletType then
-            found = use(station .. ".palletTrigger", input[1]) or found
-        end
-        if desc.isBaleType then
-            found = use(station .. ".baleTrigger", input[1]) or found
+        local found = use(station .. (input[4] == "pallet" and ".palletTrigger" or ".unloadTrigger"), input[1])
+        if input[1] == "STRAW" then
+            found = use(station .. ".baleTrigger", input[1]) or found       -- as bales, where the building has a place for them
         end
         if not found then
             return nil, "no unloading point for " .. input[1]
         end
     end
     for _, output in ipairs(recipe.outputs) do
-        local desc = g_fillTypeManager:getFillTypeByName(output[1])
-        if desc == nil then
+        if g_fillTypeManager:getFillTypeByName(output[1]) == nil then
             return nil, "good is unknown: " .. output[1]
         end
-        local canPallet = desc.isPalletType and xmlFile:hasProperty(key .. ".palletSpawner")
-        if not canPallet and not (desc.isBulkType and use(key .. ".loadingStation.loadTrigger", output[1])) then
+        local canGet = output[4] == "direct" or output[4] == "pallet" and xmlFile:hasProperty(key .. ".palletSpawner")
+            or output[4] == "bulk" and use(key .. ".loadingStation.loadTrigger", output[1])
+        if not canGet then
             return nil, "no way to pick up " .. output[1]
         end
     end
