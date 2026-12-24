@@ -146,6 +146,76 @@
         <text name="sr_board_map_on" text="Marked on the map: %s"/>
         <text name="sr_board_map_off" text="Map marker removed."/>
         <text name="sr_board_map_none" text="There is no map symbol for this."/>
+        <text name="sr_board_tab_fields" text="Fields"/>
+        <text name="sr_board_task_field" text="Field %s: %s"/>
+        <text name="sr_board_group_fields" text="Fields"/>
+        <text name="sr_board_fieldName" text="Field %s"/>
+        <text name="sr_board_moreFields" text="%d more fields"/>
+        <text name="sr_board_seeFields" text="see page Fields"/>
+        <text name="sr_board_moreFields_text" text="Only the most urgent fields are listed here. The page Fields shows all of them with state and next step."/>
+        <text name="sr_board_noField" text="Your farm has no field of its own yet."/>
+        <text name="sr_board_noField_text" text="You buy fields on the map: click a piece of land and buy it. Until then contracts help."/>
+        <text name="sr_board_next" text="Next step"/>
+        <text name="sr_board_area" text="Size"/>
+        <text name="sr_board_comma" text="."/>
+        <text name="sr_board_spray" text="Fertilizer"/>
+        <text name="sr_board_sprayOf" text="%d of %d"/>
+        <text name="sr_board_weed" text="Weeds"/>
+        <text name="sr_board_lime" text="Lime"/>
+        <text name="sr_board_plow" text="Plowing"/>
+        <text name="sr_board_stones" text="Stones"/>
+        <text name="sr_board_needed" text="needed"/>
+        <text name="sr_board_yes" text="yes"/>
+        <text name="sr_board_harvestTime" text="Usual harvest time"/>
+        <text name="sr_board_forage" text="Can be chopped for silage"/>
+        <text name="sr_board_restOf" text="%s (%d %% left)"/>
+        <text name="sr_board_fstate_ready" text="ready to harvest"/>
+        <text name="sr_board_fstate_prep" text="almost ready, haulm must go"/>
+        <text name="sr_board_fstate_withered" text="withered"/>
+        <text name="sr_board_fstate_cut" text="harvested"/>
+        <text name="sr_board_fstate_catch" text="catch crop is ripe"/>
+        <text name="sr_board_fstate_grow" text="growing"/>
+        <text name="sr_board_fstate_empty" text="empty"/>
+        <text name="sr_board_job_none" text="nothing to do"/>
+        <text name="sr_board_job_harvest" text="Harvest"/>
+        <text name="sr_board_job_mow" text="Mow"/>
+        <text name="sr_board_job_haulm" text="Remove haulm"/>
+        <text name="sr_board_job_weed" text="Remove weeds"/>
+        <text name="sr_board_job_sow" text="Sow"/>
+        <text name="sr_board_job_stones" text="Pick stones"/>
+        <text name="sr_board_job_lime" text="Spread lime"/>
+        <text name="sr_board_job_plow" text="Plow"/>
+        <text name="sr_board_job_till" text="Cultivate"/>
+        <text name="sr_board_job_fert" text="Fertilize (more yield)"/>
+        <text name="sr_board_fhelp_harvest" text="The crop is ripe. Do not wait too long or it withers."/>
+        <text name="sr_board_fhelp_haulm" text="Remove the haulm first, then harvest. Many harvesters need an extra tool in front of the tractor."/>
+        <text name="sr_board_fhelp_weed" text="Weeds cost yield. Small weeds go away with a weeder or hoe, big ones only with a sprayer."/>
+        <text name="sr_board_fhelp_sow" text="The field is ready. Below you see what can be sown this month."/>
+        <text name="sr_board_fhelp_stones" text="Stones damage your tools. A stone picker clears them."/>
+        <text name="sr_board_fhelp_lime" text="Without lime less will grow. Best spread it now, before sowing again."/>
+        <text name="sr_board_fhelp_plow" text="The ground needs plowing, otherwise you get less yield."/>
+        <text name="sr_board_fhelp_till" text="Cultivate the field, then you can sow again."/>
+        <text name="sr_board_fhelp_fert" text="Fertilizing is optional and raises the yield. It works twice per harvest, with growth in between."/>
+        <text name="sr_board_fhelp_catch" text="The catch crop is not harvested. Cultivate it in, that fertilizes the ground."/>
+        <text name="sr_board_sowNow" text="Can be sown now"/>
+        <text name="sr_board_sowFor" text="for %s"/>
+        <text name="sr_board_harvestIn" text="Harvest: %s"/>
+        <text name="sr_board_sowMore" text="and %d more crops"/>
+        <text name="sr_board_sowNothing" text="Nothing can be sown this month."/>
+        <text name="sr_board_warn_ready" text="Ready to harvest: field %s"/>
+        <text name="sr_board_task_pickup" text="Collect: %s (%s)"/>
+        <text name="sr_board_task_repair" text="Repair: %s"/>
+        <text name="sr_board_damage" text="Damage"/>
+        <text name="sr_board_collect" text="Collect: %s"/>
+        <text name="sr_board_noAnimals" text="no animals"/>
+        <text name="sr_board_catch" text="green manure"/>
+        <text name="sr_board_help_pickup" text="Collect the goods at the barn and sell or store them. When the storage is full, nothing more is added."/>
+        <text name="sr_board_help_repair" text="Bring the machine to the workshop. With a lot of damage it works worse."/>
+        <text name="sr_board_whereFrom" text="Where to get %s"/>
+        <text name="sr_board_makesIt" text="makes it, %s"/>
+        <text name="sr_board_getFrom" text="You get %s here: %s"/>
+        <text name="sr_board_sourceField" text="This grows on fields. Right now none of your fields and silos has any."/>
+        <text name="sr_board_sourceNone" text="None of your factories makes this and your silos have none."/>
         <text name="sr_board_disabled" text="Our Farm is switched off on this server."/>
     </texts>
 </l10n>

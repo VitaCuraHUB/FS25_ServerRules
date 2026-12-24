@@ -10,13 +10,16 @@
                 <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[1]" text="$l10n_sr_board_tab_todo" onClick="onClickTab1">
                     <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
                 </Button>
-                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[2]" text="$l10n_sr_board_tab_factories" onClick="onClickTab2">
+                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[2]" text="$l10n_sr_board_tab_fields" onClick="onClickTab2">
                     <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
                 </Button>
-                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[3]" text="$l10n_sr_board_tab_stables" onClick="onClickTab3">
+                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[3]" text="$l10n_sr_board_tab_factories" onClick="onClickTab3">
                     <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
                 </Button>
-                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[4]" text="$l10n_sr_board_tab_server" onClick="onClickTab4">
+                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[4]" text="$l10n_sr_board_tab_stables" onClick="onClickTab4">
+                    <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
+                </Button>
+                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[5]" text="$l10n_sr_board_tab_server" onClick="onClickTab5">
                     <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
                 </Button>
             </BoxLayout>

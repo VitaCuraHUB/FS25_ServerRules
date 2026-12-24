@@ -4,7 +4,8 @@
 ServerRulesBoardMenu = { installed = false, MOD_DIR = g_currentModDirectory }
 local U = ServerRulesBoardMenu
 local B = ServerRulesBoard
-local TABS = { "todo", "factories", "stables", "server" }
+local F = ServerRulesBoardFields
+local TABS = { "todo", "fields", "factories", "stables", "server" }
 
 local COLORS = {
     good = { 0.22323, 0.40724, 0.00368, 1 }, warn = { 0.91, 0.45, 0.02, 1 }, bad = { 0.8, 0.06, 0.04, 1 },
@@ -18,7 +19,7 @@ local function D_fill(ft) return ServerRulesBoardData.fillName(ft) end
 -- records -> model
 
 function U.model(records)
-    local m = { tasks = {}, productions = {}, stables = {}, rules = {}, disabled = false }
+    local m = { tasks = {}, productions = {}, stables = {}, fields = {}, silos = {}, rules = {}, disabled = false }
     local p, r, last = nil, nil, nil
     for _, x in ipairs(records or {}) do
         local k = x[1]
@@ -44,8 +45,20 @@ function U.model(records)
             r.outputs[#r.outputs + 1] = { ft = x[2], level = x[3], percent = tonumber(x[4]) or -1 }
         elseif k == "S" then
             m.stables[#m.stables + 1] = { name = x[2], count = tonumber(x[3]) or 0, max = tonumber(x[4]) or 0,
-                food = tonumber(x[5]) or -1, water = tonumber(x[6]) or -1, straw = tonumber(x[7]) or -1, missing = x[8] or "", id = x[9] }
+                food = tonumber(x[5]) or -1, water = tonumber(x[6]) or -1, straw = tonumber(x[7]) or -1, missing = x[8] or "", id = x[9], infos = {} }
             last = m.stables[#m.stables]
+        elseif k == "C" and #m.stables > 0 then
+            local infos = m.stables[#m.stables].infos
+            infos[#infos + 1] = { title = x[2], text = x[3], percent = tonumber(x[4]) or 0, out = x[5] == "1" }
+        elseif k == "F" then
+            local flags = x[10] or ""
+            local function has(c) return string.find(flags, c, 1, true) ~= nil end
+            m.fields[#m.fields + 1] = { id = x[2], name = x[3], area = tonumber(x[4]) or 0, fruit = tonumber(x[5]) or 0, state = x[6],
+                percent = tonumber(x[7]) or 100, spray = tonumber(x[8]) or 0, sprayMax = tonumber(x[9]) or 2, job = x[11] or "",
+                lime = has("l"), plow = has("p"), weed = has("w"), stones = has("s"), forage = has("g") }
+            last = nil
+        elseif k == "G" then
+            m.silos[#m.silos + 1] = { name = x[2], ft = x[3], level = tonumber(x[4]) or 0 }
         elseif k == "L" then
             local line = {}
             for i = 2, #x do line[#line + 1] = x[i] end
@@ -62,7 +75,15 @@ function U.taskTitle(t)
     if t.key == "full" then return T("sr_board_task_full", a[1] or "") end
     if t.key == "food" or t.key == "water" or t.key == "straw" then return T("sr_board_task_" .. t.key, a[1] or "") end
     if t.key == "fuel" then return T("sr_board_task_fuel", a[1] or "") end
-    return T("sr_board_task_mission", a[1] or "")
+    if t.key == "field" then
+        local text, extra = T("sr_board_task_field", a[1] or "", F.jobText(a[2], a[3])), F.fruitName(a[3])
+        if a[4] == "withered" then extra = T("sr_board_fstate_withered") end
+        return extra ~= "" and text .. " (" .. extra .. ")" or text
+    end
+    if t.key == "pickup" then return T("sr_board_task_pickup", a[1] or "", a[2] or "") end
+    if t.key == "repair" then return T("sr_board_task_repair", a[1] or "") end
+    local text = T("sr_board_task_mission", a[1] or "")
+    return (a[2] or "") ~= "" and text .. " (" .. T("sr_board_fieldName", a[2]) .. ")" or text
 end
 
 local function detailRows(t)
@@ -71,6 +92,10 @@ local function detailRows(t)
         rows[#rows + 1] = { "row", T("sr_board_level"), (a[2] or "0") .. " %" }
     elseif t.key == "fuel" then
         rows[#rows + 1] = { "row", T("sr_board_tank"), (a[2] or "0") .. " %" }
+    elseif t.key == "pickup" then
+        rows[#rows + 1] = { "row", T("sr_board_level"), (a[3] or "0") .. " %", nil, "warn" }
+    elseif t.key == "repair" then
+        rows[#rows + 1] = { "row", T("sr_board_damage"), (a[2] or "0") .. " %", nil, "bad" }
     elseif t.key == "mission" then
         if a[2] ~= nil and a[2] ~= "" then rows[#rows + 1] = { "row", T("sr_board_field"), a[2] } end
         rows[#rows + 1] = { "row", T("sr_board_progress"), (a[3] or "0") .. " %" }
@@ -116,28 +141,57 @@ function U.entries(tab, model)
         return list
     end
     if tab == "todo" then
-        local own, auto = {}, {}
+        local own, auto, fields, fieldByName = {}, {}, {}, {}
+        for _, f in ipairs(model.fields) do fieldByName[f.name] = f end
         for _, t in ipairs(model.tasks) do
-            if t.own then own[#own + 1] = t else auto[#auto + 1] = t end
+            if t.own then own[#own + 1] = t
+            elseif t.key ~= "field" then auto[#auto + 1] = t
+            elseif t.args[2] ~= "fert" then fields[#fields + 1] = t end
         end
+        for i, t in ipairs(fields) do t.order = (F.PRIO[t.args[2]] or 9) * 1000 + i end
+        table.sort(fields, function(a, b) return a.order < b.order end)
+        local more = #fields - F.MAX_TODO
+        while #fields > F.MAX_TODO do table.remove(fields) end
         local function addTasks(tasks, title)
             if #tasks == 0 then return end
             group(title)
             for _, t in ipairs(tasks) do
                 local rows = detailRows(t)
+                local f = t.key == "field" and fieldByName[t.args[1]] or nil
                 if t.claimedBy ~= "" then rows[#rows + 1] = { "row", T("sr_board_doneBy"), t.claimedBy, nil, "good" } end
                 if t.own then rows[#rows + 1] = { "row", T("sr_board_createdBy"), t.creator } end
-                if not t.own then
+                if f ~= nil then
+                    rows = F.rows(f, t, model)
+                elseif not t.own then
                     rows[#rows + 1] = { "text", "" }
-                    rows[#rows + 1] = { "text", T("sr_board_help_" .. t.key) }
+                    rows[#rows + 1] = { "text", T(t.key == "field" and "sr_board_fhelp_" .. tostring(t.args[2]) or "sr_board_help_" .. t.key) }
+                    if t.key == "input" then
+                        for _, r in ipairs(F.sourceRows(t.args[1], model, t.args[2])) do rows[#rows + 1] = r end
+                    end
                 end
-                entry({ title = U.taskTitle(t), task = t, x = t.x, z = t.z, rows = rows, color = t.claimedBy ~= "" and "good" or nil,
+                entry({ title = U.taskTitle(t), task = t, field = t.key == "field" and t.args[1] or nil, x = t.x, z = t.z, rows = rows, color = t.claimedBy ~= "" and "good" or nil,
                     status = t.claimedBy ~= "" and T("sr_board_does", t.claimedBy) or T("sr_board_open") })
             end
         end
         addTasks(auto, T("sr_board_group_auto"))
+        addTasks(fields, T("sr_board_group_fields"))
+        if more > 0 then entry({ title = T("sr_board_moreFields", more), status = T("sr_board_seeFields"), rows = { { "text", T("sr_board_moreFields_text") } } }) end
         addTasks(own, T("sr_board_group_own"))
-        if #model.tasks == 0 then entry({ title = T("sr_board_nothing"), status = "", rows = { { "text", T("sr_board_nothing_text") } } }) end
+        if #auto + #fields + #own == 0 then entry({ title = T("sr_board_nothing"), status = "", rows = { { "text", T("sr_board_nothing_text") } } }) end
+    elseif tab == "fields" then
+        local byId = {}
+        for _, t in ipairs(model.tasks) do byId[t.id] = t end
+        for _, f in ipairs(model.fields) do
+            local task = f.job ~= "" and byId["a:f:" .. f.id .. ":" .. f.job] or nil
+            local fruit = F.fruitName(f.fruit)
+            local status = f.job ~= "" and f.job ~= "fert" and F.jobText(f.job, f.fruit) or T("sr_board_fstate_" .. f.state)
+            if f.state == "withered" then status = T("sr_board_fstate_withered") end
+            local c = F.STATE_COLOR[f.state] or ((f.weed or f.plow) and "warn") or nil
+            if task ~= nil and task.claimedBy ~= "" then status, c = T("sr_board_does", task.claimedBy), "good" end
+            entry({ key = "f:" .. f.id, title = T("sr_board_fieldName", f.name) .. (fruit ~= "" and " - " .. fruit or ""), status = status, color = c,
+                task = task, field = f.name, rows = F.rows(f, task, model) })
+        end
+        if #list == 0 then entry({ title = T("sr_board_noField"), status = "", rows = { { "text", T("sr_board_noField_text") } } }) end
     elseif tab == "factories" then
         for _, p in ipairs(model.productions) do
             local rows = { { "row", T("sr_board_state"), T("sr_board_state_" .. p.state), nil, STATE_COLOR[p.state] },
@@ -149,6 +203,10 @@ function U.entries(tab, model)
                     for _, i in ipairs(r.inputs) do
                         local reach = i.hours >= 0 and T("sr_board_hours", i.hours) or ""
                         rows[#rows + 1] = { "three", T("sr_board_in", D_fill(i.ft)), i.level .. " l" .. (i.percent >= 0 and (" (" .. i.percent .. " %)") or ""), reach, color(i.percent) }
+                        if i.percent >= 0 and i.percent < 15 then
+                            local from = F.sourceText(i.ft, model, p.name)
+                            if from ~= "" then rows[#rows + 1] = { "text", T("sr_board_getFrom", D_fill(i.ft), from) } end
+                        end
                     end
                     for _, o in ipairs(r.outputs) do
                         rows[#rows + 1] = { "three", T("sr_board_out", D_fill(o.ft)), o.level .. " l" .. (o.percent >= 0 and (" (" .. o.percent .. " %)") or ""), "", o.percent >= 95 and "warn" or nil }
@@ -178,10 +236,18 @@ function U.entries(tab, model)
             for _, what in ipairs({ "food", "water", "straw" }) do
                 if s[what] >= 0 then rows[#rows + 1] = { "row", T("sr_board_" .. what), s[what] .. " %", nil, color(s[what]) } end
             end
+            local full = {}
+            for _, info in ipairs(s.infos) do
+                local text = info.out and info.text .. " (" .. info.percent .. " %)" or info.text
+                rows[#rows + 1] = { "row", info.out and T("sr_board_out", info.title) or info.title, text, nil, info.out and info.percent >= 80 and "warn" or nil }
+                if info.out and info.percent >= 80 then full[#full + 1] = info.title end
+            end
             local lacking = {}
             for what in string.gmatch(s.missing, "[^,]+") do lacking[#lacking + 1] = T("sr_board_" .. what) end
-            local status = #lacking > 0 and T("sr_board_lacks", table.concat(lacking, ", ")) or T("sr_board_allGood")
-            entry({ x = s.x, z = s.z, key = "s:" .. tostring(s.id) .. ":" .. s.name, title = s.name, status = status, color = #lacking > 0 and "bad" or "good", rows = rows })
+            local status = #lacking > 0 and T("sr_board_lacks", table.concat(lacking, ", ")) 
+                or #full > 0 and T("sr_board_collect", table.concat(full, ", ")) or s.count == 0 and T("sr_board_noAnimals") or T("sr_board_allGood")
+            local c = #lacking > 0 and "bad" or #full > 0 and "warn" or s.count == 0 and "grey" or "good"
+            entry({ x = s.x, z = s.z, key = "s:" .. tostring(s.id) .. ":" .. s.name, title = s.name, status = status, color = c, rows = rows })
         end
         if #list == 0 then entry({ title = T("sr_board_noStable"), status = "", rows = { { "text", T("sr_board_noStable") } } }) end
     else
@@ -236,13 +302,13 @@ function U.buttons(tab, entry, isAdmin, model)
     local list = {}
     local function add(id, key, run) list[#list + 1] = { id = id, text = T(key), run = run } end
     if model.disabled then return list end
-    if tab == "todo" then
+    if tab == "todo" or tab == "fields" then
         local t = entry ~= nil and entry.task or nil
         if t ~= nil then
             if t.claimedBy == "" then add("claim", "sr_board_btn_claim", function() B.send("claim", t.id) end)
             elseif t.mine then add("release", "sr_board_btn_release", function() B.send("release", t.id) end) end
         end
-        add("add", "sr_board_btn_new", U.askNew)
+        if tab == "todo" then add("add", "sr_board_btn_new", U.askNew) end
         if t ~= nil and t.own and t.edit then
             add("done", "sr_board_btn_done", function() B.send("done", t.id) end)
             add("delete", "sr_board_btn_delete", function()
@@ -254,7 +320,7 @@ function U.buttons(tab, entry, isAdmin, model)
         add("reload", "sr_board_btn_reload", U.reload)
         add("level", "sr_board_btn_level", U.askLevel)
     end
-    if entry ~= nil and entry.x ~= nil and entry.z ~= nil then
+    if entry ~= nil and (entry.field ~= nil or entry.x ~= nil and entry.z ~= nil) then
         add("map", "sr_board_btn_map", function() U.showOnMap(entry) end)
     end
     return list
@@ -294,6 +360,13 @@ end
 ---marks the place on the map (second press takes the mark away)
 function U.showOnMap(entry)
     local m = g_currentMission
+    if entry.field ~= nil then
+        local on = m.setMapTargetHotspot ~= nil and F.toggleMark(entry.field)
+        if on == nil or m.setMapTargetHotspot == nil then B.showNotice({ "sr_board_map_none" })
+        elseif on then B.showNotice({ "sr_board_map_on", entry.title })
+        else B.showNotice({ "sr_board_map_off" }) end
+        return
+    end
     local hotspot = m.setMapTargetHotspot ~= nil and U.hotspotAt(entry.x, entry.z) or nil
     if hotspot == nil then
         B.showNotice({ "sr_board_map_none" })
@@ -478,6 +551,7 @@ local function createFrame()
     function cls:onClickTab2() self:srSetTab(2) end
     function cls:onClickTab3() self:srSetTab(3) end
     function cls:onClickTab4() self:srSetTab(4) end
+    function cls:onClickTab5() self:srSetTab(5) end
     function cls:updateSubCategoryPages(state)
         local i = tonumber(state) or 1
         if self.subCategoryPaging.getState ~= nil then i = self.subCategoryPaging:getState() or i end

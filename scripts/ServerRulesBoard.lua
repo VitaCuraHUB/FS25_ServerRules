@@ -28,6 +28,7 @@ function B.reset()
     B.sent = {}         -- connection -> signature of the last state
     B.warned = {}       -- building key -> clock of the last warning
     B.running = {}      -- building key -> was fine at the last look
+    B.fieldStates = {}  -- farmId -> field id -> state at the last look
     B.failed = false
     B.loaded = false
     B.blocked = false
@@ -222,6 +223,18 @@ function B.records(farmId, user)
         task(t.id, t.key, t.args, "", false)
         place(t.pos)
     end
+    for _, s in ipairs(snap.stables or {}) do
+        add("S", s.name, s.count, s.max, s.food, s.water, s.straw, s.missing, s.id)
+        for _, info in ipairs(s.infos or {}) do add("C", info.title, info.text, info.percent, info.out and "1" or "0") end
+        place(s.pos)
+    end
+    for _, f in ipairs(snap.fields or {}) do
+        local flags = (f.lime and "l" or "") .. (f.plow and "p" or "") .. (f.weed and "w" or "") .. (f.stones and "s" or "") .. (f.forage and "g" or "")
+        add("F", f.id, f.name, string.format("%.2f", f.area), f.fruit, f.state, f.percent, f.spray, f.sprayMax, flags, f.job or "")
+    end
+    for _, g in ipairs(snap.silos or {}) do add("G", g.name, g.ft, g.level) end
+    for _, line in ipairs(B.serverRuleLines()) do add("L", unpack(line)) end
+    -- last: the long lists of the factories (the event has an upper limit)
     for _, p in ipairs(snap.productions or {}) do
         add("P", p.name, p.state, p.costs, p.id)
         place(p.pos)
@@ -231,11 +244,6 @@ function B.records(farmId, user)
             for _, f in ipairs(r.outputs) do add("O", f.ft, f.level, f.percent) end
         end
     end
-    for _, s in ipairs(snap.stables or {}) do
-        add("S", s.name, s.count, s.max, s.food, s.water, s.straw, s.missing, s.id)
-        place(s.pos)
-    end
-    for _, line in ipairs(B.serverRuleLines()) do add("L", unpack(line)) end
     return rec
 end
 
@@ -351,6 +359,9 @@ function B.refreshFarm(farmId, users)
         if not taskExists(farmId, id) then B.claims[farmId][id] = nil end
     end
     local messages = B.warnings(snap.buildings, B.clock)
+    B.fieldStates[farmId] = B.fieldStates[farmId] or {}
+    local ready = ServerRulesBoardFields.newlyReady(snap.fields or {}, B.fieldStates[farmId])
+    if ready ~= nil and B.clock >= B.GRACE_MS then messages[#messages + 1] = { "sr_board_warn_ready", ready } end
     if B.settings().warnings then
         for _, msg in ipairs(messages) do B.notifyFarm(farmId, msg) end
     end
@@ -530,5 +541,6 @@ function B.onMissionLoaded()
 end
 
 function B.delete()
+    pcall(ServerRulesBoardFields.removeMark)
     B.reset()
 end

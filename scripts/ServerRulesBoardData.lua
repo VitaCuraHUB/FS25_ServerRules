@@ -1,7 +1,7 @@
 -- FS25_ServerRules - "Unser Hof": what is going on on a farm (server) and the texts (client).
 -- Every access to a building, vehicle or contract is protected: one broken object is skipped.
 
-ServerRulesBoardData = { LOW = 15, LOW_FUEL = 0.1, MAX_VEHICLES = 10 }
+ServerRulesBoardData = { LOW = 15, LOW_FUEL = 0.1, MAX_VEHICLES = 10, FULL = 80, DAMAGE = 0.6 }
 local D = ServerRulesBoardData
 
 function D.text(key, ...)
@@ -22,6 +22,16 @@ function D.fillName(ft)
 end
 
 local function round(v) return math.floor((v or 0) + 0.5) end
+
+---12345 -> "12.345"
+function D.thousands(v)
+    local text = tostring(round(v))
+    while true do
+        local new, n = string.gsub(text, "^(%-?%d+)(%d%d%d)", "%1.%2")
+        if n == 0 then return text end
+        text = new
+    end
+end
 
 local function percent(level, capacity)
     if level == nil or capacity == nil or capacity <= 0 then return -1 end
@@ -134,6 +144,16 @@ function D.stable(placeable, i)
         end
     end
     s.missing = table.concat(s.lacking, ",")
+    -- productivity and goods to collect (milk, eggs, wool, manure): the values of the game's animal page
+    s.infos = {}
+    local ok, infos = pcall(function() return placeable:getConditionInfos() end)
+    for _, info in ipairs(ok and infos or {}) do
+        if info.title ~= nil and (info.invertedBar == true or info.valueText ~= nil) then
+            local out = info.invertedBar == true
+            s.infos[#s.infos + 1] = { title = tostring(info.title), out = out, percent = round((info.ratio or 0) * 100),
+                text = tostring(info.valueText or (D.thousands(info.value or 0) .. " l")) }
+        end
+    end
     s.empty = count > 0 and (s.food == 0 or s.water == 0)
     return s
 end
@@ -168,7 +188,7 @@ end
 
 -- snapshot of one farm: { auto = tasks, productions, stables, buildings (for warnings) }
 function D.collect(farmId)
-    local snap = { auto = {}, productions = {}, stables = {}, buildings = {} }
+    local snap = { auto = {}, productions = {}, stables = {}, buildings = {}, fields = {}, silos = {} }
     local m = g_currentMission
     if m == nil then return snap end
     local pos = nil -- place of the object that is looked at
@@ -210,13 +230,41 @@ function D.collect(farmId)
         for _, what in ipairs(s.lacking) do
             task("a:st:" .. s.id .. ":" .. what, what, s.name, s.name, s[what])
         end
+        for _, info in ipairs(s.infos) do
+            if info.out and info.percent >= D.FULL then task("a:st:" .. s.id .. ":o:" .. info.title, "pickup", info.title .. " (" .. s.name .. ")", info.title, s.name, info.percent) end
+        end
         if s.count > 0 then
             snap.buildings[#snap.buildings + 1] = { key = "s" .. s.id, name = s.name, kind = "stable", ok = not s.empty }
         end
     end)
+    -- goods in the farm's own silos: where a factory's material can be taken from
+    each(m.placeableSystem ~= nil and m.placeableSystem.placeables or {}, function(placeable)
+        local silo, extension = placeable.spec_silo, placeable.spec_siloExtension
+        if silo == nil and extension == nil or ownerOf(placeable) ~= farmId then return end
+        local sum = {}
+        for _, storage in ipairs(silo ~= nil and silo.storages or { extension ~= nil and extension.storage or nil }) do
+            local owner = storage.getOwnerFarmId ~= nil and storage:getOwnerFarmId() or farmId
+            if owner == farmId then
+                for ft, level in pairs(storage:getFillLevels()) do sum[ft] = (sum[ft] or 0) + level end
+            end
+        end
+        local name = tostring(placeable:getName())
+        for ft, level in pairs(sum) do
+            if level >= 1 then snap.silos[#snap.silos + 1] = { name = name, ft = ft, level = round(level) } end
+        end
+    end)
+    table.sort(snap.silos, function(a, b) if a.name ~= b.name then return a.name < b.name end return a.ft < b.ft end)
     local nVehicles = 0
     each(m.vehicleSystem ~= nil and m.vehicleSystem.vehicles or {}, function(v, i)
         if nVehicles >= D.MAX_VEHICLES or ownerOf(v) ~= farmId then return end
+        local own = VehiclePropertyState == nil or v.propertyState ~= VehiclePropertyState.MISSION
+        local damage = own and v.getDamageAmount ~= nil and v:getDamageAmount() or 0
+        if damage >= D.DAMAGE then
+            nVehicles = nVehicles + 1
+            pos = D.posOf(v)
+            local name = tostring(v.getFullName ~= nil and v:getFullName() or v:getName())
+            task("a:rep:" .. idOf(v, "v" .. tostring(i)), "repair", name, name, round(damage * 100))
+        end
         local fuel = D.fuel(v)
         if fuel ~= nil and fuel < D.LOW_FUEL then
             nVehicles = nVehicles + 1
@@ -232,5 +280,14 @@ function D.collect(farmId)
         pos = D.posOf(mission)
         task("a:m:" .. idOf(mission, i), "mission", title, title, field, done)
     end)
+    -- the farm's own fields
+    pos = nil
+    snap.fields = ServerRulesBoardFields.collect(farmId)
+    for _, f in ipairs(snap.fields) do
+        if f.job ~= nil then
+            local name = D.text("sr_board_task_field", f.name, ServerRulesBoardFields.jobText(f.job, f.fruit))
+            task(ServerRulesBoardFields.taskId(f), "field", name, f.name, f.job, f.fruit, f.state)
+        end
+    end
     return snap
 end

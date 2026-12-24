@@ -146,6 +146,76 @@
         <text name="sr_board_map_on" text="Auf der Karte markiert: %s"/>
         <text name="sr_board_map_off" text="Markierung auf der Karte entfernt."/>
         <text name="sr_board_map_none" text="Dafür gibt es kein Symbol auf der Karte."/>
+        <text name="sr_board_tab_fields" text="Felder"/>
+        <text name="sr_board_task_field" text="Feld %s: %s"/>
+        <text name="sr_board_group_fields" text="Felder"/>
+        <text name="sr_board_fieldName" text="Feld %s"/>
+        <text name="sr_board_moreFields" text="%d weitere Felder"/>
+        <text name="sr_board_seeFields" text="siehe Seite Felder"/>
+        <text name="sr_board_moreFields_text" text="Hier stehen nur die dringendsten Felder. Alle Felder mit Zustand und nächstem Schritt findest du auf der Seite Felder."/>
+        <text name="sr_board_noField" text="Dein Hof hat noch kein eigenes Feld."/>
+        <text name="sr_board_noField_text" text="Felder kaufst du auf der Karte: Grundstück anklicken und kaufen. Bis dahin helfen Aufträge."/>
+        <text name="sr_board_next" text="Nächster Schritt"/>
+        <text name="sr_board_area" text="Größe"/>
+        <text name="sr_board_comma" text=","/>
+        <text name="sr_board_spray" text="Düngung"/>
+        <text name="sr_board_sprayOf" text="%d von %d"/>
+        <text name="sr_board_weed" text="Unkraut"/>
+        <text name="sr_board_lime" text="Kalk"/>
+        <text name="sr_board_plow" text="Pflügen"/>
+        <text name="sr_board_stones" text="Steine"/>
+        <text name="sr_board_needed" text="nötig"/>
+        <text name="sr_board_yes" text="ja"/>
+        <text name="sr_board_harvestTime" text="Übliche Erntezeit"/>
+        <text name="sr_board_forage" text="Schon für Silage häckselbar"/>
+        <text name="sr_board_restOf" text="%s (noch %d %%)"/>
+        <text name="sr_board_fstate_ready" text="erntereif"/>
+        <text name="sr_board_fstate_prep" text="fast erntereif, Kraut muss ab"/>
+        <text name="sr_board_fstate_withered" text="verdorrt"/>
+        <text name="sr_board_fstate_cut" text="abgeerntet"/>
+        <text name="sr_board_fstate_catch" text="Zwischenfrucht reif"/>
+        <text name="sr_board_fstate_grow" text="wächst"/>
+        <text name="sr_board_fstate_empty" text="leer"/>
+        <text name="sr_board_job_none" text="nichts zu tun"/>
+        <text name="sr_board_job_harvest" text="Ernten"/>
+        <text name="sr_board_job_mow" text="Mähen"/>
+        <text name="sr_board_job_haulm" text="Kraut entfernen"/>
+        <text name="sr_board_job_weed" text="Unkraut entfernen"/>
+        <text name="sr_board_job_sow" text="Säen"/>
+        <text name="sr_board_job_stones" text="Steine sammeln"/>
+        <text name="sr_board_job_lime" text="Kalken"/>
+        <text name="sr_board_job_plow" text="Pflügen"/>
+        <text name="sr_board_job_till" text="Grubbern"/>
+        <text name="sr_board_job_fert" text="Düngen (bringt mehr Ertrag)"/>
+        <text name="sr_board_fhelp_harvest" text="Die Ernte ist reif. Wartet nicht zu lange, sonst verdorrt sie."/>
+        <text name="sr_board_fhelp_haulm" text="Erst das Kraut entfernen, dann roden. Viele Roder brauchen dafür ein Gerät vorne am Schlepper."/>
+        <text name="sr_board_fhelp_weed" text="Unkraut kostet Ertrag. Kleines Unkraut geht mit Striegel oder Hacke weg, großes nur mit der Spritze."/>
+        <text name="sr_board_fhelp_sow" text="Das Feld ist bereit. Unten steht, was in diesem Monat gesät werden kann."/>
+        <text name="sr_board_fhelp_stones" text="Steine beschädigen eure Geräte. Ein Steinesammler räumt sie weg."/>
+        <text name="sr_board_fhelp_lime" text="Ohne Kalk wächst weniger. Kalkt am besten jetzt, bevor wieder gesät wird."/>
+        <text name="sr_board_fhelp_plow" text="Der Boden muss gepflügt werden, sonst gibt es weniger Ertrag."/>
+        <text name="sr_board_fhelp_till" text="Grubbert das Feld, danach könnt ihr wieder säen."/>
+        <text name="sr_board_fhelp_fert" text="Düngen ist freiwillig und erhöht den Ertrag. Es geht zweimal je Ernte, mit Wachstum dazwischen."/>
+        <text name="sr_board_fhelp_catch" text="Die Zwischenfrucht wird nicht geerntet. Grubbert sie ein, das düngt den Boden."/>
+        <text name="sr_board_sowNow" text="Jetzt säen möglich"/>
+        <text name="sr_board_sowFor" text="für %s"/>
+        <text name="sr_board_harvestIn" text="Ernte: %s"/>
+        <text name="sr_board_sowMore" text="und %d weitere Sorten"/>
+        <text name="sr_board_sowNothing" text="In diesem Monat kann nichts gesät werden."/>
+        <text name="sr_board_warn_ready" text="Erntereif: Feld %s"/>
+        <text name="sr_board_task_pickup" text="Abholen: %s (%s)"/>
+        <text name="sr_board_task_repair" text="Reparieren: %s"/>
+        <text name="sr_board_damage" text="Schaden"/>
+        <text name="sr_board_collect" text="Abholen: %s"/>
+        <text name="sr_board_noAnimals" text="keine Tiere"/>
+        <text name="sr_board_catch" text="Gründünger"/>
+        <text name="sr_board_help_pickup" text="Holt die Ware am Stall ab und verkauft oder lagert sie. Ist das Lager voll, kommt nichts mehr dazu."/>
+        <text name="sr_board_help_repair" text="Bringt die Maschine in die Werkstatt. Mit viel Schaden arbeitet sie schlechter."/>
+        <text name="sr_board_whereFrom" text="Woher ihr %s bekommt"/>
+        <text name="sr_board_makesIt" text="stellt es her, %s"/>
+        <text name="sr_board_getFrom" text="%s bekommt ihr hier: %s"/>
+        <text name="sr_board_sourceField" text="Das wächst auf dem Feld. Im Moment steht es auf keinem eurer Felder und in keinem Silo."/>
+        <text name="sr_board_sourceNone" text="Keiner eurer Betriebe stellt das her und in euren Silos liegt nichts davon."/>
         <text name="sr_board_disabled" text="Unser Hof ist auf diesem Server abgeschaltet."/>
     </texts>
 </l10n>

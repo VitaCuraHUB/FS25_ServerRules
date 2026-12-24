@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <modDesc descVersion="114">
     <author>FS25_ServerRules contributors</author>
-    <version>0.15.0.0</version>
+    <version>0.16.0.0</version>
     <title>
         <en>Server Rules: Balance and Roles</en>
         <de>Server-Regeln: Balance und Rollen</de>
@@ -49,6 +49,7 @@ Seite Unser Hof im Spielmenü: gemeinsame Aufgabenliste, Betriebe, Tiere und Ser
         <sourceFile filename="scripts/ServerRulesPallets.lua"/>
         <sourceFile filename="scripts/ServerRulesBoard.lua"/>
         <sourceFile filename="scripts/ServerRulesBoardData.lua"/>
+        <sourceFile filename="scripts/ServerRulesBoardFields.lua"/>
         <sourceFile filename="scripts/ServerRulesBoardEvents.lua"/>
         <sourceFile filename="scripts/ServerRulesBoardMenu.lua"/>
         <sourceFile filename="scripts/ServerRulesMain.lua"/>

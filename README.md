@@ -267,14 +267,18 @@ the old and new position to the log. Changes take effect after a restart; removi
 the original place after the next restart. The new place must be free: the game itself only checks
 for other pallets and vehicles there, not for walls or fences.
 
-### Menu page "Our farm" (0.15.0)
+### Menu page "Our farm" (0.16.0)
 
 A page in the game menu for the whole farm, for every player:
 
 - **To do:** the server finds open work by itself (goods missing or store full in a production, feed,
-  water or straw running low, vehicles with little fuel, accepted contracts). Players can add their own tasks.
+  water or straw running low, products to collect, vehicles with little fuel or in need of repair, field work,
+  accepted contracts). Players can add their own tasks.
   "I'll do it" shows the others who takes care of it.
-- **Factories** and **Animals:** state, stock, how long the goods last and what a building can make.
+- **Fields:** state, next step (harvest, plow, lime, sow, weeds, stones ...), usual harvest time and which crops can
+  be sown this month, with a hint which of your factories needs them. A message tells you when a field is ripe.
+- **Factories** and **Animals:** state, stock, how long the goods last and what a building can make. If something
+  is missing, the page says where the farm gets it: own factory, silo or field.
 - **Server:** who is online, roles and what the server changes.
 - "Show on map" marks the place on the map.
 

@@ -5,8 +5,8 @@ import os, shutil, sys
 here = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(here, "run.py"), encoding="utf-8").read()
 exec(src.split("mod_desc = ")[0], globals())
-files = ["tests/stubs.lua", "tests/board_stubs.lua", "scripts/ServerRulesBoard.lua", "scripts/ServerRulesBoardData.lua",
-         "scripts/ServerRulesBoardEvents.lua", "scripts/ServerRulesBoardMenu.lua", "tests/board.lua"]
+files = ["tests/stubs.lua", "tests/board_stubs.lua", "scripts/ServerRulesBoard.lua", "scripts/ServerRulesBoardData.lua", "scripts/ServerRulesBoardFields.lua",
+         "scripts/ServerRulesBoardEvents.lua", "scripts/ServerRulesBoardMenu.lua", "tests/board.lua", "tests/board_fields.lua"]
 try:
     for f in files:
         run_file(os.path.join(ROOT, f))
