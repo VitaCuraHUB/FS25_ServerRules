@@ -107,6 +107,9 @@ try:
     run_file(os.path.join(ROOT, "tests", "scenarios.lua"))
     run_file(os.path.join(ROOT, "tests", "limits.lua"))
     run_file(os.path.join(ROOT, "tests", "market.lua"))
+    run_file(os.path.join(ROOT, "tests", "net.lua"))
+    for i in range(1, len(g.NETFAIL) + 1):
+        print("FEHLER:", g.NETFAIL[i])
     ok, failed = g.RESULT_OK, g.RESULT_FAILED
     # io.open(path, "rb") EMPTIES the file inside the game (seen 2026-12-24, it wiped serverRules-auto.xml): never use io.*
     for name in sorted(os.listdir(os.path.join(ROOT, "scripts"))):
