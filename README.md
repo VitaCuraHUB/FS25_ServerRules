@@ -91,6 +91,8 @@ changes apply to them too.
     <!-- storage: one fill type, or all (without fillType = also the total capacity) -->
     <storage item="FS25_SomeMap/maps/placeables/bakery/bakery.xml" fillType="CAKE" capacity="3000"/>
     <storage mod="FS25_SomeFactoryPack" capacityFactor="2"/>
+    <!-- all recipes of a building share its capacity instead of running side by side (0.18.2) -->
+    <point item="FS25_SomeFactoryPack/xml/factory.xml" sharedThroughput="true"/>
 </productions>
 <fillTypes>
     <!-- selling price factor at all selling points -->
