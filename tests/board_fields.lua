@@ -142,10 +142,12 @@ AbstractFieldMissionHotspot = { new = function() return { setField = function(se
 m.addMapHotspot = function() added = added + 1 end
 m.removeMapHotspot = function() removed = removed + 1 end
 m.setMapTargetHotspot = function(self, h) self.currentMapTargetHotspot = h end
-check("mark", F.toggleMark("7") == true and m.currentMapTargetHotspot.f:getId() == 7)
-check("mark moves to another field", F.toggleMark("12") == true and added == 2 and removed == 1 and deleted == 1)
-check("second press removes it", F.toggleMark("12") == false and m.currentMapTargetHotspot == nil and removed == 2 and F.mark == nil)
-check("unknown field", F.toggleMark("99") == nil)
+check("mark", F.setMark("7") ~= nil and F.isMarked("7") and m.currentMapTargetHotspot.f:getId() == 7)
+check("marking again changes nothing", F.setMark("7") ~= nil and added == 1 and removed == 0)
+check("mark moves to another field", F.setMark("12") ~= nil and not F.isMarked("7") and added == 2 and removed == 1 and deleted == 1)
+F.removeMark()
+check("mark can be removed", not F.isMarked("12") and m.currentMapTargetHotspot == nil and removed == 2 and F.mark == nil)
+check("unknown field", F.setMark("99") == nil and F.setMark("99") == nil)
 B.delete()
 
 -- goods to collect, damage, field number of a contract
@@ -180,8 +182,8 @@ end
 
 -- where the material of a factory comes from
 do
-    local bakery = { name = "Baeckerei", state = "missing", costs = 0, id = "b", recipes = { { state = "missing", inputs = { { ft = "11", level = "0", percent = 0, hours = 0 } }, outputs = { { ft = "12", level = "0", percent = 0 } } } } }
-    local mill = { name = "Muehle", state = "running", costs = 0, id = "m", recipes = { { state = "running", inputs = { { ft = "10", level = "5", percent = 1, hours = 0 } }, outputs = { { ft = "11", level = "3400", percent = 34 } } } } }
+    local bakery = { name = "Baeckerei", state = "missing", costs = 0, id = "b", recipes = { { state = "missing", inputs = { { ft = "11", level = "0", percent = 0, hours = 0, low = true, silos = {} } }, outputs = { { ft = "12", level = "0", percent = 0 } } } } }
+    local mill = { name = "Muehle", state = "running", costs = 0, id = "m", recipes = { { state = "running", inputs = { { ft = "10", level = "5", percent = 1, hours = 0, low = true, silos = {} } }, outputs = { { ft = "11", level = "3400", percent = 34 } } } } }
     local mo = { productions = { bakery, mill }, stables = {}, rules = {}, silos = { { name = "Hofsilo", ft = "10", level = 25000 } }, tasks = { { id = "x", key = "input", claimedBy = "", args = { "11", "Baeckerei" } } },
         fields = { { id = 1, name = "42", fruit = 1, state = "ready", job = "", area = 1, percent = 100 }, { id = 2, name = "43", fruit = 1, state = "withered", job = "", area = 1, percent = 100 } } }
     local s = F.sources(11, mo, "Baeckerei")

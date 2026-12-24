@@ -25,6 +25,7 @@ function U.model(records)
         local k = x[1]
         if k == "X" then m.disabled = true
         elseif k == "Z" then m.goal = ServerRulesBoardGoal.fromRecord(x)
+        elseif k == "Y" then m.common = ServerRulesBoardCommon.fromRecord(x)
         elseif k == "W" and last ~= nil then
             last.x, last.z = tonumber(x[2]), tonumber(x[3])
         elseif k == "T" then
@@ -41,7 +42,12 @@ function U.model(records)
             r = { state = x[2], outputName = x[3], inputs = {}, outputs = {} }
             p.recipes[#p.recipes + 1] = r
         elseif k == "I" and r ~= nil then
-            r.inputs[#r.inputs + 1] = { ft = x[2], level = x[3], percent = tonumber(x[4]) or -1, hours = tonumber(x[5]) or -1 }
+            local percent = tonumber(x[4]) or -1
+            r.inputs[#r.inputs + 1] = { ft = x[2], level = x[3], percent = percent, hours = tonumber(x[5]) or -1, total = tonumber(x[6]) or tonumber(x[3]) or 0,
+                low = x[7] == "1" or x[7] == nil and percent >= 0 and percent < 15, silos = {} }
+        elseif k == "J" and r ~= nil and #r.inputs > 0 then
+            local silos = r.inputs[#r.inputs].silos
+            silos[#silos + 1] = { name = x[2] or "", level = tonumber(x[3]) or 0 }
         elseif k == "O" and r ~= nil then
             r.outputs[#r.outputs + 1] = { ft = x[2], level = x[3], percent = tonumber(x[4]) or -1 }
         elseif k == "S" then
@@ -132,6 +138,24 @@ function U.players()
     return list
 end
 
+local function litres(v) return ServerRulesBoardData.thousands(tonumber(v) or 0) .. " l" end
+
+---Rows for one raw material: own storage, silos the factory really takes from, both together and how long that lasts
+function U.inputRows(rows, i)
+    local reach = i.hours >= 0 and T("sr_board_hours", i.hours) or ""
+    local own = litres(i.level) .. (i.percent >= 0 and " (" .. i.percent .. " %)" or "")
+    local c = i.low and "bad" or nil
+    if #i.silos == 0 then
+        rows[#rows + 1] = { "three", T("sr_board_in", D_fill(i.ft)), own, reach, c }
+        return
+    end
+    rows[#rows + 1] = { "three", T("sr_board_in", D_fill(i.ft)), litres(i.total), reach, c or "good" }
+    rows[#rows + 1] = { "three", T("sr_board_inOwn"), own, "" }
+    for _, s in ipairs(i.silos) do
+        rows[#rows + 1] = { "three", T("sr_board_inSilo", s.name ~= "" and s.name or T("sr_board_silo")), litres(s.level), "" }
+    end
+end
+
 ---Entries of the left list for a tab; each has title, status, color, rows = { {type, c1, c2, c3, color} }
 function U.entries(tab, model)
     local list = {}
@@ -178,6 +202,10 @@ function U.entries(tab, model)
             group(T("sr_goal_group"))
             entry(ServerRulesBoardGoal.entry(model.goal))
         end
+        if model.common ~= nil then
+            group(T("sr_common_group"))
+            entry(ServerRulesBoardCommon.entry(model.common))
+        end
         addTasks(auto, T("sr_board_group_auto"))
         addTasks(fields, T("sr_board_group_fields"))
         if more > 0 then entry({ title = T("sr_board_moreFields", more), status = T("sr_board_seeFields"), rows = { { "text", T("sr_board_moreFields_text") } } }) end
@@ -206,15 +234,14 @@ function U.entries(tab, model)
                     local first = r.outputs[1]
                     rows[#rows + 1] = { "header", first ~= nil and D_fill(first.ft) or r.outputName, "", T("sr_board_state_" .. r.state) }
                     for _, i in ipairs(r.inputs) do
-                        local reach = i.hours >= 0 and T("sr_board_hours", i.hours) or ""
-                        rows[#rows + 1] = { "three", T("sr_board_in", D_fill(i.ft)), i.level .. " l" .. (i.percent >= 0 and (" (" .. i.percent .. " %)") or ""), reach, color(i.percent) }
-                        if i.percent >= 0 and i.percent < 15 then
+                        U.inputRows(rows, i)
+                        if i.low then
                             local from = F.sourceText(i.ft, model, p.name)
                             if from ~= "" then rows[#rows + 1] = { "text", T("sr_board_getFrom", D_fill(i.ft), from) } end
                         end
                     end
                     for _, o in ipairs(r.outputs) do
-                        rows[#rows + 1] = { "three", T("sr_board_out", D_fill(o.ft)), o.level .. " l" .. (o.percent >= 0 and (" (" .. o.percent .. " %)") or ""), "", o.percent >= 95 and "warn" or nil }
+                        rows[#rows + 1] = { "three", T("sr_board_out", D_fill(o.ft)), litres(o.level) .. (o.percent >= 0 and (" (" .. o.percent .. " %)") or ""), "", o.percent >= 95 and "warn" or nil }
                     end
                 end
             end
@@ -327,6 +354,7 @@ function U.buttons(tab, entry, isAdmin, model)
     end
     if entry ~= nil and (entry.field ~= nil or entry.x ~= nil and entry.z ~= nil) then
         add("map", "sr_board_btn_map", function() U.showOnMap(entry) end)
+        if U.isMarked(entry) then add("unmark", "sr_board_btn_unmark", function() U.unmark(entry) end) end
     end
     return list
 end
@@ -336,52 +364,142 @@ function U.hasRoles()
     return rules ~= nil and rules.roles ~= nil and #rules.roles > 0
 end
 
+local function vehicleName(vehicle)
+    local ok, name = pcall(function() return vehicle.getFullName ~= nil and vehicle:getFullName() or vehicle:getName() end)
+    return ok and tostring(name) or nil
+end
+
 ---map symbol of the game next to a place. Only symbols that are already on the map: own ones without a building
 -- broke the drawing of the whole map once (29.11.2026).
-function U.hotspotAt(x, z)
+-- @param kind "vehicle", "mission", "building" or nil (everything)
+-- @param name name of the vehicle: it may have moved since the server looked
+function U.hotspotAt(x, z, kind, name)
     local m = g_currentMission
-    local best, bestDistance = nil, 80 * 80
-    local function try(hotspot)
+    local best, bestDistance = nil, nil
+    local function try(hotspot, radius)
         if type(hotspot) ~= "table" or hotspot.getWorldPosition == nil then return end
         local ok, hx, hz = pcall(hotspot.getWorldPosition, hotspot)
         if not ok or type(hx) ~= "number" or type(hz) ~= "number" then return end
         local d = (hx - x) * (hx - x) + (hz - z) * (hz - z)
-        if d < bestDistance then best, bestDistance = hotspot, d end
+        if d < radius * radius and (bestDistance == nil or d < bestDistance) then best, bestDistance = hotspot, d end
     end
-    for _, placeable in pairs(m.placeableSystem ~= nil and m.placeableSystem.placeables or {}) do
-        local spec = placeable.spec_hotspots
-        for _, hotspot in pairs(spec ~= nil and spec.mapHotspots or {}) do try(hotspot) end
+    local vehicles = m.vehicleSystem ~= nil and m.vehicleSystem.vehicles or {}
+    if kind == "vehicle" and name ~= nil then
+        for _, vehicle in pairs(vehicles) do
+            if vehicle.getMapHotspot ~= nil and vehicleName(vehicle) == name then try(vehicle:getMapHotspot(), 1000) end
+        end
+        if best ~= nil then return best end
     end
-    for _, vehicle in pairs(m.vehicleSystem ~= nil and m.vehicleSystem.vehicles or {}) do
-        if vehicle.getMapHotspot ~= nil then try(vehicle:getMapHotspot()) end
+    if kind == nil or kind == "building" then
+        for _, placeable in pairs(m.placeableSystem ~= nil and m.placeableSystem.placeables or {}) do
+            local spec = placeable.spec_hotspots
+            for _, hotspot in pairs(spec ~= nil and spec.mapHotspots or {}) do try(hotspot, 80) end
+        end
     end
-    for _, mission in pairs(g_missionManager ~= nil and g_missionManager.missions or {}) do
-        try(mission.mapHotspot)
-        for _, hotspot in pairs(type(mission.mapHotspots) == "table" and mission.mapHotspots or {}) do try(hotspot) end
+    if kind == nil or kind == "vehicle" then
+        for _, vehicle in pairs(vehicles) do
+            if vehicle.getMapHotspot ~= nil then try(vehicle:getMapHotspot(), 80) end
+        end
+    end
+    if kind == nil or kind == "mission" then
+        for _, mission in pairs(g_missionManager ~= nil and g_missionManager.missions or {}) do
+            try(mission.mapHotspot, 80)
+            for _, hotspot in pairs(type(mission.mapHotspots) == "table" and mission.mapHotspots or {}) do try(hotspot, 80) end
+        end
     end
     return best
 end
 
----marks the place on the map (second press takes the mark away)
-function U.showOnMap(entry)
+local TASK_KIND = { repair = "vehicle", fuel = "vehicle", mission = "mission" }
+
+---Is this entry the marked place of the map?
+function U.isMarked(entry)
+    if entry.field ~= nil then return F.isMarked(entry.field) end
+    local mark = U.marked
+    return mark ~= nil and mark.key == U.key(entry) and g_currentMission.currentMapTargetHotspot == mark.hotspot
+end
+
+function U.unmark(entry)
+    if entry.field ~= nil then F.removeMark() else g_currentMission:setMapTargetHotspot(nil) end
+    U.marked = nil
+    if B.onClientState ~= nil then B.onClientState() end -- the button goes away
+end
+
+---Marks the place of an entry. @return x, z, hotspot (all nil = no such place)
+function U.mark(entry)
     local m = g_currentMission
     if entry.field ~= nil then
-        local on = m.setMapTargetHotspot ~= nil and F.toggleMark(entry.field)
-        if on == nil or m.setMapTargetHotspot == nil then B.showNotice({ "sr_board_map_none" })
-        elseif on then B.showNotice({ "sr_board_map_on", entry.title })
-        else B.showNotice({ "sr_board_map_off" }) end
-        return
+        if m.setMapTargetHotspot == nil then return nil end
+        U.marked = nil
+        local hotspot, x, z = F.setMark(entry.field)
+        return x, z, hotspot
     end
-    local hotspot = m.setMapTargetHotspot ~= nil and U.hotspotAt(entry.x, entry.z) or nil
-    if hotspot == nil then
-        B.showNotice({ "sr_board_map_none" })
-    elseif m.currentMapTargetHotspot == hotspot then
-        m:setMapTargetHotspot(nil)
-        B.showNotice({ "sr_board_map_off" })
+    if entry.x == nil or entry.z == nil then return nil end
+    local t = entry.task
+    local kind = t ~= nil and TASK_KIND[t.key] or "building"
+    local hotspot = U.hotspotAt(entry.x, entry.z, kind, kind == "vehicle" and t.args[1] or nil)
+    if hotspot == nil then return entry.x, entry.z, nil end
+    F.removeMark()
+    if m.setMapTargetHotspot ~= nil and m.currentMapTargetHotspot ~= hotspot then m:setMapTargetHotspot(hotspot) end
+    U.marked = { key = U.key(entry), hotspot = hotspot }
+    local x, z = hotspot:getWorldPosition()
+    return x, z, hotspot
+end
+
+---Opens the map page of the game menu. @return the page or nil
+function U.openMap()
+    local menu = g_inGameMenu
+    local page = menu ~= nil and menu.pageMapOverview or nil
+    if page == nil or page.ingameMap == nil then return nil end
+    if menu.currentPage ~= page and menu.goToPage ~= nil then menu:goToPage(page) end
+    if menu.currentPage ~= page and menu.openMapOverview ~= nil then menu:openMapOverview() end
+    return menu.currentPage == page and page or nil
+end
+
+U.MAP_ZOOM = 3
+
+---Moves the map page to a place and shows what is there
+function U.centerMap(page, x, z, hotspot)
+    local map = page.ingameMap
+    if map.zoom ~= nil then pcall(map.zoom, map, 0, U.MAP_ZOOM) end
+    if hotspot ~= nil and hotspot.isa ~= nil and page.setMapSelectionItem ~= nil then
+        for _, class in ipairs({ PlaceableHotspot or false, VehicleHotspot or false }) do
+            if class and hotspot:isa(class) then pcall(page.setMapSelectionItem, page, hotspot) break end
+        end
+    end
+    if hotspot == nil and page.aiTargetMapHotspot ~= nil then
+        -- no symbol here: use the pin of the page itself (the page takes it away when it closes)
+        local m, pin = g_currentMission, page.aiTargetMapHotspot
+        pcall(function()
+            m:removeMapHotspot(pin)
+            pin:setWorldPosition(x, z)
+            m:addMapHotspot(pin)
+        end)
+    end
+    if map.setCenterToWorldPosition ~= nil then
+        map:setCenterToWorldPosition(x, z)
     else
-        m:setMapTargetHotspot(hotspot)
-        B.showNotice({ "sr_board_map_on", entry.title })
+        map:panToHotspot({ getWorldPosition = function() return x, z end })
     end
+end
+
+-- a notification would be hidden behind the menu
+local function say(key, ...)
+    if InfoDialog ~= nil and InfoDialog.show ~= nil then InfoDialog.show(T(key, ...)) else B.showNotice({ key, ... }) end
+end
+
+---Opens the map at the place of the entry and marks it
+function U.showOnMap(entry)
+    local x, z, hotspot = U.mark(entry)
+    if type(x) ~= "number" or type(z) ~= "number" then return say("sr_board_map_none") end
+    local ok, page = pcall(U.openMap)
+    local done = false
+    if ok and page ~= nil then
+        local err
+        done, err = pcall(U.centerMap, page, x, z, hotspot)
+        if not done then ServerRules.log("Unser Hof: Karte: %s", tostring(err)) end
+    end
+    if not done then say(hotspot ~= nil and "sr_board_map_on" or "sr_board_map_none", entry.title) end
 end
 
 function U.askNew()

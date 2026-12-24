@@ -21,6 +21,7 @@
         <text name="sr_farmTaken" text="Farm (farmland %d)"/>
         <text name="sr_farmsHeader" text="All farms:"/>
         <text name="sr_freeDenied" text="Only the admin may buy for free."/>
+        <text name="sr_hiddenDenied" text="This is not for sale on this server: %s"/>
         <text name="sr_levelBusy" text="Matching is already running - please wait a moment."/>
         <text name="sr_levelDone" text="%s: ground matched - edge within %s cm, steepest point %s %%, %s points left as they were (vehicles, neighbours)."/>
         <text name="sr_levelFailed" text="%s: matching failed (%s)."/>
@@ -143,9 +144,8 @@
         <text name="sr_board_from" text="from %s"/>
         <text name="sr_board_players" text="%d players"/>
         <text name="sr_board_btn_map" text="Show on map"/>
-        <text name="sr_board_map_on" text="Marked on the map: %s"/>
-        <text name="sr_board_map_off" text="Map marker removed."/>
-        <text name="sr_board_map_none" text="There is no map symbol for this."/>
+        <text name="sr_board_map_on" text="Marked: %s. Open the map page of the menu to see it."/>
+        <text name="sr_board_map_none" text="This place cannot be shown on the map right now."/>
         <text name="sr_board_tab_fields" text="Fields"/>
         <text name="sr_board_task_field" text="Field %s: %s"/>
         <text name="sr_board_group_fields" text="Fields"/>
@@ -217,27 +217,49 @@
         <text name="sr_board_getFrom" text="You get %s here: %s"/>
         <text name="sr_board_sourceField" text="This grows on fields. Right now none of your fields and silos has any."/>
         <text name="sr_board_sourceNone" text="None of your factories makes this and your silos have none."/>
-        <text name="sr_goal_group" text="Goal of the month for all"/>
-        <text name="sr_goal_missions" text="Finish %s contracts together"/>
-        <text name="sr_goal_sales" text="Sell goods for %s € together"/>
+        <text name="sr_goal_group" text="Your farm's goal of the month"/>
+        <text name="sr_goal_missions" text="As a farm, finish %s contracts"/>
+        <text name="sr_goal_sales" text="As a farm, sell goods for %s €"/>
         <text name="sr_goal_factories" text="Have %s factories running at once"/>
         <text name="sr_goal_reached" text="done!"/>
         <text name="sr_goal_of" text="%s of %s"/>
         <text name="sr_goal_ofMoney" text="%s € of %s €"/>
-        <text name="sr_goal_reward" text="Bonus for the farm"/>
+        <text name="sr_goal_reward" text="Bonus for your farm"/>
         <text name="sr_goal_money" text="%s €"/>
         <text name="sr_goal_wins" text="Reached so far"/>
         <text name="sr_goal_streak" text="In a row"/>
         <text name="sr_goal_months" text="%d months"/>
-        <text name="sr_goal_help_missions" text="Every contract finished until the end of the month counts, no matter who does it. In a big contract each field counts."/>
-        <text name="sr_goal_help_sales" text="Everything you sell this month counts: harvest, goods from your factories, milk, bales, wood and animals."/>
+        <text name="sr_goal_help_missions" text="Every contract your farm finishes until the end of the month counts. In a big contract each field counts."/>
+        <text name="sr_goal_help_sales" text="Everything your farm sells this month counts: harvest, goods from your factories, milk, bales, wood and animals."/>
         <text name="sr_goal_help_factories" text="A factory counts as soon as at least one of its productions runs. Look under &quot;Factories&quot; where material is missing or the store is full."/>
         <text name="sr_goal_help" text="The goal is valid until the month changes. If you miss it, nothing happens: next month brings a new one."/>
         <text name="sr_goal_help_done" text="Great! The bonus is already in the farm account. Next month brings a new goal."/>
-        <text name="sr_goal_new_missions" text="New goal of the month: finish %s contracts together (bonus %s €)"/>
-        <text name="sr_goal_new_sales" text="New goal of the month: sell goods for %s € together (bonus %s €)"/>
-        <text name="sr_goal_new_factories" text="New goal of the month: %s factories running at once (bonus %s €)"/>
-        <text name="sr_goal_done" text="Goal of the month reached! The farm gets %s €."/>
+        <text name="sr_goal_new_missions" text="New goal of the month for your farm: finish %s contracts (bonus %s €)"/>
+        <text name="sr_goal_new_sales" text="New goal of the month for your farm: sell goods for %s € (bonus %s €)"/>
+        <text name="sr_goal_new_factories" text="New goal of the month for your farm: %s factories running at once (bonus %s €)"/>
+        <text name="sr_goal_done" text="Your farm's goal of the month is reached! The farm gets %s €."/>
+        <text name="sr_goal_who" text="It counts what all members of your farm do together, no matter who. The other farms have their own goal."/>
+        <text name="sr_common_group" text="Goal of all farms together"/>
+        <text name="sr_common_sales" text="All farms together: sell goods for %s €"/>
+        <text name="sr_common_missions" text="All farms together: finish %s contracts"/>
+        <text name="sr_common_pot" text="Bonus for all together"/>
+        <text name="sr_common_share" text="Your share as of now"/>
+        <text name="sr_common_got" text="Your farm got"/>
+        <text name="sr_common_nothingYet" text="nothing added yet"/>
+        <text name="sr_common_parts" text="What the farms added"/>
+        <text name="sr_common_you" text="%s (you)"/>
+        <text name="sr_common_help_sales" text="Everything the farms sell this month counts: harvest, goods from factories, milk, bales, wood and animals."/>
+        <text name="sr_common_help_missions" text="Every contract the farms finish this month counts. In a big contract each field counts."/>
+        <text name="sr_common_help" text="If you make it before the month changes, every farm that helped gets its part of the bonus: whoever added more gets more. If you miss it, nothing happens."/>
+        <text name="sr_common_help_done" text="Great! Every farm that helped already has its part of the bonus. Next month brings a new goal."/>
+        <text name="sr_common_new_sales" text="New goal for all farms together: sell goods for %s € (bonus %s €)"/>
+        <text name="sr_common_new_missions" text="New goal for all farms together: finish %s contracts (bonus %s €)"/>
+        <text name="sr_common_done" text="Goal of all farms reached! Your farm gets %s €."/>
+        <text name="sr_common_doneOthers" text="The farms reached the common goal. Next month you can help and get a part of the bonus too."/>
+        <text name="sr_board_inOwn" text="   in the factory"/>
+        <text name="sr_board_inSilo" text="   in: %s"/>
+        <text name="sr_board_silo" text="silo next to it"/>
+        <text name="sr_board_btn_unmark" text="Remove marker"/>
         <text name="sr_board_disabled" text="Our Farm is switched off on this server."/>
     </texts>
 </l10n>

@@ -69,6 +69,12 @@ e.g. `tractorsL`, `productionPoints`), `brand` (e.g. `FENDT`), `species` (`vehic
 source > no criteria); on a tie the later one in the file. Price and upkeep are decided
 separately, so one rule can set the price and another one the upkeep.
 
+**Not for sale:** `hidden="true"` on a price rule takes the matching items off the shop, the search, the build menu, the
+used market and the machine lists of contracts, for every player. The server refuses every purchase of them (buying,
+leasing, building, buying stations, an existing building of the map), also by the admin. What a farm already owns stays
+usable and can be sold. `hidden="false"` in `serverRules.xml` brings an item back that a generated rule hides.
+(0.18.0)
+
 **Already bought items** keep their purchase value (it is stored in the savegame). Daily upkeep
 changes apply to them too.
 
@@ -101,6 +107,28 @@ keeps its contents across restarts. Production runs on the server; clients get t
 display. Selling price factors are applied by the server (the price clients see comes from the
 server – to be confirmed in a client test).
 
+### Storage limits and income of buildings (0.18.0)
+
+```xml
+<silos>
+    <silo item="FS25_SomeSilos/bigSilo.xml" maxCapacity="500000"/>
+</silos>
+<incomes>
+    <income item="FS25_SomeSolar/solar.xml" factor="0.5"/>
+</incomes>
+```
+
+- `silos`: most litres that **each storage** of the building takes, per good (goods that share the room share the limit).
+  For silos, silo extensions, manure heaps, stables and the storage of productions (there on top of
+  `<productions><storage>`). A rule never makes a storage bigger. **Goods are never lost:** if more is stored than allowed,
+  the amount in the storage is the limit until it has been emptied. Bale and pallet storages (counted in pieces) and
+  bunker silos are not covered.
+- `incomes`: factor for the income per hour (fixed income, solar panels, wind turbines).
+
+Both apply to buildings that already stand, too; the shop shows the values of the server. Changes take effect while the
+server runs and always start from the original values. `serverRules-check.xml` lists hidden items, storages (limit,
+size now, original size, fill level) and incomes (now, original).
+
 ### Roles (stage 3, untested)
 
 ```xml
@@ -130,11 +158,11 @@ charge" is reserved for the admin. Purchases, contracts and selling are checked 
 The loan limit only checks the game's own loan. With other bank mods (e.g. BankCredit,
 FS25_Hofwirtschaft) it has no effect.
 
-### Used vehicle market (untested in a running game)
+### Used vehicle market
 
 ```xml
 <usedMarket enabled="true" damageMax="0.80" wearMax="0.85" ageMinMonths="3" ageMaxMonths="240"
-            hoursMin="10" hoursMax="6000" spread="0.15" minDiscount="0.05" maxDiscount="0.80"
+            hoursMin="10" hoursMax="6000" spread="0.15" margin="0.15" minDiscount="0.05" maxDiscount="0.80"
             monthlyOffers="10" minValue="4000" exclude=""/>
 ```
 
@@ -147,10 +175,10 @@ Default: off. Server only. All attributes except `enabled` are optional (default
   changes the game makes no further offers and the offers do not expire. When the market is
   almost empty at server start (e.g. right after switching on), it is filled once. Offers from
   players (`isGenerated = false`) are never touched.
-- **Condition:** each new offer gets damage, wear, age and operating hours from one random
-  condition that matches its price: a big discount means a machine in poor condition, a small
-  discount a well kept one. ServerRules rolls the discount between `minDiscount` and
-  `maxDiscount` and sets the price (rounded to 100). Offers that already exist are never changed.
+- **Condition:** the price comes first (a discount between `minDiscount` and `maxDiscount`; with
+  FS25_CustomUsedMarket its price stays), then the machine gets the damage, wear, age and hours at which
+  the game itself would pay that price less the dealer's `margin` (0.18.1). A cheap machine is worn, a
+  dear one well kept, and a purchase never costs half the money on resale. `spread` varies the four values
 - **FS25_CustomUsedMarket** steers the same thing: if it is loaded, the monthly change stays off
   and the condition follows its discount (its price stays unchanged). Recommended: do not use it
   together with this feature.
@@ -267,7 +295,25 @@ the old and new position to the log. Changes take effect after a restart; removi
 the original place after the next restart. The new place must be free: the game itself only checks
 for other pallets and vehicles there, not for walls or fences.
 
-### Menu page "Our farm" (0.17.0)
+### Buying stations never cheaper than selling (0.18.1)
+
+```xml
+<buying minFactor="1.1"/>
+```
+
+Default: off. Many buying stations of mods sell goods at their basic price while a selling station next door pays 1.8
+times as much: a money machine. With the setting a litre (or a full pallet) costs at least `minFactor` times what the best
+selling station of the map can pay for it - now, or in the best month of the year. Only goods that some selling station
+on the map takes are touched; seeds, lime or diesel keep their price unless somebody builds a station that buys them.
+
+### Courseplay's info window (0.18.0)
+
+Courseplay shows its messages at the top right, where they cover the messages of the game. If Courseplay is active and the
+player has not moved the window himself, his game moves it once to the free place next to the help window at the top left.
+Courseplay's files stay untouched; it saves the new place like a place chosen by the player. Switch it off with
+`<courseplay moveInfoWindow="false"/>`.
+
+### Menu page "Our farm" (0.18.0)
 
 A page in the game menu for the whole farm, for every player:
 
@@ -278,15 +324,21 @@ A page in the game menu for the whole farm, for every player:
 - **Fields:** state, next step (harvest, plow, lime, sow, weeds, stones ...), usual harvest time and which crops can
   be sown this month, with a hint which of your factories needs them. A message tells you when a field is ripe.
 - **Factories** and **Animals:** state, stock, how long the goods last and what a building can make. If something
-  is missing, the page says where the farm gets it: own factory, silo or field.
+  is missing, the page says where the farm gets it: own factory, silo or field. If a factory takes goods from a silo next
+  to it (only buildings that the game connects with silo extensions do), the page shows its own storage, each silo and the
+  sum, and how long the sum lasts.
 - **Server:** who is online, roles and what the server changes.
-- "Show on map" marks the place on the map.
-
-- **Goal of the month** (0.17.0): one small goal for the whole farm, picked by the server (finish contracts, sell goods,
-  have factories running). Reaching it pays a small bonus once, missing it costs nothing.
+- "Show on map" opens the map page of the menu at the place and marks it (fields, buildings, animals, vehicles, contracts);
+  "Remove marker" takes the mark away.
+- **Goal of the month:** one small goal for each farm, picked by the server (finish contracts, sell goods, have factories
+  running). All members of the farm count, other farms have their own goal. Reaching it pays a small bonus once, missing
+  it costs nothing.
+- **Goal of all farms together:** only if at least two farms had a player online in this or the last month. Every farm
+  adds what it sells or the contracts it finishes; when the goal is reached, every farm that helped gets a part of a small
+  bonus by its share (at least 500). Missing it costs nothing.
 
 Tasks and goals are saved in the savegame (`serverRules-board.xml`). Switches in the settings file:
-`<board enabled="true" warnings="true" goals="true"/>`.
+`<board enabled="true" warnings="true" goals="true"/>` (`goals` switches both goals).
 
 ### All server mods in one step
 

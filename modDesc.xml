@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <modDesc descVersion="114">
     <author>FS25_ServerRules contributors</author>
-    <version>0.17.0.0</version>
+    <version>0.18.1.0</version>
     <title>
         <en>Server Rules: Balance and Roles</en>
         <de>Server-Regeln: Balance und Rollen</de>
@@ -15,7 +15,9 @@ Stage 2: production recipes, cycles per hour, operating costs and storage of all
 
 Roles per farm with purchase, contract, loan and selling rules.
 
-Menu page Our Farm: shared task list, factories, animals and server rules.]]></en>
+Items can be taken off the shop, storages of buildings limited and income per hour changed. Goods in a storage are never lost.
+
+Menu page Our Farm: shared task list, fields, factories, animals, goals of the month and server rules.]]></en>
         <de><![CDATA[Admin-Werkzeug für Dedicated Server. Alle Werte kommen aus einer Einstellungsdatei auf dem Server (modSettings/FS25_ServerRules/serverRules.xml) und werden beim Beitritt an alle Spieler geschickt. Spieler koennen sie nicht aendern.
 
 Stufe 1: Shoppreise und täglicher Unterhalt aller Kaufobjekte (Fahrzeuge, Geräte, Gebäude, Handwerkzeuge) - je Artikel, Mod, Kategorie oder Marke, als fester Wert oder Faktor. Aufpreise für Ausstattungen werden anteilig mitgerechnet. Aenderungen an der Datei uebernimmt der Server im laufenden Spiel.
@@ -24,7 +26,9 @@ Stufe 2: Rezepte, Takt, Betriebskosten und Lager aller Produktionen (gekauft, Ka
 
 Rollen je Hof mit Regeln für Kaufen, Aufträge, Kredite und Verkauf.
 
-Seite Unser Hof im Spielmenü: gemeinsame Aufgabenliste, Betriebe, Tiere und Server-Regeln.]]></de>
+Artikel lassen sich aus dem Shop nehmen, Lager von Gebäuden begrenzen und Einnahmen je Stunde ändern. Eingelagerte Waren gehen dabei nie verloren.
+
+Seite Unser Hof im Spielmenü: gemeinsame Aufgabenliste, Felder, Betriebe, Tiere, Monatsziele und Server-Regeln.]]></de>
     </description>
     <iconFilename>icon_serverRules.dds</iconFilename>
     <multiplayer supported="true"/>
@@ -47,10 +51,15 @@ Seite Unser Hof im Spielmenü: gemeinsame Aufgabenliste, Betriebe, Tiere und Ser
         <sourceFile filename="scripts/ServerRulesLevel.lua"/>
         <sourceFile filename="scripts/ServerRulesNpcs.lua"/>
         <sourceFile filename="scripts/ServerRulesPallets.lua"/>
+        <sourceFile filename="scripts/ServerRulesHidden.lua"/>
+        <sourceFile filename="scripts/ServerRulesPlaced.lua"/>
+        <sourceFile filename="scripts/ServerRulesCourseplay.lua"/>
+        <sourceFile filename="scripts/ServerRulesBuying.lua"/>
         <sourceFile filename="scripts/ServerRulesBoard.lua"/>
         <sourceFile filename="scripts/ServerRulesBoardData.lua"/>
         <sourceFile filename="scripts/ServerRulesBoardFields.lua"/>
         <sourceFile filename="scripts/ServerRulesBoardGoal.lua"/>
+        <sourceFile filename="scripts/ServerRulesBoardCommon.lua"/>
         <sourceFile filename="scripts/ServerRulesBoardEvents.lua"/>
         <sourceFile filename="scripts/ServerRulesBoardMenu.lua"/>
         <sourceFile filename="scripts/ServerRulesMain.lua"/>

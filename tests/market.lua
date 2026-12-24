@@ -1,0 +1,109 @@
+-- used offers fit their price, buying stations never cheaper than selling (0.18.1); runs after limits.lua
+local function check(name, cond, info)
+    if cond then
+        RESULT_OK = RESULT_OK + 1
+    else
+        RESULT_FAILED = RESULT_FAILED + 1
+        io.write("FEHLER: " .. name .. (info ~= nil and (" [" .. tostring(info) .. "]") or "") .. "\n")
+    end
+end
+local U = ServerRulesUsedMarket
+local TRACTOR, PLOW = ITEMS[1], ITEMS[2]
+local seed = 7
+local function random() seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 end
+
+-- the formulas of the game (Vehicle.lua, Wearable.lua)
+Wearable = {calculateRepairPrice = function(price, damage) return price * damage ^ 1.5 * 0.09 end,
+    calculateRepaintPrice = function(price, wear) return price * math.sqrt(wear / 100) * 2 end}
+Vehicle = Vehicle or {}
+Vehicle.calculateSellPrice = function(item, age, time, price, repair, repaint)
+    local f = item.specs.power == nil and 1.3 or 1
+    local hours = 1 - (time / 3600000) ^ f / (item.lifetime or 600)
+    local years = age / 12
+    local ageFactor = math.min(-0.1 * math.log(years) + 0.75, 0.85)
+    return math.max(price * hours * ageFactor - repair - repaint, price * 0.03)
+end
+
+local cfg = U.getConfig()
+check("Haendleraufschlag 15 %", cfg.margin == 0.15)
+for _, item in ipairs({TRACTOR, PLOW}) do
+    local lowest, highest, worst, cheapest, dearest = 9, 0, 0, 9, 0
+    for _ = 1, 400 do
+        local offer = {xmlFilename = item.xmlFilename, price = 1}
+        U.applyCondition(offer, cfg, random)
+        local ref = U.getReferencePrice(offer)
+        local value = Vehicle.calculateSellPrice(item, offer.age, offer.operatingTime, ref, Wearable.calculateRepairPrice(ref, offer.damage), Wearable.calculateRepaintPrice(ref, offer.wear))
+        local r = value / offer.price
+        lowest, highest = math.min(lowest, r), math.max(highest, r)
+        cheapest, dearest = math.min(cheapest, offer.price / ref), math.max(dearest, offer.price / ref)
+        if offer.damage < 0 or offer.damage > 1 or offer.wear > 1 or offer.age < cfg.ageMinMonths then worst = worst + 1 end
+    end
+    local name = item == TRACTOR and "Traktor" or "Geraet"
+    check(name .. ": Wert liegt nah am Preis", lowest > 0.75, lowest)
+    check(name .. ": kein Gewinn durch Weiterverkauf", highest < 1, highest)
+    check(name .. ": Werte im erlaubten Bereich", worst == 0)
+    check(name .. ": weiter grosse Preisspanne", cheapest < 0.3 and dearest > 0.7, cheapest .. " bis " .. dearest)
+end
+local cheap, dear = {xmlFilename = TRACTOR.xmlFilename, price = 1}, {xmlFilename = TRACTOR.xmlFilename, price = 1}
+local function fixed(first) local n = 0; return function() n = n + 1; return n == 1 and first or 0.5 end end
+U.applyCondition(cheap, cfg, fixed(1)); U.applyCondition(dear, cfg, fixed(0))
+check("billig = abgenutzt", cheap.price < dear.price and cheap.age > dear.age and cheap.operatingTime > dear.operatingTime and cheap.wear > dear.wear)
+local old = Vehicle.calculateSellPrice
+Vehicle.calculateSellPrice = nil
+local plain = {xmlFilename = TRACTOR.xmlFilename, price = 1}
+U.applyCondition(plain, cfg, fixed(0.5))
+check("ohne Formel des Spiels wie bisher", plain.price > 1 and plain.damage ~= nil and plain.operatingTime > 0)
+Vehicle.calculateSellPrice = old
+
+-- buying stations
+local B = ServerRulesBuying
+local dir = ServerRules.getSettingsDirectory()
+local function rules(body)
+    writeFile(dir .. "serverRules-auto.xml", "<serverRules>" .. body .. "</serverRules>")
+    ServerRules.reloadSettings(false)
+    B.reset()
+end
+local WHEAT = {index = 901, name = "WHEAT", pricePerLiter = 0.5, economy = {factors = {1, 1.2, 0.8}}, palletFilename = "data/pallet.xml"}
+local LIME = {index = 902, name = "LIME", pricePerLiter = 0.2}
+local savedManager = g_fillTypeManager
+g_fillTypeManager = {}
+local savedStorage, savedItem = g_currentMission.storageSystem, g_storeManager.getItemByXMLFilename
+g_fillTypeManager.getFillTypeByIndex = function(_, i) return i == 901 and WHEAT or i == 902 and LIME or nil end
+g_storeManager.getItemByXMLFilename = function(m, f) if f == "data/pallet.xml" then return {specs = {capacity = {{{fillTypes = {}, capacity = 1000}}}}} end return savedItem(m, f) end
+SellingStation = {}
+EconomyManager = EconomyManager or {}
+local savedMultiplier = EconomyManager.getPriceMultiplier
+EconomyManager.getPriceMultiplier = function() return 1.8 end
+local sellPrice = 0.9
+local mill = {isa = function(_, c) return c == SellingStation end, getIsFillTypeSupported = function(_, i) return i == 901 end, getEffectiveFillTypePrice = function() return sellPrice end}
+local silo = {isa = function() return false end}
+g_currentMission.storageSystem = {getUnloadingStations = function() return {[mill] = mill, [silo] = silo} end}
+local function price(ft, base) return B.getEffectiveFillTypePrice({}, function(_, i) return base end, ft) end
+local function near(a, b) return math.abs(a - b) < 1e-6 end
+rules('')
+check("ohne Regel bleibt der Preis", price(901, 0.5) == 0.5)
+rules('<buying minFactor="1.1"/>')
+check("Ware: 1,1-fach des besten Monats", near(price(901, 0.5), 0.5 * 1.8 * 1.2 * 1.1), price(901, 0.5))
+check("teurer bleibt teurer", price(901, 9) == 9)
+check("was niemand kauft, bleibt", price(902, 0.2) == 0.2)
+sellPrice = 2
+check("Preis gilt kurz weiter", near(price(901, 0.5), 1.188))
+g_time = (g_time or 0) + 5000
+check("grosse Nachfrage zaehlt", near(price(901, 0.5), 2.2), price(901, 0.5))
+sellPrice = 0.9
+mill.originalFillTypePrices, mill.originalFillTypePricesUnscaled = {[901] = 0.6}, {[901] = 0.5}
+g_time = g_time + 5000
+check("Preisfaktor der Verkaufsstelle zaehlt", near(price(901, 0.5), 0.5 * 1.8 * 1.2 * 1.2 * 1.1), price(901, 0.5))
+mill.originalFillTypePrices, sellPrice = nil, 2
+g_time = g_time + 5000
+local text = ServerRulesSettings.serializeRules(ServerRules.settings)
+check("Spieler bekommen die Regel", ServerRulesSettings.deserializeRules(text).minBuyFactor == 1.1)
+local shop = {spec_palletBuyingStation = {pallets = {{price = 300, fillTypeIndex = 901}, {price = 50, fillTypeIndex = 902}}}}
+B.updatePallets(shop)
+check("Palette kostet den Inhalt", shop.spec_palletBuyingStation.pallets[1].price == 2200 and shop.spec_palletBuyingStation.pallets[2].price == 50)
+rules('')
+B.updatePallets(shop)
+check("Palette ohne Regel wie vorher", shop.spec_palletBuyingStation.pallets[1].price == 300)
+g_fillTypeManager, g_currentMission.storageSystem, g_storeManager.getItemByXMLFilename = savedManager, savedStorage, savedItem
+EconomyManager.getPriceMultiplier = savedMultiplier
+SellingStation = nil

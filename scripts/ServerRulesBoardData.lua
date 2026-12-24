@@ -75,7 +75,51 @@ local function points()
     return ServerRulesProductions ~= nil and ServerRulesProductions.points or {}
 end
 
-function D.production(pp, i)
+---Which building does a storage belong to: storage -> name (silos and silo extensions)
+function D.storageNames()
+    local names = {}
+    local m = g_currentMission
+    each(m ~= nil and m.placeableSystem ~= nil and m.placeableSystem.placeables or {}, function(placeable)
+        local silo, extension = placeable.spec_silo, placeable.spec_siloExtension
+        if silo == nil and extension == nil then return end
+        local name = tostring(placeable:getName())
+        for _, storage in ipairs(silo ~= nil and silo.storages or {}) do names[storage] = name end
+        if extension ~= nil and extension.storage ~= nil then names[extension.storage] = name end
+    end)
+    return names
+end
+
+---Goods in silos next to a factory that it really uses: { name, level }.
+-- The game connects silo extensions near a building that allows it. The factory counts what is in the storages of its
+-- unloading station and takes it through its loading station (without one only from its own storage).
+function D.connectedSilos(pp, ft, names)
+    local list = {}
+    local unloading, loading = pp.unloadingStation, pp.loadingStation
+    if type(unloading) ~= "table" or type(unloading.targetStorages) ~= "table" or type(loading) ~= "table" or type(loading.sourceStorages) ~= "table" then return list end
+    local farmId, sum = ownerOf(pp), 0
+    for key, value in pairs(unloading.targetStorages) do
+        local storage = type(key) == "table" and key or value
+        local usable = false
+        for a, b in pairs(loading.sourceStorages) do usable = usable or a == storage or b == storage end
+        if type(storage) == "table" and storage ~= pp.storage and usable and (storage.getOwnerFarmId == nil or storage:getOwnerFarmId() == farmId) then
+            local level = storage:getFillLevel(ft) or 0
+            if level >= 1 then
+                list[#list + 1] = { name = names ~= nil and names[storage] or "", level = round(level) }
+                sum = sum + level
+            end
+        end
+    end
+    -- the factory's own count decides
+    if sum > 0 and pp.getFillLevel ~= nil then
+        local ok, all = pcall(pp.getFillLevel, pp, ft)
+        local own = pp.storage ~= nil and pp.storage:getFillLevel(ft) or 0
+        if ok and type(all) == "number" and all < own + sum - 2 then return {} end
+    end
+    table.sort(list, function(a, b) if a.name ~= b.name then return a.name < b.name end return a.level > b.level end)
+    return list
+end
+
+function D.production(pp, i, names)
     local env = g_currentMission.environment
     local perMonth = 1 / math.max(1, env ~= nil and env.daysPerPeriod or 1)
     local active = {}
@@ -105,8 +149,13 @@ function D.production(pp, i)
         for _, input in ipairs(production.inputs or {}) do
             local l = level(input.type)
             local need = (input.amount or 0) * perHour
-            r.inputs[#r.inputs + 1] = { ft = input.type, level = round(l), percent = percent(l, capacity(input.type)),
-                hours = need > 0 and round(l / need) or -1, empty = l < (input.amount or 0) }
+            local okS, silos = pcall(D.connectedSilos, pp, input.type, names)
+            if not okS then silos = {} end
+            local total = l
+            for _, s in ipairs(silos) do total = total + s.level end
+            local p, all = percent(l, capacity(input.type)), percent(total, capacity(input.type))
+            r.inputs[#r.inputs + 1] = { ft = input.type, level = round(l), percent = p, silos = silos, total = round(total),
+                hours = need > 0 and round(total / need) or -1, empty = total < (input.amount or 0), low = all >= 0 and all < D.LOW }
         end
         for _, output in ipairs(production.outputs or {}) do
             local l = level(output.type)
@@ -197,9 +246,10 @@ function D.collect(farmId)
         for i = 1, #args do args[i] = tostring(args[i]) end
         snap.auto[#snap.auto + 1] = { id = id, key = key, args = args, name = name, pos = pos }
     end
+    local names = D.storageNames()
     each(points(), function(pp, i)
         if pp.isDeleted or ownerOf(pp) ~= farmId then return end
-        local p = D.production(pp, i)
+        local p = D.production(pp, i, names)
         pos = D.posOf(pp.owningPlaceable)
         p.pos = pos
         snap.productions[#snap.productions + 1] = p

@@ -52,7 +52,8 @@ function ServerRules.reloadSettings(isStart)
     end
     ServerRules.goodFiles = files.good
 
-    local overrides, unused = ServerRulesPrices.computeOverrides(settings)
+    local overrides, unused, hidden = ServerRulesPrices.computeOverrides(settings)
+    settings.hiddenKeys = hidden
     local rulesText = ServerRulesSettings.serializeRules(settings)
     local moves = {}
     for _, m in ipairs(settings.palletMoves ~= nil and settings.palletMoves.moves or {}) do
@@ -75,6 +76,8 @@ function ServerRules.reloadSettings(isStart)
     local applied, unknown = ServerRulesPrices.applyOverrides(overrides)
     ServerRules.log("Werte geladen (Stand %d): %d Preisregeln, %d Artikel geaendert, %d Regeln ohne Treffer, %d unbekannt",
         ServerRules.revision, #settings.priceRules, applied, unused, unknown)
+    ServerRulesHidden.apply(hidden)
+    ServerRulesPlaced.rulesChanged()
     ServerRulesVehicles.rulesChanged()
     local points, productions, storage = ServerRulesProductions.applyAll(settings)
     local unknownFillTypes = ServerRulesProductions.setFillTypeFactors(settings)
@@ -231,6 +234,17 @@ function ServerRules.writeCheckFile()
         end
         i = i + 1
     end
+    -- not for sale, storage limits and income per hour (0.18.0)
+    local h = 0
+    for _, key in ipairs(ServerRules.settings ~= nil and ServerRules.settings.hiddenKeys or {}) do
+        setXMLString(xml, string.format("serverRulesCheck.hidden.item(%d)#key", h), key)
+        h = h + 1
+    end
+    setXMLInt(xml, "serverRulesCheck.hidden#count", h)
+    local okP, errP = pcall(ServerRulesPlaced.writeCheck, xml, "serverRulesCheck")
+    if not okP then
+        ServerRules.log("Warnung: Lager und Einnahmen fehlen in der Kontrolldatei: %s", tostring(errP))
+    end
     local n = ServerRulesProductions.writeCheck(xml, "serverRulesCheck.productions")
     -- selling prices: effective price (per 1000 l) at the first selling point that buys the good
     local stations = {}
@@ -367,6 +381,9 @@ function ServerRules.onRulesChunk(revision, chunkIndex, chunkCount, text)
         c.rules = ServerRulesSettings.deserializeRules(table.concat(parts))
         c.rulesRevision = revision
         c.rulesPending = nil
+        ServerRulesHidden.apply(c.rules.hiddenKeys)
+        -- the levels of the buildings came before the rules
+        ServerRulesPlaced.rulesChanged(true)
         ServerRulesVehicles.rulesChanged()
         ServerRules.applyNpcs()
         local points, productions, storage = ServerRulesProductions.applyAll(c.rules)
@@ -456,6 +473,10 @@ function ServerRules.onAllLoaded()
     ServerRules.applyNpcs()
     -- moved pallet places
     ServerRules.applyPallets()
+    -- the fill levels of the savegame are loaded: now the storages may get smaller
+    ServerRulesPlaced.rulesChanged(true)
+    ServerRulesHidden.protect("Gebrauchtmarkt", ServerRulesHidden.cleanMarket)
+    ServerRulesHidden.protect("Auftragsfahrzeuge", ServerRulesHidden.refreshMissions)
     -- roles first: even with a broken settings file the assignment must not get lost
     local n = ServerRulesRoles.load()
     if ServerRules.settings == nil then
@@ -495,6 +516,10 @@ function listener:deleteMap()
     pcall(ServerRulesHandCarry.reset)
     pcall(ServerRulesNpcs.reset)
     pcall(ServerRulesPallets.reset)
+    pcall(ServerRulesHidden.reset)
+    pcall(ServerRulesPlaced.reset)
+    pcall(ServerRulesCourseplay.reset)
+    pcall(ServerRulesBuying.reset)
     ServerRules.gameStarted = false
     ServerRulesRoles.assignment = {}
     ServerRulesRoles.loaded = false
@@ -543,6 +568,17 @@ function listener:update(dt)
                 ServerRulesLevel.updateWarned = true
                 ServerRules.log("Warnung: Gelaende angleichen: %s", tostring(errL))
             end
+        end
+        local okP, errP = pcall(ServerRulesPlaced.update, dt)
+        if not okP and not ServerRulesPlaced.updateWarned then
+            ServerRulesPlaced.updateWarned = true
+            ServerRules.log("Warnung: Lager und Einnahmen: %s", tostring(errP))
+        end
+        ServerRulesCourseplay.update(dt)
+        local okY, errY = pcall(ServerRulesBuying.update, dt)
+        if not okY and not ServerRulesBuying.updateWarned then
+            ServerRulesBuying.updateWarned = true
+            ServerRules.log("Warnung: Einkaufspreise: %s", tostring(errY))
         end
         local okI, errI = pcall(ServerRulesMapIcons.update, dt)
         if not okI and not ServerRulesMapIcons.updateWarned then
@@ -644,6 +680,9 @@ ServerRulesBuild.installHooks()
 -- hidden map NPCs: before the map places them
 ServerRulesNpcs.installHooks()
 ServerRulesPallets.installHooks()
+-- items that are not for sale; limits of placed buildings
+ServerRulesHidden.installHooks()
+ServerRulesPlaced.installHooks()
 
 if FSCareerMissionInfo ~= nil and FSCareerMissionInfo.saveToXMLFile ~= nil then
     FSCareerMissionInfo.saveToXMLFile = Utils.appendedFunction(FSCareerMissionInfo.saveToXMLFile, function(missionInfo, ...)

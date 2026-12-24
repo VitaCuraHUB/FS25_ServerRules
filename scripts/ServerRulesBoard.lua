@@ -36,6 +36,7 @@ function B.reset()
     B.clientState = nil
     B.onClientState = nil
     if ServerRulesBoardGoal ~= nil then ServerRulesBoardGoal.reset() end
+    if ServerRulesBoardCommon ~= nil then ServerRulesBoardCommon.reset() end
 end
 B.reset()
 
@@ -218,6 +219,8 @@ function B.records(farmId, user)
         if pos ~= nil then add("W", pos.x, pos.z) end
     end
     if ServerRulesBoardGoal.record(farmId) ~= nil then add(ServerRulesBoardGoal.record(farmId)) end
+    local common = ServerRulesBoardCommon.record(farmId)
+    if common ~= nil then add(unpack(common)) end
     for _, t in ipairs(B.custom[farmId] or {}) do
         task(t.id, "own", { t.text }, t.creatorName, B.mayEdit(user, t))
     end
@@ -242,7 +245,10 @@ function B.records(farmId, user)
         place(p.pos)
         for _, r in ipairs(p.recipes) do
             add("R", r.state, r.outputName)
-            for _, f in ipairs(r.inputs) do add("I", f.ft, f.level, f.percent, f.hours) end
+            for _, f in ipairs(r.inputs) do
+                add("I", f.ft, f.level, f.percent, f.hours, f.total, f.low and "1" or "0")
+                for _, s in ipairs(f.silos) do add("J", s.name, s.level) end
+            end
             for _, f in ipairs(r.outputs) do add("O", f.ft, f.level, f.percent) end
         end
     end
@@ -405,6 +411,8 @@ local function step(dt)
     for key in pairs(B.sent) do
         if not alive[key] then B.sent[key] = nil end
     end
+    -- the farms' own goals follow with each farm; this one belongs to all of them
+    for _, note in ipairs(ServerRulesBoardCommon.update(B.queue)) do B.notifyFarm(note[1], note[2]) end
 end
 
 function B.update(dt)
@@ -489,6 +497,7 @@ function B.save()
         end
     end
     ServerRulesBoardGoal.save(xml, "serverRulesBoard")
+    ServerRulesBoardCommon.save(xml, "serverRulesBoard")
     local saved = saveXMLFile(xml)
     delete(xml)
     if saved == false then keepOld(dir) return false end
@@ -522,6 +531,7 @@ function B.load()
         n = n + 1
     end
     ServerRulesBoardGoal.load(xml, "serverRulesBoard")
+    ServerRulesBoardCommon.load(xml, "serverRulesBoard")
     delete(xml)
     B.blocked = false
 end

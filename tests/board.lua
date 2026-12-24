@@ -228,16 +228,108 @@ do
     local near, far = {getWorldPosition = function() return 110, -40 end}, {getWorldPosition = function() return 170, -40 end}
     STABLE.spec_hotspots = {mapHotspots = {far, near}}
     g_currentMission.setMapTargetHotspot = function(self, h) self.currentMapTargetHotspot = h end
-    local notes = {}
-    local oldNotice = B.showNotice
-    B.showNotice = function(msg) check("notice is a message table", type(msg) == "table") notes[#notes + 1] = msg[1] end
+    -- "show on the map" opens the map page, moves it to the place and marks it
+    local dialogs, center, zoom, selected, pinned = {}, nil, nil, nil, 0
+    InfoDialog = {show = function(text) dialogs[#dialogs + 1] = text end}
+    PlaceableHotspot = {}
+    near.isa = function(_, class) return class == PlaceableHotspot end
+    local page = {aiTargetMapHotspot = {setWorldPosition = function(self, x, z) self.x, self.z = x, z end},
+        setMapSelectionItem = function(_, h) selected = h end,
+        ingameMap = {zoom = function(_, _, z) zoom = z end, setCenterToWorldPosition = function(_, x, z) center = {x, z} end}}
+    local menu = {pageMapOverview = page, currentPage = "board"}
+    menu.goToPage = function(self, p) self.currentPage = p end
+    g_inGameMenu = menu
+    g_currentMission.addMapHotspot = function(_, h) pinned = pinned + 1 end
+    g_currentMission.removeMapHotspot = function(_, h) end
+    check("nothing marked: no remove button", ids.unmark == nil)
     ids.map.run()
-    check("marks the nearest symbol", g_currentMission.currentMapTargetHotspot == near)
+    check("map page opens at the building", menu.currentPage == page and center[1] == 110 and center[2] == -40 and zoom == U.MAP_ZOOM)
+    check("marks and selects the nearest symbol", g_currentMission.currentMapTargetHotspot == near and selected == near and #dialogs == 0 and pinned == 0)
     ids.map.run()
-    check("second press removes the mark", g_currentMission.currentMapTargetHotspot == nil)
-    U.showOnMap({x = 5000, z = 5000, title = "x"})
-    check("no symbol: only a message", g_currentMission.currentMapTargetHotspot == nil and table.concat(notes, " ") == "sr_board_map_on sr_board_map_off sr_board_map_none")
-    B.showNotice = oldNotice
+    check("second press shows it again", g_currentMission.currentMapTargetHotspot == near and #dialogs == 0)
+    ids = {}
+    for _, b in ipairs(U.buttons("todo", food, false, m)) do ids[b.id] = b end
+    check("remove button while marked", ids.unmark ~= nil)
+    ids.unmark.run()
+    check("mark removed", g_currentMission.currentMapTargetHotspot == nil and not U.isMarked(food))
+    -- a place without a symbol: the page's own pin
+    menu.currentPage, selected = "board", nil
+    U.showOnMap({x = 5000, z = 4000, title = "x"})
+    check("no symbol: centered with a pin", menu.currentPage == page and center[1] == 5000 and center[2] == 4000 and pinned == 1 and page.aiTargetMapHotspot.x == 5000
+        and g_currentMission.currentMapTargetHotspot == nil and #dialogs == 0)
+    -- the vehicle drove on since the server looked; a building next to the old place is not meant
+    local function car(name, x) return {getFullName = function() return name end, getMapHotspot = function() return {getWorldPosition = function() return x, 0 end, car = name} end} end
+    g_currentMission.vehicleSystem.vehicles = {car("Fendt", 400), car("Claas", 105)}
+    U.showOnMap({x = 100, z = -50, title = "tanken", task = {id = "a:fuel:t1", key = "fuel", args = {"Fendt", "5"}}})
+    check("vehicle is found by its name", center[1] == 400 and g_currentMission.currentMapTargetHotspot.car == "Fendt")
+    g_currentMission.vehicleSystem.vehicles = {TRACTOR}
+    -- older game without the centre function: the page's pan function gets the place
+    page.ingameMap.setCenterToWorldPosition = nil
+    page.ingameMap.panToHotspot = function(_, h) center = {h:getWorldPosition()} end
+    U.showOnMap({x = 300, z = 200, title = "x"})
+    check("fallback for the centre", center[1] == 300 and center[2] == 200)
+    -- the page does not open: a dialog in front of the menu, not a notice behind it
+    menu.goToPage, menu.currentPage = function() end, "board"
+    U.showOnMap(food)
+    check("page does not open: dialog", #dialogs == 1 and dialogs[1] == "sr_board_map_on")
+    U.showOnMap({title = "x"})
+    check("no place: dialog", #dialogs == 2 and dialogs[2] == "sr_board_map_none")
+    -- fields
+    local FF = ServerRulesBoardFields
+    local realSet, realIs = FF.setMark, FF.isMarked
+    FF.setMark = function() return {field = true}, 700, 800 end
+    FF.isMarked = function() return true end
+    menu.goToPage = function(self, p) self.currentPage = p end
+    U.showOnMap({field = "7", title = "Feld 7"})
+    check("field is shown", center[1] == 700 and center[2] == 800)
+    FF.setMark, FF.isMarked = realSet, realIs
+    g_inGameMenu, InfoDialog, PlaceableHotspot, g_currentMission.currentMapTargetHotspot, U.marked = nil, nil, nil, nil, nil
     STABLE.rootNode, PP.owningPlaceable.rootNode, STABLE.spec_hotspots = nil, nil, nil
     check("no place, no line", #U.model(B.records(1, {uid = "u2", farmId = 1})).stables == 1)
+end
+
+-- silos that a factory really takes from
+do
+    local U = ServerRulesBoardMenu
+    local function store(level, farm) return {getFillLevel = function(_, ft) return ft == 10 and level or 0 end, getFillLevels = function() return {[10] = level} end,
+        getOwnerFarmId = function() return farm or 1 end} end
+    local silo, foreign, distant = store(300000), store(500, 2), store(7000)
+    local function building(name, storage) return {spec_siloExtension = {storage = storage}, getName = function() return name end, getOwnerFarmId = function() return 1 end} end
+    local oldPlaceables, oldFill = g_currentMission.placeableSystem.placeables, PP.getFillLevel
+    g_currentMission.placeableSystem.placeables = {building("Rapssilo", silo), building("Weit weg", distant)}
+    PP.activeProductions = {PROD}
+    local function input()
+        return D.production(PP, 1, D.storageNames()).recipes[1].inputs[1]
+    end
+    local i = input()
+    check("silo without a connection is not shown", #i.silos == 0 and i.total == 0 and i.empty and i.low)
+    PP.unloadingStation = {targetStorages = {[PP.storage] = PP.storage, [silo] = silo, [foreign] = foreign}}
+    PP.loadingStation = {sourceStorages = {[PP.storage] = PP.storage}}
+    check("counts but cannot be taken: not shown", #input().silos == 0)
+    PP.loadingStation.sourceStorages[silo], PP.loadingStation.sourceStorages[foreign] = silo, foreign
+    i = input()
+    check("connected silo: name, amount, sum and reach", #i.silos == 1 and i.silos[1].name == "Rapssilo" and i.silos[1].level == 300000 and i.level == 0
+        and i.total == 300000 and i.hours == 5000 and not i.empty and not i.low)
+    PP.getFillLevel = function() return 0 end
+    check("the factory's own count decides", #input().silos == 0)
+    PP.getFillLevel = function() return 300000 end
+    B.reset()
+    B.farms[1] = D.collect(1)
+    local inTask = false
+    for _, t in ipairs(B.farms[1].auto) do inTask = inTask or t.key == "input" end
+    check("no task while the silo has enough", not inTask)
+    local m = U.model(B.records(1, {uid = "u2", farmId = 1}))
+    local rows = U.entries("factories", m)[1].rows
+    local at = nil
+    for k, r in ipairs(rows) do if r[2] == "sr_board_in" then at = k end end
+    check("rows: sum with reach, own storage, silo", at ~= nil and rows[at][3] == "300.000 l" and rows[at][4] == "sr_board_hours" and rows[at + 1][2] == "sr_board_inOwn"
+        and rows[at + 1][3] == "0 l (0 %)" and rows[at + 2][2] == "sr_board_inSilo" and rows[at + 2][3] == "300.000 l" and rows[at + 3][2] ~= "sr_board_getFrom")
+    PP.unloadingStation, PP.loadingStation, PP.getFillLevel = nil, nil, oldFill
+    B.farms[1] = D.collect(1)
+    rows = U.entries("factories", U.model(B.records(1, {uid = "u2", farmId = 1})))[1].rows
+    local lines, hint = 0, false
+    for _, r in ipairs(rows) do if r[2] == "sr_board_in" then lines = lines + 1 end; hint = hint or r[2] == "sr_board_getFrom" or r[2] == "sr_board_inSilo" end
+    check("not connected: one line, silo only as a hint where to get it", lines == 1 and hint)
+    g_currentMission.placeableSystem.placeables = oldPlaceables
+    B.reset()
 end

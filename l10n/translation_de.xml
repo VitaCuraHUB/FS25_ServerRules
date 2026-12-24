@@ -21,6 +21,7 @@
         <text name="sr_farmTaken" text="Hof (Grundstück %d)"/>
         <text name="sr_farmsHeader" text="Alle Höfe:"/>
         <text name="sr_freeDenied" text="Kostenlos kaufen darf nur der Admin."/>
+        <text name="sr_hiddenDenied" text="Das gibt es auf diesem Server nicht zu kaufen: %s"/>
         <text name="sr_levelBusy" text="Angleichen läuft schon - bitte kurz warten."/>
         <text name="sr_levelDone" text="%s: Gelände angeglichen - Rand %s cm genau, steilste Stelle %s %%, %s Punkte unverändert (Fahrzeuge, Nachbarn)."/>
         <text name="sr_levelFailed" text="%s: Angleichen fehlgeschlagen (%s)."/>
@@ -143,9 +144,8 @@
         <text name="sr_board_from" text="aus %s"/>
         <text name="sr_board_players" text="%d Spieler"/>
         <text name="sr_board_btn_map" text="Auf Karte zeigen"/>
-        <text name="sr_board_map_on" text="Auf der Karte markiert: %s"/>
-        <text name="sr_board_map_off" text="Markierung auf der Karte entfernt."/>
-        <text name="sr_board_map_none" text="Dafür gibt es kein Symbol auf der Karte."/>
+        <text name="sr_board_map_on" text="Markiert ist: %s. Öffnet im Menü die Seite Karte, um es zu sehen."/>
+        <text name="sr_board_map_none" text="Diese Stelle lässt sich auf der Karte gerade nicht zeigen."/>
         <text name="sr_board_tab_fields" text="Felder"/>
         <text name="sr_board_task_field" text="Feld %s: %s"/>
         <text name="sr_board_group_fields" text="Felder"/>
@@ -217,27 +217,49 @@
         <text name="sr_board_getFrom" text="%s bekommt ihr hier: %s"/>
         <text name="sr_board_sourceField" text="Das wächst auf dem Feld. Im Moment steht es auf keinem eurer Felder und in keinem Silo."/>
         <text name="sr_board_sourceNone" text="Keiner eurer Betriebe stellt das her und in euren Silos liegt nichts davon."/>
-        <text name="sr_goal_group" text="Monatsziel für alle"/>
-        <text name="sr_goal_missions" text="Zusammen %s Aufträge schaffen"/>
-        <text name="sr_goal_sales" text="Zusammen für %s € verkaufen"/>
+        <text name="sr_goal_group" text="Monatsziel eures Hofs"/>
+        <text name="sr_goal_missions" text="Als Hof %s Aufträge schaffen"/>
+        <text name="sr_goal_sales" text="Als Hof für %s € verkaufen"/>
         <text name="sr_goal_factories" text="%s Betriebe gleichzeitig am Laufen haben"/>
         <text name="sr_goal_reached" text="geschafft!"/>
         <text name="sr_goal_of" text="%s von %s"/>
         <text name="sr_goal_ofMoney" text="%s € von %s €"/>
-        <text name="sr_goal_reward" text="Prämie für den Hof"/>
+        <text name="sr_goal_reward" text="Prämie für euren Hof"/>
         <text name="sr_goal_money" text="%s €"/>
         <text name="sr_goal_wins" text="Schon geschafft"/>
         <text name="sr_goal_streak" text="In Folge"/>
         <text name="sr_goal_months" text="%d Monate"/>
-        <text name="sr_goal_help_missions" text="Es zählen alle Aufträge, die ihr bis zum Monatsende erfolgreich beendet, egal wer sie fährt. Bei einem Großauftrag zählt jedes Feld."/>
-        <text name="sr_goal_help_sales" text="Es zählt alles, was ihr diesen Monat verkauft: Ernte, Waren aus euren Betrieben, Milch, Ballen, Holz und Tiere."/>
+        <text name="sr_goal_help_missions" text="Es zählen alle Aufträge, die euer Hof bis zum Monatsende erfolgreich beendet. Bei einem Großauftrag zählt jedes Feld."/>
+        <text name="sr_goal_help_sales" text="Es zählt alles, was euer Hof diesen Monat verkauft: Ernte, Waren aus euren Betrieben, Milch, Ballen, Holz und Tiere."/>
         <text name="sr_goal_help_factories" text="Ein Betrieb zählt, sobald mindestens eine seiner Herstellungen läuft. Schaut unter &quot;Betriebe&quot; nach, wo Material fehlt oder das Lager voll ist."/>
         <text name="sr_goal_help" text="Das Ziel gilt bis zum Monatswechsel. Klappt es nicht, passiert nichts: Im nächsten Monat kommt ein neues."/>
         <text name="sr_goal_help_done" text="Stark! Die Prämie ist schon auf dem Hofkonto. Im nächsten Monat kommt ein neues Ziel."/>
-        <text name="sr_goal_new_missions" text="Neues Monatsziel: zusammen %s Aufträge schaffen (Prämie %s €)"/>
-        <text name="sr_goal_new_sales" text="Neues Monatsziel: zusammen für %s € verkaufen (Prämie %s €)"/>
-        <text name="sr_goal_new_factories" text="Neues Monatsziel: %s Betriebe gleichzeitig am Laufen haben (Prämie %s €)"/>
-        <text name="sr_goal_done" text="Monatsziel geschafft! Der Hof bekommt %s €."/>
+        <text name="sr_goal_new_missions" text="Neues Monatsziel für euren Hof: %s Aufträge schaffen (Prämie %s €)"/>
+        <text name="sr_goal_new_sales" text="Neues Monatsziel für euren Hof: für %s € verkaufen (Prämie %s €)"/>
+        <text name="sr_goal_new_factories" text="Neues Monatsziel für euren Hof: %s Betriebe gleichzeitig am Laufen haben (Prämie %s €)"/>
+        <text name="sr_goal_done" text="Monatsziel eures Hofs geschafft! Der Hof bekommt %s €."/>
+        <text name="sr_goal_who" text="Es zählt, was alle Mitglieder eures Hofs zusammen schaffen, egal wer. Die anderen Höfe haben ihr eigenes Monatsziel."/>
+        <text name="sr_common_group" text="Gemeinsames Ziel aller Höfe"/>
+        <text name="sr_common_sales" text="Alle Höfe zusammen: für %s € verkaufen"/>
+        <text name="sr_common_missions" text="Alle Höfe zusammen: %s Aufträge schaffen"/>
+        <text name="sr_common_pot" text="Prämie für alle zusammen"/>
+        <text name="sr_common_share" text="Euer Anteil nach jetzigem Stand"/>
+        <text name="sr_common_got" text="Euer Hof hat bekommen"/>
+        <text name="sr_common_nothingYet" text="noch kein Beitrag"/>
+        <text name="sr_common_parts" text="Das haben die Höfe beigetragen"/>
+        <text name="sr_common_you" text="%s (ihr)"/>
+        <text name="sr_common_help_sales" text="Es zählt alles, was die Höfe diesen Monat verkaufen: Ernte, Waren aus Betrieben, Milch, Ballen, Holz und Tiere."/>
+        <text name="sr_common_help_missions" text="Es zählen alle Aufträge, die die Höfe diesen Monat erfolgreich beenden. Bei einem Großauftrag zählt jedes Feld."/>
+        <text name="sr_common_help" text="Schafft ihr es bis zum Monatswechsel, bekommt jeder Hof, der mitgeholfen hat, seinen Teil der Prämie: Wer mehr beigetragen hat, bekommt mehr. Klappt es nicht, passiert nichts."/>
+        <text name="sr_common_help_done" text="Stark! Jeder Hof, der mitgeholfen hat, hat seinen Teil der Prämie schon auf dem Konto. Im nächsten Monat kommt ein neues Ziel."/>
+        <text name="sr_common_new_sales" text="Neues Ziel für alle Höfe zusammen: für %s € verkaufen (Prämie %s €)"/>
+        <text name="sr_common_new_missions" text="Neues Ziel für alle Höfe zusammen: %s Aufträge schaffen (Prämie %s €)"/>
+        <text name="sr_common_done" text="Gemeinsames Ziel aller Höfe geschafft! Euer Hof bekommt %s €."/>
+        <text name="sr_common_doneOthers" text="Die Höfe haben das gemeinsame Ziel geschafft. Nächsten Monat könnt ihr mithelfen und bekommt auch einen Teil der Prämie."/>
+        <text name="sr_board_inOwn" text="   davon im Betrieb"/>
+        <text name="sr_board_inSilo" text="   davon in: %s"/>
+        <text name="sr_board_silo" text="Silo daneben"/>
+        <text name="sr_board_btn_unmark" text="Markierung entfernen"/>
         <text name="sr_board_disabled" text="Unser Hof ist auf diesem Server abgeschaltet."/>
     </texts>
 </l10n>

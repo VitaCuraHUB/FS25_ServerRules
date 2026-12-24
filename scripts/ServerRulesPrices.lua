@@ -147,12 +147,14 @@ local function isBetter(rule, best)
 end
 
 ---Server: computes overrides for all store items.
--- @return list of {key, price, priceFactor, upkeep, upkeepFactor}, number of rules without any matching item
+-- @return list of {key, price, priceFactor, upkeep, upkeepFactor}, number of rules without any matching item,
+--         sorted list of the keys that are not for sale (hidden="true")
 function ServerRulesPrices.computeOverrides(settings)
     local result = {}
     local rules = settings ~= nil and settings.priceRules or {}
+    local hidden = {}
     if #rules == 0 or g_storeManager == nil then
-        return result, 0
+        return result, 0, hidden
     end
     local ruleUsed = {}
     for _, storeItem in ipairs(g_storeManager:getItems()) do
@@ -166,7 +168,7 @@ function ServerRulesPrices.computeOverrides(settings)
             species = getSpeciesName(storeItem),
             brand = getBrandName(storeItem)
         }
-        local bestPrice, bestUpkeep, bestName = nil, nil, nil
+        local bestPrice, bestUpkeep, bestName, bestHidden = nil, nil, nil, nil
         for _, rule in ipairs(rules) do
             if ruleMatches(rule, storeItem, info) then
                 ruleUsed[rule] = true
@@ -179,7 +181,13 @@ function ServerRulesPrices.computeOverrides(settings)
                 if (rule.name ~= nil or rule.nameSuffix ~= nil) and isBetter(rule, bestName) then
                     bestName = rule
                 end
+                if rule.hidden ~= nil and isBetter(rule, bestHidden) then
+                    bestHidden = rule
+                end
             end
+        end
+        if bestHidden ~= nil and bestHidden.hidden then
+            table.insert(hidden, info.key)
         end
         local price, priceFactor = origPrice, 1
         if bestPrice ~= nil then
@@ -219,6 +227,7 @@ function ServerRulesPrices.computeOverrides(settings)
         end
     end
     table.sort(result, function(a, b) return a.key < b.key end)
+    table.sort(hidden)
     local unused = 0
     for _, rule in ipairs(rules) do
         if not ruleUsed[rule] then
@@ -227,7 +236,7 @@ function ServerRulesPrices.computeOverrides(settings)
                 rule.order + 1, tostring(rule.item), tostring(rule.mod), tostring(rule.category), tostring(rule.brand))
         end
     end
-    return result, unused
+    return result, unused, hidden
 end
 
 ---Server and clients: resets and applies a list of overrides.

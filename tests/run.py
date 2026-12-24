@@ -101,9 +101,12 @@ def run_file(path):
 mod_desc = ET.parse(os.path.join(ROOT, "modDesc.xml")).getroot()
 try:
     run_file(os.path.join(ROOT, "tests", "stubs.lua"))
+    run_file(os.path.join(ROOT, "tests", "limits_stubs.lua"))
     for s in mod_desc.find("extraSourceFiles").findall("sourceFile"):
         run_file(os.path.join(ROOT, s.get("filename")))
     run_file(os.path.join(ROOT, "tests", "scenarios.lua"))
+    run_file(os.path.join(ROOT, "tests", "limits.lua"))
+    run_file(os.path.join(ROOT, "tests", "market.lua"))
     ok, failed = g.RESULT_OK, g.RESULT_FAILED
     # io.open(path, "rb") EMPTIES the file inside the game (seen 2026-12-24, it wiped serverRules-auto.xml): never use io.*
     for name in sorted(os.listdir(os.path.join(ROOT, "scripts"))):

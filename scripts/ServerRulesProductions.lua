@@ -82,12 +82,7 @@ local function better(rule, best)
     return rule.order > best.order
 end
 
----Restores the original values of one production point and applies the rules to it.
--- @return number of changed productions, number of changed storage entries
-function ServerRulesProductions.applyToPoint(pp, rules)
-    if pp == nil or pp.productions == nil then
-        return 0, 0
-    end
+local function applyRules(pp, rules)
     local o = capture(pp)
     local key, mod = ServerRulesProductions.getPointKey(pp)
 
@@ -211,6 +206,18 @@ function ServerRulesProductions.applyToPoint(pp, rules)
         end
     end
     return changedProductions, changedStorage
+end
+
+---Restores the original values of one production point and applies the rules to it.
+-- @return number of changed productions, number of changed storage entries
+function ServerRulesProductions.applyToPoint(pp, rules)
+    if pp == nil or pp.productions == nil then
+        return 0, 0
+    end
+    ServerRulesPlaced.limitProduction(pp, true)
+    local productions, storage = applyRules(pp, rules)
+    ServerRulesPlaced.limitProduction(pp, false)
+    return productions, storage
 end
 
 ---Goods that must always be sold directly (e.g. a substitute currency like coins -> paid in euro)

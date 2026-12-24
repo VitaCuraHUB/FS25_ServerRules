@@ -48,6 +48,7 @@ ServerRulesRoles.TEXTS = {
         loanWarn = "Hinweis: Als %s w\195\164re dein Kredit auf %s begrenzt.",
         sellDenied = "Als %s darfst du hier %s nicht abladen oder verkaufen.",
         freeDenied = "Kostenlos kaufen darf nur der Admin.",
+        hiddenDenied = "Das gibt es auf diesem Server nicht zu kaufen: %s",
         roleSet = "Hof %s hat jetzt die Rolle %s.",
         notAdmin = "Nur der Admin (im Spiel als Admin angemeldet) kann Rollen vergeben.",
         reloaded = "Einstellungen neu geladen (Stand %s).",
@@ -107,6 +108,7 @@ ServerRulesRoles.TEXTS = {
         loanWarn = "Note: as %s your loan would be limited to %s.",
         sellDenied = "As %s you may not unload or sell %s here.",
         freeDenied = "Only the admin may buy for free.",
+        hiddenDenied = "This is not for sale on this server: %s",
         roleSet = "Farm %s now has the role %s.",
         notAdmin = "Only the admin (logged in as admin in game) can assign roles.",
         reloaded = "Settings reloaded (revision %s).",
@@ -531,7 +533,7 @@ function ServerRulesRoles.notifyFarm(farmId, key, ...)
     end
 end
 
-ServerRulesRoles.DIALOG_KEYS = {buyDenied = true, missionDenied = true, sellDenied = true, freeDenied = true, notAdmin = true,
+ServerRulesRoles.DIALOG_KEYS = {buyDenied = true, hiddenDenied = true, missionDenied = true, sellDenied = true, freeDenied = true, notAdmin = true,
     levelOff = true, levelNoBuilding = true, levelNoFloor = true, levelVehicles = true, levelFailed = true, levelDone = true,
     levelPartly = true, levelNothing = true, levelNoUndo = true, levelUndone = true, levelUndoPartly = true, reloadFailed = true}
 ServerRulesRoles.dialogQueue = {}
@@ -775,6 +777,11 @@ local function checkPurchase(self, connection, storeItem, isFreeOfCharge, ownerF
     if g_server == nil or connection == nil or connection:getIsServer() then
         return true
     end
+    -- not for sale at all (0.18.0): for everybody, also for the admin and also for leasing
+    if ServerRulesHidden.isHidden(storeItem) then
+        ServerRulesHidden.deny(connection, storeItem)
+        return false
+    end
     local isAdmin = ServerRulesRoles.isAdminConnection(connection)
     if isFreeOfCharge and not isAdmin then
         ServerRules.log("Kauf ohne Kosten abgelehnt (kein Admin)")
@@ -827,7 +834,7 @@ local function hookBuyEvent(eventClass, dataField, className)
             if ok and not allowed then
                 if eventClass.newServerToClient ~= nil then
                     local okSend, errSend = pcall(function()
-                        connection:sendEvent(eventClass.newServerToClient(denyState(eventClass), data))
+                        connection:sendEvent(eventClass.newServerToClient(denyState(eventClass), data, false))
                     end)
                     if not okSend then
                         ServerRules.log("Warnung: Ablehnung an Mitspieler nicht sendbar (%s): %s", className, tostring(errSend))
@@ -852,8 +859,12 @@ function ServerRulesRoles.installHooks()
         BuyExistingPlaceableEvent.run = Utils.overwrittenFunction(BuyExistingPlaceableEvent.run, function(self, superFunc, connection, ...)
             if connection ~= nil and not connection:getIsServer() and self.placeable ~= nil and self.placeable.configFileName ~= nil and g_storeManager ~= nil then
                 local storeItem = g_storeManager:getItemByXMLFilename(self.placeable.configFileName)
-                local ok, allowed = pcall(checkPurchase, self, connection, storeItem, false, self.farmId)
+                local ok, allowed = pcall(checkPurchase, self, connection, storeItem, false, self.ownerFarmId or self.farmId)
                 if ok and not allowed then
+                    -- the player's game waits for an answer
+                    pcall(function()
+                        connection:sendEvent(BuyExistingPlaceableEvent.newServerToClient(denyState(BuyExistingPlaceableEvent), 0))
+                    end)
                     return
                 end
             end

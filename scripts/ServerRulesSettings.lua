@@ -10,7 +10,12 @@
 --     <rule mod="FS25_Example" priceFactor="10" upkeepFactor="2"/>
 --     <rule brand="FENDT" species="vehicle" priceFactor="1.1"/>
 --     <rule item="FS25_Example/xml/bakery.xml" price="250000" dailyUpkeep="120"/>
+--     <rule item="FS25_Example/xml/creative.xml" hidden="true"/>   not for sale (see ServerRulesHidden.lua)
 --   </prices>
+--   <silos><silo item="FS25_Example/silo.xml" maxCapacity="500000"/></silos>    (see ServerRulesPlaced.lua)
+--   <incomes><income item="FS25_Example/solar.xml" factor="0.5"/></incomes>     (see ServerRulesPlaced.lua)
+--   <buying minFactor="1.1"/>                                                   (see ServerRulesBuying.lua)
+--   <courseplay moveInfoWindow="false"/>                                        (see ServerRulesCourseplay.lua)
 -- </serverRules>
 --
 -- Criteria (all given ones must match): item, mod, category, brand, species (vehicle|placeable|handTool),
@@ -99,7 +104,7 @@ function ServerRulesSettings.loadAll(dir)
         return auto, warnings, broken, files
     end
     local merged = manual
-    for _, listName in ipairs({"priceRules", "productionRules", "storageRules", "vehicleRules"}) do
+    for _, listName in ipairs({"priceRules", "productionRules", "storageRules", "vehicleRules", "siloRules", "incomeRules"}) do
         local list = {}
         for _, r in ipairs(auto[listName] or {}) do
             table.insert(list, r)
@@ -169,6 +174,12 @@ function ServerRulesSettings.loadAll(dir)
     if merged.board == nil then
         merged.board = auto.board
     end
+    if merged.minBuyFactor == nil then
+        merged.minBuyFactor = auto.minBuyFactor
+    end
+    if merged.moveCourseplayWindow == nil then
+        merged.moveCourseplayWindow = auto.moveCourseplayWindow
+    end
     merged.debug = manual.debug or auto.debug
     return merged, warnings, broken, files
 end
@@ -219,6 +230,10 @@ function ServerRulesSettings.load(path)
     settings.landscapeBuildingAreas = getXMLBool(xml, "serverRules.build#landscapeBuildingAreas")
     -- <build levelToBuilding="true" rampWidth="6" rampSlope="25"/>: match the ground to a building (admin, server only)
     settings.levelBuilding = ServerRulesLevel.readSettings(xml, "serverRules.build")
+    -- <buying minFactor="1.1"/>: buying stations never cheaper than 1.1 times the best selling price
+    settings.minBuyFactor = getXMLFloat(xml, "serverRules.buying#minFactor")
+    -- <courseplay moveInfoWindow="false"/>: leave Courseplay's info window where it is (players' games)
+    settings.moveCourseplayWindow = getXMLBool(xml, "serverRules.courseplay#moveInfoWindow")
     -- <npcs hide="GRANDPA"/>: hide these map NPCs (server and players)
     settings.hiddenNpcs = ServerRulesNpcs.readSettings(xml, "serverRules.npcs")
     -- <pallets><move building="sheepGoatBarn.xml" x="5" z="-12"/></pallets>: move pallet places (server only)
@@ -244,7 +259,8 @@ function ServerRulesSettings.load(path)
             dailyUpkeep = readNumber(xml, key .. "#dailyUpkeep", warnings, name),
             upkeepFactor = readNumber(xml, key .. "#upkeepFactor", warnings, name),
             name = readString(xml, key .. "#name"),
-            nameSuffix = readString(xml, key .. "#nameSuffix")
+            nameSuffix = readString(xml, key .. "#nameSuffix"),
+            hidden = getXMLBool(xml, key .. "#hidden")
         }
         for _, field in ipairs({"mod", "category", "brand", "species", "source"}) do
             if rule[field] ~= nil then
@@ -255,8 +271,8 @@ function ServerRulesSettings.load(path)
             table.insert(warnings, string.format("%s: source='%s' unbekannt (mod|base|dlc) - Regel ignoriert", name, rule.source))
         elseif rule.species ~= nil and rule.species ~= "vehicle" and rule.species ~= "placeable" and rule.species ~= "handtool" then
             table.insert(warnings, string.format("%s: species='%s' unbekannt (vehicle|placeable|handTool) - Regel ignoriert", name, rule.species))
-        elseif rule.price == nil and rule.priceFactor == nil and rule.dailyUpkeep == nil and rule.upkeepFactor == nil and rule.name == nil and rule.nameSuffix == nil then
-            table.insert(warnings, string.format("%s: kein Wert (price, priceFactor, dailyUpkeep, upkeepFactor, name, nameSuffix) - Regel ignoriert", name))
+        elseif rule.price == nil and rule.priceFactor == nil and rule.dailyUpkeep == nil and rule.upkeepFactor == nil and rule.name == nil and rule.nameSuffix == nil and rule.hidden == nil then
+            table.insert(warnings, string.format("%s: kein Wert (price, priceFactor, dailyUpkeep, upkeepFactor, name, nameSuffix, hidden) - Regel ignoriert", name))
         else
             if rule.price ~= nil and rule.priceFactor ~= nil then
                 table.insert(warnings, string.format("%s: price und priceFactor zugleich - price gilt", name))
@@ -280,6 +296,7 @@ function ServerRulesSettings.load(path)
 
     ServerRulesSettings.loadProductionRules(xml, settings, warnings)
     ServerRulesSettings.loadVehicleRules(xml, settings, warnings)
+    ServerRulesSettings.loadPlacedRules(xml, settings, warnings)
     if ServerRulesRoles ~= nil then
         ServerRulesRoles.loadFromXML(xml, settings, warnings)
     end
@@ -323,6 +340,36 @@ function ServerRulesSettings.loadVehicleRules(xml, settings, warnings)
         end
         i = i + 1
     end
+end
+
+-- Placed buildings (0.18.0): storage limit and income per hour, always per item
+-- <silos><silo item="FS25_X/silo.xml" maxCapacity="500000"/></silos>
+-- <incomes><income item="FS25_X/solar.xml" factor="0.5"/></incomes>
+function ServerRulesSettings.loadPlacedRules(xml, settings, warnings)
+    local function read(listKey, field, label, isValid)
+        local list = {}
+        local i = 0
+        while true do
+            local key = string.format("%s(%d)", listKey, i)
+            if not hasXMLProperty(xml, key) then
+                break
+            end
+            local name = string.format("%s %d", label, i + 1)
+            local rule = {order = i, score = 1000, item = ServerRules.normalizeKey(readString(xml, key .. "#item"))}
+            rule[field] = readNumber(xml, key .. "#" .. field, warnings, name)
+            if rule.item == nil then
+                table.insert(warnings, name .. ": item fehlt - Regel ignoriert")
+            elseif rule[field] == nil or not isValid(rule[field]) then
+                table.insert(warnings, string.format("%s: %s fehlt oder ist ungueltig - Regel ignoriert", name, field))
+            else
+                table.insert(list, rule)
+            end
+            i = i + 1
+        end
+        return list
+    end
+    settings.siloRules = read("serverRules.silos.silo", "maxCapacity", "Silo-Regel", function(v) return v > 0 end)
+    settings.incomeRules = read("serverRules.incomes.income", "factor", "Einnahme-Regel", function() return true end)
 end
 
 -- Productions (stage 2):
@@ -517,6 +564,21 @@ function ServerRulesSettings.serializeRules(settings)
     for _, r in ipairs(settings.vehicleRules or {}) do
         table.insert(lines, table.concat({"V", enc(r.order), enc(r.item), enc(r.mod), enc(r.maxCapacity), enc(r.maxSpeed), enc(r.score)}, SEP))
     end
+    for _, r in ipairs(settings.siloRules or {}) do
+        table.insert(lines, table.concat({"K", enc(r.order), enc(r.item), enc(r.maxCapacity), enc(r.score)}, SEP))
+    end
+    for _, r in ipairs(settings.incomeRules or {}) do
+        table.insert(lines, table.concat({"E", enc(r.order), enc(r.item), enc(r.factor), enc(r.score)}, SEP))
+    end
+    for _, key in ipairs(settings.hiddenKeys or {}) do
+        table.insert(lines, table.concat({"X", enc(key)}, SEP))
+    end
+    if settings.minBuyFactor ~= nil then
+        table.insert(lines, table.concat({"M", enc(settings.minBuyFactor)}, SEP))
+    end
+    if settings.moveCourseplayWindow == false then
+        table.insert(lines, "C" .. SEP .. "0")
+    end
     for _, r in ipairs(settings.fillTypeRules or {}) do
         table.insert(lines, table.concat({"F", enc(r.name), enc(r.priceFactor), r.forceDirectSell and "1" or ""}, SEP))
     end
@@ -535,7 +597,7 @@ function ServerRulesSettings.serializeRules(settings)
 end
 
 function ServerRulesSettings.deserializeRules(text)
-    local rules = {productionRules = {}, storageRules = {}, fillTypeRules = {}, vehicleRules = {}}
+    local rules = {productionRules = {}, storageRules = {}, fillTypeRules = {}, vehicleRules = {}, siloRules = {}, incomeRules = {}, hiddenKeys = {}}
     for line in string.gmatch(text or "", "[^\n]+") do
         local f = split(line)
         if f[1] == "P" then
@@ -548,6 +610,16 @@ function ServerRulesSettings.deserializeRules(text)
         elseif f[1] == "V" then
             table.insert(rules.vehicleRules, {order = decNum(f[2]) or 0, item = dec(f[3]), mod = dec(f[4]), maxCapacity = decNum(f[5]),
                 maxSpeed = decNum(f[6]), score = decNum(f[7]) or 0})
+        elseif f[1] == "K" then
+            table.insert(rules.siloRules, {order = decNum(f[2]) or 0, item = dec(f[3]), maxCapacity = decNum(f[4]) or math.huge, score = decNum(f[5]) or 0})
+        elseif f[1] == "E" then
+            table.insert(rules.incomeRules, {order = decNum(f[2]) or 0, item = dec(f[3]), factor = decNum(f[4]) or 1, score = decNum(f[5]) or 0})
+        elseif f[1] == "X" then
+            table.insert(rules.hiddenKeys, dec(f[2]))
+        elseif f[1] == "M" then
+            rules.minBuyFactor = decNum(f[2])
+        elseif f[1] == "C" then
+            rules.moveCourseplayWindow = f[2] ~= "0"
         elseif f[1] == "H" then
             rules.farmMarkers = f[2] ~= "0"
             rules.farmNotice = f[3] ~= "0"

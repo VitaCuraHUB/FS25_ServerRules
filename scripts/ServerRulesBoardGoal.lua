@@ -1,4 +1,5 @@
--- FS25_ServerRules - "Unser Hof": goal of the month for the whole farm.
+-- FS25_ServerRules - "Unser Hof": goal of the month of one farm (all its members count, every farm has its own).
+-- The goal of all farms together is in ServerRulesBoardCommon.lua.
 -- The server picks and counts it; reaching it pays a small bonus once, missing it costs nothing.
 
 ServerRulesBoardGoal = {}
@@ -30,7 +31,7 @@ function G.month()
     return (env.currentYear or 0) * 12 + env.currentPeriod
 end
 
-local function members(farmId)
+function G.members(farmId)
     local farm = g_farmManager ~= nil and g_farmManager:getFarmById(farmId) or nil
     local n = 0
     for _ in pairs(farm ~= nil and type(farm.players) == "table" and farm.players or {}) do n = n + 1 end
@@ -46,7 +47,7 @@ local function countRunning(snap)
 end
 
 ---May the farm take contracts at all? (role with "missions default=deny" and no exception)
-local function contractsAllowed(farmId)
+function G.contractsAllowed(farmId)
     local R = ServerRulesRoles
     local role = R ~= nil and R.getRoleOfFarm ~= nil and R.getRoleOfFarm(farmId) or nil
     if role == nil or role.missionsDefault ~= "deny" or R.getMode() ~= "block" then return true end
@@ -59,8 +60,8 @@ end
 ---Which goals fit the farm now: kind -> { target, reward }
 function G.options(farmId, snap, lastSales)
     local o = {}
-    local count = clamp(members(farmId) + 1, 2, 5)
-    if contractsAllowed(farmId) then o.missions = { count, count * 1500 } end
+    local count = clamp(G.members(farmId) + 1, 2, 5)
+    if G.contractsAllowed(farmId) then o.missions = { count, count * 1500 } end
     local nProductions, running = #(snap.productions or {}), countRunning(snap)
     if nProductions >= 2 and running < nProductions then
         local target = math.min(nProductions, running + 3)
@@ -149,11 +150,13 @@ function G.onMoney(farm, amount, moneyType)
     if g.salesMonth ~= month then g.prevSales, g.sales, g.salesMonth = g.sales or 0, 0, month end
     g.sales = (g.sales or 0) + amount
     if g.kind == "sales" and g.month == month and not g.done then g.progress = g.progress + amount end
+    ServerRulesBoardCommon.add(farmId, "sales", amount)
 end
 
 ---Server: a contract is finished
 function G.onMissionFinished(mission, finishState)
     if g_server == nil or mission == nil or MissionFinishState == nil or finishState ~= MissionFinishState.SUCCESS then return end
+    ServerRulesBoardCommon.add(mission.farmId, "missions", 1)
     local g = G.farms[mission.farmId or 0]
     if g ~= nil and g.kind == "missions" and g.month == G.month() and not g.done then g.progress = g.progress + 1 end
 end
@@ -162,6 +165,7 @@ end
 function G.onFarmDeleted(farmId)
     if farmId == nil then return end
     G.farms[farmId], B.custom[farmId], B.claims[farmId], B.farms[farmId], B.fieldStates[farmId] = nil, nil, nil, nil, nil
+    ServerRulesBoardCommon.onFarmDeleted(farmId)
 end
 
 function G.install()
@@ -249,5 +253,6 @@ function G.entry(g)
     rows[#rows + 1] = { "text", "" }
     rows[#rows + 1] = { "text", T(g.done and "sr_goal_help_done" or "sr_goal_help_" .. g.kind) }
     if not g.done then rows[#rows + 1] = { "text", T("sr_goal_help") } end
+    rows[#rows + 1] = { "text", T("sr_goal_who") }
     return { key = "goal", title = T("sr_goal_" .. g.kind, target), status = state, color = g.done and "good" or nil, rows = rows }
 end

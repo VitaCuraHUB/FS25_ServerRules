@@ -5,7 +5,8 @@
 -- very cheap, sometimes a well kept one with a small discount.
 --
 -- Server only, switch <usedMarket enabled="true"/> in serverRules.xml, default off.
--- Each NEW offer gets damage, wear, age and operating hours from one random "condition":
+-- Each NEW offer gets damage, wear, age and operating hours that fit its price (what the game would pay for
+-- the machine + the dealer's margin, 0.18.1):
 --   * with the mod FS25_CustomUsedMarket: its discount stays as it is (its offer tracking keys on
 --     the price), the condition is derived from that discount - big discount = poor condition
 --   * without it: ServerRules rolls the discount itself and sets the price (rounded to 100)
@@ -27,6 +28,7 @@ ServerRulesUsedMarket.DEFAULTS = {
     wearMin = 0.00, wearMax = 0.85,
     ageMinMonths = 3, ageMaxMonths = 240,
     hoursMin = 10, hoursMax = 6000,
+    margin = 0.15,           -- the dealer's margin: price = what the machine is worth on resale * 1.15
     spread = 0.15,           -- random spread of each value around the condition (0..1)
     monthlyOffers = 10,      -- offers after each month change (0 = no monthly change)
     minValue = 4000,         -- smallest new price of an offered item
@@ -69,6 +71,7 @@ function ServerRulesUsedMarket.getConfig()
     c.ageMinMonths = math.max(0, c.ageMinMonths); c.ageMaxMonths = math.max(c.ageMinMonths, c.ageMaxMonths)
     c.hoursMin = math.max(0, c.hoursMin); c.hoursMax = math.max(c.hoursMin, c.hoursMax)
     c.spread = clamp(c.spread, 0, 0.5)
+    c.margin = clamp(c.margin, 0, 1)
     c.monthlyOffers = math.floor(clamp(c.monthlyOffers, 0, 50))
     c.minValue = math.max(0, c.minValue)
     return c
@@ -92,6 +95,7 @@ function ServerRulesUsedMarket.readSettings(xml, key)
         hoursMin = getXMLInt(xml, key .. "#hoursMin"),
         hoursMax = getXMLInt(xml, key .. "#hoursMax"),
         spread = getXMLFloat(xml, key .. "#spread"),
+        margin = getXMLFloat(xml, key .. "#margin"),
         monthlyOffers = getXMLInt(xml, key .. "#monthlyOffers"),
         minValue = getXMLInt(xml, key .. "#minValue"),
         exclude = getXMLString(xml, key .. "#exclude")
@@ -171,24 +175,80 @@ function ServerRulesUsedMarket.getMaxHours(item)
     return math.floor((0.6 * lifetime) ^ (1 / factor))
 end
 
----Gives one new offer its condition
+---What the game would pay for a machine in this state, as part of its new price (0.03 .. 1); nil if it cannot say
+function ServerRulesUsedMarket.getResaleShare(storeItem, state)
+    if Vehicle == nil or Vehicle.calculateSellPrice == nil then
+        return nil
+    end
+    local ok, value = pcall(function()
+        local ref = 100000
+        local repair, repaint = 0, 0
+        if Wearable ~= nil and Wearable.calculateRepairPrice ~= nil then
+            repair = Wearable.calculateRepairPrice(ref, state.damage) or 0
+        end
+        if Wearable ~= nil and Wearable.calculateRepaintPrice ~= nil then
+            repaint = Wearable.calculateRepaintPrice(ref, state.wear) or 0
+        end
+        return Vehicle.calculateSellPrice(storeItem, state.age, state.operatingTime, ref, repair, repaint) / ref
+    end)
+    if ok and type(value) == "number" and value == value and value >= 0 and value < math.huge then
+        return value
+    end
+    return nil
+end
+
+---Gives one new offer its condition. The price decides (0.18.1): the machine gets the state in which the game would
+-- pay its price less the dealer's margin. So a cheap machine is worn, and nobody loses half the money by buying.
 function ServerRulesUsedMarket.applyCondition(item, cfg, random)
     random = random or math.random
     local t, source = ServerRulesUsedMarket.rollCondition(item, cfg, random)
     local function vary()
-        return clamp(t + (random() * 2 - 1) * cfg.spread, 0, 1)
+        return (random() * 2 - 1) * cfg.spread
     end
-    item.damage = round(lerp(cfg.damageMin, cfg.damageMax, vary()), 0.01)
-    item.wear = round(lerp(cfg.wearMin, cfg.wearMax, vary()), 0.01)
-    item.age = math.floor(lerp(cfg.ageMinMonths, cfg.ageMaxMonths, vary()) + 0.5)
+    local dDamage, dWear, dAge, dHours = vary(), vary(), vary(), vary()
     -- operating time of a sale item is kept in ms (shop shows operatingTime / 3600000 hours)
     local hoursMax = math.min(cfg.hoursMax, ServerRulesUsedMarket.getMaxHours(item) or cfg.hoursMax)
-    local hours = math.floor(lerp(math.min(cfg.hoursMin, hoursMax), hoursMax, vary()) + 0.5)
-    item.operatingTime = hours * 60 * 60 * 1000
+    local hoursMin = math.min(cfg.hoursMin, hoursMax)
+    local function state(c)
+        return {
+            damage = round(lerp(cfg.damageMin, cfg.damageMax, clamp(c + dDamage, 0, 1)), 0.01),
+            wear = round(lerp(cfg.wearMin, cfg.wearMax, clamp(c + dWear, 0, 1)), 0.01),
+            age = math.floor(lerp(cfg.ageMinMonths, cfg.ageMaxMonths, clamp(c + dAge, 0, 1)) + 0.5),
+            operatingTime = math.floor(lerp(hoursMin, hoursMax, clamp(c + dHours, 0, 1)) + 0.5) * 60 * 60 * 1000
+        }
+    end
+    local ref = ServerRulesUsedMarket.getReferencePrice(item)
+    local storeItem = g_storeManager ~= nil and item.xmlFilename ~= nil and g_storeManager:getItemByXMLFilename(item.xmlFilename) or nil
+    local new = state(t)
+    local share = storeItem ~= nil and ref ~= nil and item.price ~= nil and ServerRulesUsedMarket.getResaleShare(storeItem, new) or nil
+    if share ~= nil then
+        local wanted = item.price / ref / (1 + cfg.margin)
+        local low, high = 0, 1
+        if (ServerRulesUsedMarket.getResaleShare(storeItem, state(0)) or 0) <= wanted then
+            high = 0
+        end
+        for _ = 1, 12 do
+            local mid = (low + high) / 2
+            if (ServerRulesUsedMarket.getResaleShare(storeItem, state(mid)) or 0) > wanted then
+                low = mid
+            else
+                high = mid
+            end
+        end
+        t = low
+        new = state(t)
+        share = ServerRulesUsedMarket.getResaleShare(storeItem, new) or share
+        if source ~= "CustomUsedMarket" then
+            -- as good as it gets and still not worth the price: the price goes down
+            item.price = math.max(100, math.min(item.price, round(ref * share * (1 + cfg.margin), 100)))
+        end
+    end
+    item.damage, item.wear, item.age, item.operatingTime = new.damage, new.wear, new.age, new.operatingTime
     ServerRulesUsedMarket.changed = ServerRulesUsedMarket.changed + 1
-    ServerRules.log("Gebrauchtmarkt: %s - Zustand %d%% (%s), Preis %s, Schaden %d%%, Verschleiss %d%%, %d Monate, %d h",
+    ServerRules.log("Gebrauchtmarkt: %s - Zustand %d%% (%s), Preis %s, Wert %s, Schaden %d%%, Verschleiss %d%%, %d Monate, %d h",
         tostring(item.xmlFilename), math.floor((1 - t) * 100 + 0.5), source, tostring(item.price),
-        math.floor(item.damage * 100 + 0.5), math.floor(item.wear * 100 + 0.5), item.age, hours)
+        share ~= nil and tostring(math.floor(ref * share + 0.5)) or "?",
+        math.floor(item.damage * 100 + 0.5), math.floor(item.wear * 100 + 0.5), item.age, math.floor(item.operatingTime / 3600000 + 0.5))
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -481,6 +541,7 @@ function ServerRulesUsedMarket.update(dt)
         ServerRulesUsedMarket.known = setmetatable({}, {__mode = "k"})
         ServerRulesUsedMarket.subscribe()
     end
+    ServerRulesHidden.cleanMarket()
     for _, item in ipairs(sys.items) do
         if not ServerRulesUsedMarket.known[item] then
             ServerRulesUsedMarket.known[item] = true
@@ -530,6 +591,10 @@ ServerRulesUsedMarket.generating = false
 ServerRulesUsedMarket.rejectedInHook = 0
 
 function ServerRulesUsedMarket.addSale(sys, superFunc, item, ...)
+    -- not for sale on this server: neither from the game nor from a player (he has his money already)
+    if g_server ~= nil and type(item) == "table" and not ServerRulesUsedMarket.generating and ServerRulesHidden.isHiddenFile(item.xmlFilename) then
+        return nil
+    end
     if g_server ~= nil and type(item) == "table" and not isPlayerOffer(item) and ServerRulesUsedMarket.known ~= nil then
         local ok, err = pcall(function()
             local cfg = ServerRulesUsedMarket.getConfig()

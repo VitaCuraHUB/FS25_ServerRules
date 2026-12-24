@@ -351,14 +351,16 @@ function F.rows(f, task, model)
 end
 
 ---The game's own symbol for a field (used by it for field contracts). One at a time.
+-- @return hotspot (or nil), field (or nil)
 function F.hotspot(fieldName)
-    if AbstractFieldMissionHotspot == nil or g_fieldManager == nil then return nil end
+    if g_fieldManager == nil then return nil end
     for _, field in pairs(g_fieldManager.fields or {}) do
         if tostring(field:getName()) == fieldName then
+            if AbstractFieldMissionHotspot == nil then return nil, field end
             local hotspot = AbstractFieldMissionHotspot.new()
             hotspot:setField(field)
             hotspot.srField = fieldName
-            return hotspot
+            return hotspot, field
         end
     end
     return nil
@@ -375,18 +377,23 @@ function F.removeMark()
     if h.delete ~= nil then h:delete() end
 end
 
----Marks a field; true = marked, false = mark taken away, nil = not possible
-function F.toggleMark(fieldName)
+function F.isMarked(fieldName)
+    return F.mark ~= nil and F.mark.srField == fieldName and g_currentMission.currentMapTargetHotspot == F.mark
+end
+
+---Marks a field. @return hotspot (or nil), x, z of the field (or nil)
+function F.setMark(fieldName)
     local m = g_currentMission
-    if F.mark ~= nil and F.mark.srField == fieldName and m.currentMapTargetHotspot == F.mark then
+    if not F.isMarked(fieldName) then
         F.removeMark()
-        return false
+        local h, field = F.hotspot(fieldName)
+        if h == nil then return nil, field ~= nil and field.posX or nil, field ~= nil and field.posZ or nil end
+        h.srX, h.srZ = field.posX, field.posZ
+        F.mark = h
+        m:addMapHotspot(h)
+        m:setMapTargetHotspot(h)
     end
-    F.removeMark()
-    local h = F.hotspot(fieldName)
-    if h == nil then return nil end
-    F.mark = h
-    m:addMapHotspot(h)
-    m:setMapTargetHotspot(h)
-    return true
+    local x, z = F.mark.srX, F.mark.srZ
+    if type(x) ~= "number" or type(z) ~= "number" then x, z = F.mark:getWorldPosition() end
+    return F.mark, x, z
 end
