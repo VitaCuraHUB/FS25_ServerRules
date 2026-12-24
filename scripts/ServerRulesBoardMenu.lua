@@ -1,0 +1,577 @@
+-- FS25_ServerRules - "Unser Hof": page in the game menu (client only).
+-- Entries and rows are plain data (testable without GUI); the frame only shows them.
+
+ServerRulesBoardMenu = { installed = false, MOD_DIR = g_currentModDirectory }
+local U = ServerRulesBoardMenu
+local B = ServerRulesBoard
+local TABS = { "todo", "factories", "stables", "server" }
+
+local COLORS = {
+    good = { 0.22323, 0.40724, 0.00368, 1 }, warn = { 0.91, 0.45, 0.02, 1 }, bad = { 0.8, 0.06, 0.04, 1 },
+    white = { 1, 1, 1, 1 }, grey = { 0.62, 0.62, 0.62, 1 }, black = { 0, 0, 0, 1 },
+}
+
+local function T(key, ...) return ServerRulesBoardData.text(key, ...) end
+local function D_fill(ft) return ServerRulesBoardData.fillName(ft) end
+
+---------------------------------------------------------------------------------------------------
+-- records -> model
+
+function U.model(records)
+    local m = { tasks = {}, productions = {}, stables = {}, rules = {}, disabled = false }
+    local p, r, last = nil, nil, nil
+    for _, x in ipairs(records or {}) do
+        local k = x[1]
+        if k == "X" then m.disabled = true
+        elseif k == "W" and last ~= nil then
+            last.x, last.z = tonumber(x[2]), tonumber(x[3])
+        elseif k == "T" then
+            local args = {}
+            for i = 8, #x do args[#args + 1] = x[i] end
+            m.tasks[#m.tasks + 1] = { id = x[2], key = x[3], claimedBy = x[4], mine = x[5] == "1", edit = x[6] == "1",
+                creator = x[7], args = args, own = x[3] == "own" }
+            last = m.tasks[#m.tasks]
+        elseif k == "P" then
+            p = { name = x[2], state = x[3], costs = tonumber(x[4]) or 0, id = x[5], recipes = {} }
+            m.productions[#m.productions + 1] = p
+            last = p
+        elseif k == "R" and p ~= nil then
+            r = { state = x[2], outputName = x[3], inputs = {}, outputs = {} }
+            p.recipes[#p.recipes + 1] = r
+        elseif k == "I" and r ~= nil then
+            r.inputs[#r.inputs + 1] = { ft = x[2], level = x[3], percent = tonumber(x[4]) or -1, hours = tonumber(x[5]) or -1 }
+        elseif k == "O" and r ~= nil then
+            r.outputs[#r.outputs + 1] = { ft = x[2], level = x[3], percent = tonumber(x[4]) or -1 }
+        elseif k == "S" then
+            m.stables[#m.stables + 1] = { name = x[2], count = tonumber(x[3]) or 0, max = tonumber(x[4]) or 0,
+                food = tonumber(x[5]) or -1, water = tonumber(x[6]) or -1, straw = tonumber(x[7]) or -1, missing = x[8] or "", id = x[9] }
+            last = m.stables[#m.stables]
+        elseif k == "L" then
+            local line = {}
+            for i = 2, #x do line[#line + 1] = x[i] end
+            m.rules[#m.rules + 1] = line
+        end
+    end
+    return m
+end
+
+function U.taskTitle(t)
+    local a = t.args
+    if t.own then return a[1] or "" end
+    if t.key == "input" then return T("sr_board_task_input", D_fill(a[1]), a[2] or "") end
+    if t.key == "full" then return T("sr_board_task_full", a[1] or "") end
+    if t.key == "food" or t.key == "water" or t.key == "straw" then return T("sr_board_task_" .. t.key, a[1] or "") end
+    if t.key == "fuel" then return T("sr_board_task_fuel", a[1] or "") end
+    return T("sr_board_task_mission", a[1] or "")
+end
+
+local function detailRows(t)
+    local a, rows = t.args, {}
+    if t.key == "food" or t.key == "water" or t.key == "straw" then
+        rows[#rows + 1] = { "row", T("sr_board_level"), (a[2] or "0") .. " %" }
+    elseif t.key == "fuel" then
+        rows[#rows + 1] = { "row", T("sr_board_tank"), (a[2] or "0") .. " %" }
+    elseif t.key == "mission" then
+        if a[2] ~= nil and a[2] ~= "" then rows[#rows + 1] = { "row", T("sr_board_field"), a[2] } end
+        rows[#rows + 1] = { "row", T("sr_board_progress"), (a[3] or "0") .. " %" }
+    end
+    return rows
+end
+
+local function color(percent)
+    if percent >= 0 and percent < 15 then return "bad" end
+    return nil
+end
+
+local STATE_COLOR = { running = "good", missing = "bad", full = "warn", off = "grey" }
+
+local function farmName(farmId)
+    local farm = g_farmManager ~= nil and g_farmManager:getFarmById(farmId) or nil
+    return farm ~= nil and tostring(farm.name) or "-"
+end
+
+---Who is online: { name, farm, me }
+function U.players()
+    local list = {}
+    local m = g_currentMission
+    if m == nil or m.userManager == nil then return list end
+    local serverUserId = m.getServerUserId ~= nil and m:getServerUserId() or nil
+    for _, user in pairs(m.userManager:getUsers()) do
+        local id = user:getId()
+        if id ~= serverUserId or g_dedicatedServer == nil and m.playerUserId == id then
+            local farm = g_farmManager ~= nil and g_farmManager:getFarmByUserId(id) or nil
+            list[#list + 1] = { name = tostring(user:getNickname()), farm = farm ~= nil and farmName(farm.farmId) or "-" }
+        end
+    end
+    return list
+end
+
+---Entries of the left list for a tab; each has title, status, color, rows = { {type, c1, c2, c3, color} }
+function U.entries(tab, model)
+    local list = {}
+    local function group(title) list[#list + 1] = { header = true, title = title } end
+    local function entry(e) e.rows = e.rows or {}; list[#list + 1] = e; return e end
+    if model.disabled then
+        entry({ title = T("sr_board_disabled"), status = "", rows = { { "text", T("sr_board_disabled") } } })
+        return list
+    end
+    if tab == "todo" then
+        local own, auto = {}, {}
+        for _, t in ipairs(model.tasks) do
+            if t.own then own[#own + 1] = t else auto[#auto + 1] = t end
+        end
+        local function addTasks(tasks, title)
+            if #tasks == 0 then return end
+            group(title)
+            for _, t in ipairs(tasks) do
+                local rows = detailRows(t)
+                if t.claimedBy ~= "" then rows[#rows + 1] = { "row", T("sr_board_doneBy"), t.claimedBy, nil, "good" } end
+                if t.own then rows[#rows + 1] = { "row", T("sr_board_createdBy"), t.creator } end
+                if not t.own then
+                    rows[#rows + 1] = { "text", "" }
+                    rows[#rows + 1] = { "text", T("sr_board_help_" .. t.key) }
+                end
+                entry({ title = U.taskTitle(t), task = t, x = t.x, z = t.z, rows = rows, color = t.claimedBy ~= "" and "good" or nil,
+                    status = t.claimedBy ~= "" and T("sr_board_does", t.claimedBy) or T("sr_board_open") })
+            end
+        end
+        addTasks(auto, T("sr_board_group_auto"))
+        addTasks(own, T("sr_board_group_own"))
+        if #model.tasks == 0 then entry({ title = T("sr_board_nothing"), status = "", rows = { { "text", T("sr_board_nothing_text") } } }) end
+    elseif tab == "factories" then
+        for _, p in ipairs(model.productions) do
+            local rows = { { "row", T("sr_board_state"), T("sr_board_state_" .. p.state), nil, STATE_COLOR[p.state] },
+                { "row", T("sr_board_costs"), T("sr_board_perHour", p.costs) } }
+            for _, r in ipairs(p.recipes) do
+                if r.state ~= "off" then
+                    local first = r.outputs[1]
+                    rows[#rows + 1] = { "header", first ~= nil and D_fill(first.ft) or r.outputName, "", T("sr_board_state_" .. r.state) }
+                    for _, i in ipairs(r.inputs) do
+                        local reach = i.hours >= 0 and T("sr_board_hours", i.hours) or ""
+                        rows[#rows + 1] = { "three", T("sr_board_in", D_fill(i.ft)), i.level .. " l" .. (i.percent >= 0 and (" (" .. i.percent .. " %)") or ""), reach, color(i.percent) }
+                    end
+                    for _, o in ipairs(r.outputs) do
+                        rows[#rows + 1] = { "three", T("sr_board_out", D_fill(o.ft)), o.level .. " l" .. (o.percent >= 0 and (" (" .. o.percent .. " %)") or ""), "", o.percent >= 95 and "warn" or nil }
+                    end
+                end
+            end
+            -- what else the building can make: "Flour - from wheat"
+            local head = false
+            for _, r in ipairs(p.recipes) do
+                if r.state == "off" and #r.outputs > 0 then
+                    if not head then
+                        head = true
+                        rows[#rows + 1] = { "header", T("sr_board_canMake"), "", "" }
+                    end
+                    local ins, outs = {}, {}
+                    for _, i in ipairs(r.inputs) do ins[#ins + 1] = D_fill(i.ft) end
+                    for _, o in ipairs(r.outputs) do outs[#outs + 1] = D_fill(o.ft) end
+                    rows[#rows + 1] = { "row", table.concat(outs, ", "), #ins > 0 and T("sr_board_from", table.concat(ins, " + ")) or "" }
+                end
+            end
+            entry({ x = p.x, z = p.z, key = "p:" .. tostring(p.id) .. ":" .. p.name, title = p.name, status = T("sr_board_state_" .. p.state), color = STATE_COLOR[p.state], rows = rows })
+        end
+        if #list == 0 then entry({ title = T("sr_board_noFactory"), status = "", rows = { { "text", T("sr_board_noFactory") } } }) end
+    elseif tab == "stables" then
+        for _, s in ipairs(model.stables) do
+            local rows = { { "row", T("sr_board_animals"), s.count .. " / " .. s.max } }
+            for _, what in ipairs({ "food", "water", "straw" }) do
+                if s[what] >= 0 then rows[#rows + 1] = { "row", T("sr_board_" .. what), s[what] .. " %", nil, color(s[what]) } end
+            end
+            local lacking = {}
+            for what in string.gmatch(s.missing, "[^,]+") do lacking[#lacking + 1] = T("sr_board_" .. what) end
+            local status = #lacking > 0 and T("sr_board_lacks", table.concat(lacking, ", ")) or T("sr_board_allGood")
+            entry({ x = s.x, z = s.z, key = "s:" .. tostring(s.id) .. ":" .. s.name, title = s.name, status = status, color = #lacking > 0 and "bad" or "good", rows = rows })
+        end
+        if #list == 0 then entry({ title = T("sr_board_noStable"), status = "", rows = { { "text", T("sr_board_noStable") } } }) end
+    else
+        local rows = {}
+        for _, pl in ipairs(U.players()) do rows[#rows + 1] = { "row", pl.name, pl.farm } end
+        entry({ title = T("sr_board_online"), status = T("sr_board_players", #rows), rows = rows })
+        local role = {}
+        if ServerRulesMenu ~= nil then
+            local ok, text = pcall(ServerRulesMenu.getOverviewText)
+            if ok then
+                for line in string.gmatch(text .. "\n", "([^\n]*)\n") do role[#role + 1] = { "text", line } end
+            end
+        end
+        entry({ title = T("sr_board_roles"), status = "", rows = role })
+        local rules = {}
+        for _, line in ipairs(model.rules) do
+            rules[#rules + 1] = { "text", T(line[1], tonumber(line[2]) or line[2]) }
+        end
+        entry({ title = T("sr_board_rules"), status = "", rows = rules })
+    end
+    return list
+end
+
+
+
+-- break long texts into lines of the detail list (umlauts count as one)
+function U.wrap(rows, width)
+    local out = {}
+    for _, row in ipairs(rows) do
+        if row[1] ~= "text" then
+            out[#out + 1] = row
+        else
+            local line, len = "", 0
+            for word in string.gmatch(row[2], "%S+") do
+                local n = #(word:gsub("[\128-\191]", ""))
+                if line ~= "" and len + 1 + n > width then
+                    out[#out + 1] = { "text", line }
+                    line, len = word, n
+                else
+                    len = len + n + (line ~= "" and 1 or 0)
+                    line = line == "" and word or line .. " " .. word
+                end
+            end
+            out[#out + 1] = { "text", line }
+        end
+    end
+    return out
+end
+
+---Buttons of the selected entry: { id, text, run }
+function U.buttons(tab, entry, isAdmin, model)
+    local list = {}
+    local function add(id, key, run) list[#list + 1] = { id = id, text = T(key), run = run } end
+    if model.disabled then return list end
+    if tab == "todo" then
+        local t = entry ~= nil and entry.task or nil
+        if t ~= nil then
+            if t.claimedBy == "" then add("claim", "sr_board_btn_claim", function() B.send("claim", t.id) end)
+            elseif t.mine then add("release", "sr_board_btn_release", function() B.send("release", t.id) end) end
+        end
+        add("add", "sr_board_btn_new", U.askNew)
+        if t ~= nil and t.own and t.edit then
+            add("done", "sr_board_btn_done", function() B.send("done", t.id) end)
+            add("delete", "sr_board_btn_delete", function()
+                YesNoDialog.show(function(yes) if yes then B.send("delete", t.id) end end, nil, T("sr_board_confirmDelete", U.taskTitle(t)))
+            end)
+        end
+    elseif tab == "server" and isAdmin then
+        if U.hasRoles() then add("role", "sr_board_btn_role", U.askRole) end
+        add("reload", "sr_board_btn_reload", U.reload)
+        add("level", "sr_board_btn_level", U.askLevel)
+    end
+    if entry ~= nil and entry.x ~= nil and entry.z ~= nil then
+        add("map", "sr_board_btn_map", function() U.showOnMap(entry) end)
+    end
+    return list
+end
+
+function U.hasRoles()
+    local rules = ServerRulesRoles ~= nil and ServerRulesRoles.getRules ~= nil and ServerRulesRoles.getRules() or nil
+    return rules ~= nil and rules.roles ~= nil and #rules.roles > 0
+end
+
+---map symbol of the game next to a place. Only symbols that are already on the map: own ones without a building
+-- broke the drawing of the whole map once (29.11.2026).
+function U.hotspotAt(x, z)
+    local m = g_currentMission
+    local best, bestDistance = nil, 80 * 80
+    local function try(hotspot)
+        if type(hotspot) ~= "table" or hotspot.getWorldPosition == nil then return end
+        local ok, hx, hz = pcall(hotspot.getWorldPosition, hotspot)
+        if not ok or type(hx) ~= "number" or type(hz) ~= "number" then return end
+        local d = (hx - x) * (hx - x) + (hz - z) * (hz - z)
+        if d < bestDistance then best, bestDistance = hotspot, d end
+    end
+    for _, placeable in pairs(m.placeableSystem ~= nil and m.placeableSystem.placeables or {}) do
+        local spec = placeable.spec_hotspots
+        for _, hotspot in pairs(spec ~= nil and spec.mapHotspots or {}) do try(hotspot) end
+    end
+    for _, vehicle in pairs(m.vehicleSystem ~= nil and m.vehicleSystem.vehicles or {}) do
+        if vehicle.getMapHotspot ~= nil then try(vehicle:getMapHotspot()) end
+    end
+    for _, mission in pairs(g_missionManager ~= nil and g_missionManager.missions or {}) do
+        try(mission.mapHotspot)
+        for _, hotspot in pairs(type(mission.mapHotspots) == "table" and mission.mapHotspots or {}) do try(hotspot) end
+    end
+    return best
+end
+
+---marks the place on the map (second press takes the mark away)
+function U.showOnMap(entry)
+    local m = g_currentMission
+    local hotspot = m.setMapTargetHotspot ~= nil and U.hotspotAt(entry.x, entry.z) or nil
+    if hotspot == nil then
+        B.showNotice({ "sr_board_map_none" })
+    elseif m.currentMapTargetHotspot == hotspot then
+        m:setMapTargetHotspot(nil)
+        B.showNotice({ "sr_board_map_off" })
+    else
+        m:setMapTargetHotspot(hotspot)
+        B.showNotice({ "sr_board_map_on", entry.title })
+    end
+end
+
+function U.askNew()
+    if TextInputDialog == nil then return end
+    TextInputDialog.show(function(text, ok)
+        if ok and text ~= nil and text ~= "" then B.send("add", "", text) end
+    end, nil, "", T("sr_board_newPrompt"), T("sr_board_newPrompt"), B.MAX_TEXT, T("sr_board_btn_new"))
+end
+
+function U.askRole()
+    local farms, names = {}, {}
+    for _, farm in pairs(g_farmManager:getFarms()) do
+        if B.isRealFarm(farm.farmId) then
+            farms[#farms + 1] = farm
+            names[#names + 1] = tostring(farm.name)
+        end
+    end
+    OptionDialog.show(function(i)
+        if i ~= nil and farms[i] ~= nil then ServerRulesMenu.chooseRole(farms[i]) end
+    end, T("sr_board_title"), T("sr_board_btn_role"), names)
+end
+
+function U.reload()
+    if g_server ~= nil then
+        ServerRulesRoles.runAdminAction("reload", 0, "", nil)
+    elseif g_client ~= nil then
+        g_client:getServerConnection():sendEvent(ServerRulesAdminEvent.new("reload", 0, ""))
+    end
+end
+
+function U.askLevel()
+    OptionDialog.show(function(i)
+        if i == 1 then ServerRulesMenu.levelBuilding() elseif i == 2 then ServerRulesMenu.levelUndo() end
+    end, T("sr_board_title"), T("sr_board_btn_level"), { T("sr_board_level_do"), T("sr_board_level_undo") })
+end
+
+---------------------------------------------------------------------------------------------------
+-- frame
+
+local function setText(e, text) if e ~= nil then e:setText(tostring(text or "")) end end
+
+local function paint(e, c)
+    if e == nil or e.setTextColor == nil then return end
+    e:setTextColor(c[1], c[2], c[3], c[4])
+    e.textSelectedColor, e.textFocusedSelectedColor, e.textHighlightedSelectedColor = c, c, c
+    e.textHighlightedColor, e.textFocusedColor = c, c
+end
+
+local function createFrame()
+    local cls = {}
+    local mt = Class(cls, TabbedMenuFrameElement)
+    local frame = TabbedMenuFrameElement.new(nil, mt)
+    frame.name = "srBoardFrame"
+    frame.srTab, frame.srEntries, frame.srRows, frame.srSelected = 1, {}, {}, 1
+    frame.srButtons = { { inputAction = InputAction.MENU_BACK } }
+
+    local function farmId()
+        return g_currentMission:getFarmId()
+    end
+
+    function cls:getNumberOfSections() return 1 end
+    function cls:getTitleForSectionHeader() return "" end
+    function cls:getNumberOfItemsInSection(list)
+        if list == self.srDetailList then return #self.srRows end
+        return #self.srEntries
+    end
+    function cls:getCellTypeForItemInSection(list, section, index)
+        if list == self.srDetailList then
+            local row = self.srRows[index]
+            return row ~= nil and row[1] or "text"
+        end
+        local e = self.srEntries[index]
+        if e ~= nil and e.header then return "group" end
+        return "entry"
+    end
+
+    function cls:populateCellForItemInSection(list, section, index, cell)
+        if list == self.srDetailList then
+            local row = self.srRows[index] or { "text", "" }
+            local c1, c2, c3 = cell:getAttribute("c1"), cell:getAttribute("c2"), cell:getAttribute("c3")
+            local c = row[5] ~= nil and COLORS[row[5]] or nil
+            setText(c1, row[2]); setText(c2, row[3]); setText(c3, row[4])
+            if row[1] == "text" then paint(c1, c or COLORS.grey)
+            elseif row[1] == "header" then paint(c1, COLORS.good); paint(c3, COLORS.grey)
+            else paint(c1, COLORS.grey); paint(c2, c or COLORS.white); paint(c3, c or COLORS.white) end
+            return
+        end
+        local e = self.srEntries[index] or { title = "" }
+        if e.header then
+            setText(cell:getAttribute("group"), e.title)
+            return
+        end
+        setText(cell:getAttribute("title"), e.title)
+        local status = cell:getAttribute("status")
+        setText(status, e.status)
+        if status ~= nil then
+            local c = e.color ~= nil and COLORS[e.color] or COLORS.grey
+            status:setTextColor(c[1], c[2], c[3], c[4])
+            status.textSelectedColor, status.textFocusedSelectedColor = COLORS.black, COLORS.black
+            status.textHighlightedSelectedColor = COLORS.black
+        end
+    end
+
+    function cls:onListSelectionChanged(list, section, index)
+        if list == self.srDetailList then return end
+        local e = self.srEntries[index]
+        if e ~= nil and e.header then
+            local nxt = self.srEntries[index + 1] ~= nil and index + 1 or index - 1
+            pcall(function() self.srList:setSelectedIndex(nxt) end)
+            index = nxt
+        end
+        if index ~= self.srSelected then
+            self.srSelected = index
+            self.srSelectedKey = U.key(self.srEntries[index])
+            self:srShowDetail()
+        end
+    end
+
+    function cls:srReload()
+        local state = B.clientState
+        -- never show the records of another farm (player changed the farm)
+        local records = (state ~= nil and state.farmId == farmId()) and state.records or {}
+        self.srModel = U.model(records)
+        self.srEntries = U.entries(TABS[self.srTab], self.srModel)
+        local sel = nil
+        for i, e in ipairs(self.srEntries) do
+            if not e.header and U.key(e) == self.srSelectedKey then sel = i break end
+        end
+        sel = sel or math.min(self.srSelected, math.max(1, #self.srEntries))
+        if self.srEntries[sel] ~= nil and self.srEntries[sel].header then sel = sel + 1 end
+        self.srSelected, self.srSelectedKey = sel, U.key(self.srEntries[sel])
+        self.srList:reloadData(true)
+        pcall(function() self.srList:setSelectedIndex(sel) end)
+        self:srShowDetail()
+    end
+
+    function cls:srShowDetail()
+        local e = self.srEntries[self.srSelected] or { title = "", status = "", rows = {} }
+        setText(self.srDetailTitle, e.title)
+        setText(self.srDetailStatus, e.status)
+        self.srRows = U.wrap(e.rows or {}, 80)
+        self.srDetailList:reloadData(true)
+        local buttons = { { inputAction = InputAction.MENU_BACK } }
+        local inputs = { InputAction.MENU_ACTIVATE, InputAction.MENU_EXTRA_1, InputAction.MENU_EXTRA_2, InputAction.MENU_CANCEL }
+        local isAdmin = g_currentMission.isMasterUser == true
+        for i, b in ipairs(U.buttons(TABS[self.srTab], e, isAdmin, self.srModel or { disabled = false })) do
+            if inputs[i] ~= nil then
+                buttons[#buttons + 1] = { inputAction = inputs[i], text = b.text, callback = function()
+                    local ok, err = pcall(b.run)
+                    if not ok then ServerRules.log("Unser Hof: Knopf %s: %s", b.id, tostring(err)) end
+                end }
+            end
+        end
+        self.srButtons = buttons
+        self:setMenuButtonInfoDirty()
+    end
+
+    function cls:getMenuButtonInfo() return self.srButtons end
+
+    function cls:srChangeTab(i)
+        if i < 1 or i > #TABS then i = 1 end
+        if self.srTab ~= i then
+            self.srTab, self.srSelected, self.srSelectedKey = i, 1, nil
+            self:srReload()
+        end
+    end
+    function cls:srSetTab(i)
+        pcall(function() self.subCategoryPaging:setState(i, true) end)
+        self:srChangeTab(i)
+    end
+    function cls:onClickTab1() self:srSetTab(1) end
+    function cls:onClickTab2() self:srSetTab(2) end
+    function cls:onClickTab3() self:srSetTab(3) end
+    function cls:onClickTab4() self:srSetTab(4) end
+    function cls:updateSubCategoryPages(state)
+        local i = tonumber(state) or 1
+        if self.subCategoryPaging.getState ~= nil then i = self.subCategoryPaging:getState() or i end
+        self:srChangeTab(i)
+    end
+
+    function cls:srSetupTabs()
+        local texts = {}
+        for i, tab in pairs(self.subCategoryTabs) do
+            local function selected() return i == self.subCategoryPaging:getState() end
+            local bg = tab:getDescendantByName("background")
+            if bg ~= nil then bg.getIsSelected = selected end
+            tab.getIsSelected = selected
+            texts[#texts + 1] = tostring(#texts + 1)
+        end
+        self.subCategoryBox:invalidateLayout()
+        self.subCategoryPaging:setTexts(texts)
+        self.subCategoryPaging:setSize(self.subCategoryBox.maxFlowSize + 140 * g_pixelSizeScaledX)
+    end
+
+    function cls:onGuiSetupFinished()
+        TabbedMenuFrameElement.onGuiSetupFinished(self)
+        for _, list in ipairs({ self.srList, self.srDetailList }) do
+            list:setDataSource(self)
+            list:setDelegate(self)
+        end
+    end
+
+    function cls:onFrameOpen()
+        TabbedMenuFrameElement.onFrameOpen(self)
+        pcall(function() self:srSetupTabs() end)
+        local function reload()
+            local ok, err = pcall(self.srReload, self)
+            if not ok then ServerRules.log("Unser Hof: Anzeige: %s", tostring(err)) end
+        end
+        B.onClientState = reload
+        B.send("open")
+        reload()
+        pcall(function() FocusManager:setFocus(self.srList) end)
+    end
+
+    function cls:onFrameClose()
+        TabbedMenuFrameElement.onFrameClose(self)
+        B.onClientState = nil
+    end
+
+    return frame
+end
+
+function U.key(e)
+    if e == nil then return nil end
+    return e.task ~= nil and e.task.id or e.key or e.title
+end
+
+-- the page goes in front of the settings (which stay last)
+local function moveBefore(menu, frame, anchor)
+    if anchor == nil then return end
+    local function move(list, pick)
+        local from, to = nil, nil
+        for i, item in ipairs(list) do
+            local el = pick(item)
+            if el == frame then from = i end
+            if el == anchor then to = i end
+        end
+        if from == nil or to == nil or from == to then return end
+        local item = table.remove(list, from)
+        if from < to then to = to - 1 end
+        table.insert(list, to, item)
+    end
+    move(menu.pagingElement.elements, function(x) return x end)
+    move(menu.pagingElement.pages, function(x) return x.element end)
+    if menu.pageFrames ~= nil then move(menu.pageFrames, function(x) return x end) end
+end
+
+function U.install()
+    if g_dedicatedServer ~= nil or g_gui == nil then return false end
+    local menu = g_inGameMenu
+    if menu == nil or menu.srBoardFrame ~= nil then return menu ~= nil end
+    local dir = U.MOD_DIR
+    g_gui:loadProfiles(dir .. "gui/boardProfiles.xml")
+    local frame = createFrame()
+    g_gui:loadGui(dir .. "gui/ServerRulesBoardFrame.xml", "srBoardFrame", frame, true)
+    if menu.controlIDs ~= nil then menu.controlIDs["srBoardFrame"] = nil end
+    menu.srBoardFrame = frame
+    menu.pagingElement:addElement(frame)
+    menu:exposeControlsAsFields("srBoardFrame")
+    pcall(moveBefore, menu, frame, menu.pageSettings)
+    menu.pagingElement:updateAbsolutePosition()
+    menu.pagingElement:updatePageMapping()
+    menu:registerPage(frame, nil, function() return true end)
+    menu:addPageTab(frame, Utils.getFilename("gui/boardIcon.dds", dir), GuiUtils.getUVs({ 0, 0, 1024, 1024 }))
+    pcall(moveBefore, menu, frame, menu.pageSettings)
+    menu:rebuildTabList()
+    U.installed = true
+    ServerRules.log("Menueseite Unser Hof eingehaengt")
+    return true
+end

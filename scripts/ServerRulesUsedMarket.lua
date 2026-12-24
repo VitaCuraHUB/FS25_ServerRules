@@ -153,6 +153,24 @@ function ServerRulesUsedMarket.rollCondition(item, cfg, random)
     return t, "ServerRules"
 end
 
+---Most operating hours that keep a sensible resale value: the game computes
+-- value ~ 1 - hours^f / lifetime (f = 1 motorised, 1.3 others), so at most about 60 % of it is used up
+function ServerRulesUsedMarket.getMaxHours(item)
+    local storeItem = nil
+    if g_storeManager ~= nil and item.xmlFilename ~= nil then
+        storeItem = g_storeManager:getItemByXMLFilename(item.xmlFilename)
+    end
+    if storeItem == nil then
+        return nil
+    end
+    if StoreItemUtil ~= nil and StoreItemUtil.loadSpecsFromXML ~= nil then
+        pcall(StoreItemUtil.loadSpecsFromXML, storeItem)
+    end
+    local factor = (storeItem.specs ~= nil and storeItem.specs.power ~= nil) and 1 or 1.3
+    local lifetime = tonumber(storeItem.lifetime) or 600
+    return math.floor((0.6 * lifetime) ^ (1 / factor))
+end
+
 ---Gives one new offer its condition
 function ServerRulesUsedMarket.applyCondition(item, cfg, random)
     random = random or math.random
@@ -164,7 +182,8 @@ function ServerRulesUsedMarket.applyCondition(item, cfg, random)
     item.wear = round(lerp(cfg.wearMin, cfg.wearMax, vary()), 0.01)
     item.age = math.floor(lerp(cfg.ageMinMonths, cfg.ageMaxMonths, vary()) + 0.5)
     -- operating time of a sale item is kept in ms (shop shows operatingTime / 3600000 hours)
-    local hours = math.floor(lerp(cfg.hoursMin, cfg.hoursMax, vary()) + 0.5)
+    local hoursMax = math.min(cfg.hoursMax, ServerRulesUsedMarket.getMaxHours(item) or cfg.hoursMax)
+    local hours = math.floor(lerp(math.min(cfg.hoursMin, hoursMax), hoursMax, vary()) + 0.5)
     item.operatingTime = hours * 60 * 60 * 1000
     ServerRulesUsedMarket.changed = ServerRulesUsedMarket.changed + 1
     ServerRules.log("Gebrauchtmarkt: %s - Zustand %d%% (%s), Preis %s, Schaden %d%%, Verschleiss %d%%, %d Monate, %d h",

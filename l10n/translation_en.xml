@@ -3,5 +3,149 @@
     <texts>
         <text name="serverRules_title" text="Server Rules"/>
         <text name="input_SERVERRULES_MENU" text="Server rules (roles)"/>
+        <text name="sr_adminChooseFarm" text="Choose a farm, then the role:"/>
+        <text name="sr_adminReload" text="Reload settings"/>
+        <text name="sr_adminSave" text="Save now"/>
+        <text name="sr_adminShowOnly" text="Only show"/>
+        <text name="sr_adminWhat" text="What do you want to do?"/>
+        <text name="sr_allowed" text="allowed"/>
+        <text name="sr_buyAllAllowed" text="Buying: everything allowed"/>
+        <text name="sr_buyAllDenied" text="Buying: everything blocked"/>
+        <text name="sr_buyDenied" text="As %s you may not buy this: %s"/>
+        <text name="sr_buyExcept" text="except"/>
+        <text name="sr_buyWarn" text="Note (role %s): %s would be blocked"/>
+        <text name="sr_chooseRole" text="Role for %s:"/>
+        <text name="sr_denied" text="blocked"/>
+        <text name="sr_farmForSale" text="Farm for sale: farmland %d, approx. %s"/>
+        <text name="sr_farmOwned" text="Farm %s (farmland %d)"/>
+        <text name="sr_farmTaken" text="Farm (farmland %d)"/>
+        <text name="sr_farmsHeader" text="All farms:"/>
+        <text name="sr_freeDenied" text="Only the admin may buy for free."/>
+        <text name="sr_levelBusy" text="Matching is already running - please wait a moment."/>
+        <text name="sr_levelDone" text="%s: ground matched - edge within %s cm, steepest point %s %%, %s points left as they were (vehicles, neighbours)."/>
+        <text name="sr_levelFailed" text="%s: matching failed (%s)."/>
+        <text name="sr_levelMenu" text="Match ground to building (look at it)"/>
+        <text name="sr_levelNoBuilding" text="No building found - please look at the building or stand in it."/>
+        <text name="sr_levelNoFloor" text="%s: floor slab not found - nothing changed."/>
+        <text name="sr_levelNoUndo" text="Nothing to undo (only the last matching since the server start)."/>
+        <text name="sr_levelNothing" text="%s: the ground already fits - nothing to change."/>
+        <text name="sr_levelOff" text="Matching the ground is off (switch levelToBuilding in serverRules.xml)."/>
+        <text name="sr_levelPartly" text="%s: %s of %s points could not be changed - the rest is matched."/>
+        <text name="sr_levelStarted" text="%s: matching the ground (%s points, ramp %s m) ..."/>
+        <text name="sr_levelUndoMenu" text="Undo the last ground matching"/>
+        <text name="sr_levelUndoPartly" text="%s: %s points could not be restored - please try again."/>
+        <text name="sr_levelUndone" text="%s: ground matching undone."/>
+        <text name="sr_levelVehicles" text="%s: %s vehicle(s)/tool(s) in the area (e.g. %s) - please move them first."/>
+        <text name="sr_loanLimited" text="As %s your loan is limited to %s - the rest was paid back."/>
+        <text name="sr_loanText" text="Loan: at most %s"/>
+        <text name="sr_loanWarn" text="Note: as %s your loan would be limited to %s."/>
+        <text name="sr_menuTitle" text="Server Rules"/>
+        <text name="sr_missionDenied" text="As %s you may not accept this contract."/>
+        <text name="sr_missionsAll" text="Contracts: all allowed"/>
+        <text name="sr_missionsNone" text="Contracts: none"/>
+        <text name="sr_noLevelArea" text="no leveling area"/>
+        <text name="sr_noRole" text="no role"/>
+        <text name="sr_notAdmin" text="Only the admin (logged in as admin in game) can assign roles."/>
+        <text name="sr_notSynced" text="The rules are still loading from the server - please wait a moment."/>
+        <text name="sr_noticeFarms" text="This map has %d farms, %d still for sale."/>
+        <text name="sr_noticeMarked" text="The free ones are marked on the map."/>
+        <text name="sr_reloadFailed" text="Settings file has errors - the previous values stay (see server log)."/>
+        <text name="sr_reloaded" text="Settings reloaded (revision %s)."/>
+        <text name="sr_roleSet" text="Farm %s now has the role %s."/>
+        <text name="sr_rulesHeader" text="Your rules:"/>
+        <text name="sr_saveBusy" text="The game is being saved - please try again in a moment."/>
+        <text name="sr_saveFailed" text="Saving not possible: %s"/>
+        <text name="sr_saveInvalid" text="Saving not possible: no valid savegame."/>
+        <text name="sr_saved" text="Game saved."/>
+        <text name="sr_sellDenied" text="As %s you may not unload or sell %s here."/>
+        <text name="sr_sellText" text="Selling at other selling points: %s"/>
+        <text name="sr_yourFarm" text="Your farm: %s - role: %s"/>
+        <text name="sr_board_title" text="Our Farm"/>
+        <text name="sr_board_tab_todo" text="To do"/>
+        <text name="sr_board_tab_factories" text="Factories"/>
+        <text name="sr_board_tab_stables" text="Animals"/>
+        <text name="sr_board_tab_server" text="Server"/>
+        <text name="sr_board_task_input" text="%s missing: %s"/>
+        <text name="sr_board_task_full" text="Storage full: %s"/>
+        <text name="sr_board_task_food" text="Food is running low: %s"/>
+        <text name="sr_board_task_water" text="Water is running low: %s"/>
+        <text name="sr_board_task_straw" text="Straw is running low: %s"/>
+        <text name="sr_board_task_fuel" text="Tank almost empty: %s"/>
+        <text name="sr_board_task_mission" text="Contract: %s"/>
+        <text name="sr_board_group_auto" text="Found automatically"/>
+        <text name="sr_board_group_own" text="Own tasks"/>
+        <text name="sr_board_open" text="open"/>
+        <text name="sr_board_does" text="taken by: %s"/>
+        <text name="sr_board_doneBy" text="Taken by"/>
+        <text name="sr_board_createdBy" text="Added by"/>
+        <text name="sr_board_nothing" text="Nothing to do"/>
+        <text name="sr_board_nothing_text" text='Everything is taken care of. Use "New task" to add something yourself.'/>
+        <text name="sr_board_level" text="Fill level"/>
+        <text name="sr_board_tank" text="Tank"/>
+        <text name="sr_board_field" text="Field"/>
+        <text name="sr_board_progress" text="Progress"/>
+        <text name="sr_board_state" text="State"/>
+        <text name="sr_board_state_running" text="running"/>
+        <text name="sr_board_state_missing" text="material missing"/>
+        <text name="sr_board_state_full" text="storage full"/>
+        <text name="sr_board_state_off" text="off"/>
+        <text name="sr_board_costs" text="Running costs"/>
+        <text name="sr_board_perHour" text="%d per game hour"/>
+        <text name="sr_board_in" text="Needs: %s"/>
+        <text name="sr_board_out" text="Stock: %s"/>
+        <text name="sr_board_hours" text="lasts about %d h"/>
+        <text name="sr_board_noFactory" text="Your farm has no production yet."/>
+        <text name="sr_board_animals" text="Animals"/>
+        <text name="sr_board_food" text="Food"/>
+        <text name="sr_board_water" text="Water"/>
+        <text name="sr_board_straw" text="Straw"/>
+        <text name="sr_board_lacks" text="Missing: %s"/>
+        <text name="sr_board_allGood" text="All supplied"/>
+        <text name="sr_board_noStable" text="Your farm has no animal pen yet."/>
+        <text name="sr_board_online" text="Who is online"/>
+        <text name="sr_board_roles" text="Roles and rules"/>
+        <text name="sr_board_rules" text="What the server changes"/>
+        <text name="sr_board_rule_prices" text="The server changed price or upkeep of %d store items."/>
+        <text name="sr_board_rule_productions" text="Factories have adjusted recipes, costs or storage."/>
+        <text name="sr_board_rule_goods" text="Some goods have different selling prices."/>
+        <text name="sr_board_rule_roles" text="Farms can have roles that limit buying, contracts or selling."/>
+        <text name="sr_board_rule_used" text="The used vehicle market is adjusted by the server."/>
+        <text name="sr_board_rule_carry" text="Pallets, big bags and bales up to %s t can be carried by hand."/>
+        <text name="sr_board_rule_build" text="The ground right next to buildings can be shaped and painted."/>
+        <text name="sr_board_rule_markers" text="The farms are marked on the map."/>
+        <text name="sr_board_rule_icons" text="Vehicles have their own symbols on the map."/>
+        <text name="sr_board_rule_save" text="The server saves when the last player leaves."/>
+        <text name="sr_board_btn_claim" text="I'll do it"/>
+        <text name="sr_board_btn_release" text="Never mind"/>
+        <text name="sr_board_btn_new" text="New task"/>
+        <text name="sr_board_btn_done" text="Done"/>
+        <text name="sr_board_btn_delete" text="Delete"/>
+        <text name="sr_board_btn_role" text="Choose role"/>
+        <text name="sr_board_btn_reload" text="Reload settings"/>
+        <text name="sr_board_btn_level" text="Ground"/>
+        <text name="sr_board_level_do" text="Match ground to building (look at it)"/>
+        <text name="sr_board_level_undo" text="Undo the last ground matching"/>
+        <text name="sr_board_newPrompt" text="What needs doing?"/>
+        <text name="sr_board_confirmDelete" text="Really delete this task?&#10;%s"/>
+        <text name="sr_board_note_claim" text="%s takes over: %s"/>
+        <text name="sr_board_note_done" text="%s finished: %s"/>
+        <text name="sr_board_warn_prod" text="Production stopped: %s"/>
+        <text name="sr_board_warn_stable" text="Animal pen is empty (food or water): %s"/>
+        <text name="sr_board_warn_many" text="%s buildings need attention - see Our Farm."/>
+        <text name="sr_board_help_input" text="Bring the goods to the building. Production then goes on by itself."/>
+        <text name="sr_board_help_full" text="Collect the finished goods, or switch to selling or distributing in the production menu. Production then goes on."/>
+        <text name="sr_board_help_food" text="Bring feed to the barn. The Animals page of the game menu shows what they eat."/>
+        <text name="sr_board_help_water" text="Bring water to the barn, for example with a water tank."/>
+        <text name="sr_board_help_straw" text="Bring straw to the barn, loose or as bales."/>
+        <text name="sr_board_help_fuel" text="Drive to the gas station or refuel at the farm."/>
+        <text name="sr_board_help_mission" text="This is an accepted contract. The Contracts page has all details."/>
+        <text name="sr_board_canMake" text="Can also make"/>
+        <text name="sr_board_from" text="from %s"/>
+        <text name="sr_board_players" text="%d players"/>
+        <text name="sr_board_btn_map" text="Show on map"/>
+        <text name="sr_board_map_on" text="Marked on the map: %s"/>
+        <text name="sr_board_map_off" text="Map marker removed."/>
+        <text name="sr_board_map_none" text="There is no map symbol for this."/>
+        <text name="sr_board_disabled" text="Our Farm is switched off on this server."/>
     </texts>
 </l10n>

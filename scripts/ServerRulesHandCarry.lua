@@ -48,6 +48,10 @@ function ServerRulesHandCarry.isGoods(vehicle)
     if hasSpec(vehicle, "pallet") or hasSpec(vehicle, "bigBag") or hasSpec(vehicle, "treeSaplingPallet") then
         return true
     end
+    -- implements (e.g. a pallet fork) carry "pallet" in their mod type name but are no goods
+    if hasSpec(vehicle, "attachable") then
+        return false
+    end
     local t = string.lower(tostring(vehicle.typeName or (vehicle.type ~= nil and vehicle.type.name) or ""))
     return string.find(t, "pallet", 1, true) ~= nil or string.find(t, "bigbag", 1, true) ~= nil
 end

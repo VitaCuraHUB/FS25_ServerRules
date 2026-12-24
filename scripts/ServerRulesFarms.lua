@@ -45,10 +45,19 @@ local function getFarmName(farmId)
         return nil
     end
     local farm = g_farmManager:getFarmById(farmId)
-    if farm == nil or farm.isSpectator then
+    if farm == nil or farm.isSpectator or farm.name == nil or string.match(tostring(farm.name), "%S") == nil then
         return nil
     end
     return farm.name
+end
+
+---A farm is free if nobody owns it (a ghost farm without a name still owns its land)
+local function isFree(owner)
+    if owner == nil or owner == 0 then
+        return true
+    end
+    local farm = g_farmManager ~= nil and g_farmManager:getFarmById(owner) or nil
+    return farm ~= nil and farm.isSpectator == true
 end
 
 local function getOwner(farmlandId)
@@ -70,10 +79,11 @@ local function buildLabel(farm)
     local de = isGerman()
     local head
     if name ~= nil then
-        head = string.format(de and "Hof %s (Grundst\195\188ck %d)" or "Farm %s (farmland %d)", name, farm.farmlandId)
+        head = ServerRulesRoles.text("farmOwned", name, farm.farmlandId)
+    elseif not isFree(owner) then
+        head = ServerRulesRoles.text("farmTaken", farm.farmlandId)
     else
-        head = string.format(de and "Hof zu kaufen: Grundst\195\188ck %d, ca. %s" or "Farm for sale: farmland %d, approx. %s",
-            farm.farmlandId, formatMoney(farm.price))
+        head = ServerRulesRoles.text("farmForSale", farm.farmlandId, formatMoney(farm.price))
     end
     if farm.buildings ~= nil and farm.buildings ~= "" then
         head = head .. (de and ". Geb\195\164ude: " or ". Buildings: ") .. farm.buildings
@@ -422,7 +432,7 @@ function ServerRulesFarms.init()
             table.insert(keys, tostring(k))
         end
         table.sort(keys)
-        ServerRules.log("Diagnose Hof-Markierung: Typ %s, setName %s, Typen: %s", tostring(typeName),
+        ServerRules.debug("Diagnose Hof-Markierung: Typ %s, setName %s, Typen: %s", tostring(typeName),
             tostring(PlaceableHotspot.setName ~= nil or (MapHotspot ~= nil and MapHotspot.setName ~= nil)), table.concat(keys, ","))
     end
     local isPlayer = g_currentMission ~= nil and g_currentMission.getIsClient ~= nil and g_currentMission:getIsClient()
@@ -445,7 +455,8 @@ function ServerRulesFarms.init()
             end
         end
     end
-    ServerRules.log("Hoefe auf der Karte: %d [%s] (%s)%s", #result, tostring(ServerRulesFarms.diagnosis), table.concat(parts, "; "),
+    ServerRules.log("Hoefe auf der Karte: %d", #result)
+    ServerRules.debug("Diagnose Hoefe: [%s] (%s)%s", tostring(ServerRulesFarms.diagnosis), table.concat(parts, "; "),
         isPlayer and string.format(", Markierung %s", tostring(typeName)) or "")
 end
 
@@ -468,15 +479,13 @@ local function showNotice()
     ServerRulesFarms.noticeShown = true
     local free = 0
     for _, farm in ipairs(farms) do
-        if getFarmName(getOwner(farm.farmlandId)) == nil then
+        if isFree(getOwner(farm.farmlandId)) then
             free = free + 1
         end
     end
-    local text
-    if isGerman() then
-        text = string.format("Auf dieser Karte gibt es %d H\195\182fe (%d noch frei), sie sind auf der Karte markiert.", #farms, free)
-    else
-        text = string.format("This map has %d farms (%d still for sale) - they are marked on the map.", #farms, free)
+    local text = ServerRulesRoles.text("noticeFarms", #farms, free)
+    if free > 0 and ServerRulesFarms.isEnabled("farmMarkers") then
+        text = text .. " " .. ServerRulesRoles.text("noticeMarked")
     end
     local kind = FSBaseMission ~= nil and FSBaseMission.INGAME_NOTIFICATION_INFO or nil
     m:addIngameNotification(kind, text)
@@ -522,7 +531,7 @@ function ServerRulesFarms.update(dt)
                 setHotspotName(farm.hotspot, label)
             end
             -- a bought farm needs no marker: the game shows its own building symbol (Alex, 29.11.2026)
-            local visible = getFarmName(getOwner(farm.farmlandId)) == nil
+            local visible = isFree(getOwner(farm.farmlandId))
             if visible ~= farm.visible and farm.hotspot.setVisible ~= nil then
                 farm.visible = visible
                 farm.hotspot:setVisible(visible)

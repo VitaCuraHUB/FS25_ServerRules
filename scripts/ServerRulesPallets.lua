@@ -470,13 +470,13 @@ end
 
 function ServerRulesPallets.logDiagnostics(placeable)
     local hp = placeable.spec_husbandryPallets
-    ServerRules.log("Diagnose Paletten: spec_husbandryPallets = %s", keysOf(hp))
+    ServerRules.debug("Diagnose Paletten: spec_husbandryPallets = %s", keysOf(hp))
     local spawners = ServerRulesPallets.getSpawners(placeable)
     if spawners[1] ~= nil then
-        ServerRules.log("Diagnose Paletten: PalletSpawner = %s", keysOf(spawners[1]))
+        ServerRules.debug("Diagnose Paletten: PalletSpawner = %s", keysOf(spawners[1]))
         local places = ServerRulesPallets.getPlaces(spawners)
         if places[1] ~= nil then
-            ServerRules.log("Diagnose Paletten: Platz = %s", keysOf(places[1]))
+            ServerRules.debug("Diagnose Paletten: Platz = %s", keysOf(places[1]))
         end
     end
 end

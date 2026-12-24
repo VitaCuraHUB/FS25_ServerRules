@@ -12,7 +12,7 @@ local function getFarms()
     local list = {}
     if g_farmManager ~= nil and g_farmManager.getFarms ~= nil then
         for _, farm in pairs(g_farmManager:getFarms()) do
-            if farm.farmId ~= nil and farm.farmId ~= 0 and (FarmManager == nil or farm.farmId ~= FarmManager.SPECTATOR_FARM_ID) then
+            if ServerRulesRoles.isVisibleFarm(farm) then
                 table.insert(list, farm)
             end
         end
@@ -71,7 +71,7 @@ end
 function ServerRulesMenu.getOverviewText()
     local myFarm = g_currentMission ~= nil and g_currentMission.getFarmId ~= nil and g_currentMission:getFarmId() or nil
     local lines = {}
-    if myFarm ~= nil and myFarm ~= 0 then
+    if myFarm ~= nil and myFarm ~= 0 and (g_farmManager == nil or ServerRulesRoles.isVisibleFarm(g_farmManager:getFarmById(myFarm))) then
         table.insert(lines, T("yourFarm", ServerRulesRoles.getFarmName(myFarm), roleName(myFarm)))
         table.insert(lines, "")
         table.insert(lines, T("rulesHeader"))
@@ -159,8 +159,13 @@ function ServerRulesMenu.open()
     end
     local farms = getFarms()
     local options = {T("adminShowOnly"), T("adminReload"), T("adminSave"), T("levelMenu"), T("levelUndoMenu")}
-    for _, farm in ipairs(farms) do
-        table.insert(options, string.format("%s (%s)", tostring(farm.name), roleName(farm.farmId)))
+    -- without defined roles the farm entries could only offer "no role"
+    local rules = ServerRulesRoles.getRules()
+    local hasRoles = rules ~= nil and rules.roles ~= nil and #rules.roles > 0
+    if hasRoles then
+        for _, farm in ipairs(farms) do
+            table.insert(options, string.format("%s (%s)", tostring(farm.name), roleName(farm.farmId)))
+        end
     end
     OptionDialog.show(function(index)
         if index == nil or index < 1 then
@@ -179,7 +184,7 @@ function ServerRulesMenu.open()
         elseif farms[index - 5] ~= nil then
             ServerRulesMenu.chooseRole(farms[index - 5])
         end
-    end, T("menuTitle"), T("adminChooseFarm"), options)
+    end, T("menuTitle"), T(hasRoles and "adminChooseFarm" or "adminWhat"), options)
 end
 
 function ServerRulesMenu.onOpenAction()

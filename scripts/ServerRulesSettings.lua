@@ -59,18 +59,23 @@ ServerRulesSettings.MANUAL_BONUS = 10000
 
 ---Loads the generated file (serverRules-auto.xml, e.g. written by a balancing tool) and the manual
 -- file (serverRules.xml). Manual rules always win over generated ones where both match.
--- @return settings (nil if both files are missing or unreadable), warnings
+-- @return settings (nil if both files are missing or unreadable), warnings, broken (true if an
+--         existing file could not be read), readable and broken files as two sets (path -> true)
 function ServerRulesSettings.loadAll(dir)
     local autoPath = dir .. ServerRulesSettings.AUTO_FILENAME
     local manualPath = dir .. ServerRules.SETTINGS_FILENAME
     local warnings = {}
     local auto, manual = nil, nil
+    local broken = false
+    local files = {good = {}, bad = {}}
     if fileExists(autoPath) then
         local w
         auto, w = ServerRulesSettings.load(autoPath)
         for _, x in ipairs(w) do
             table.insert(warnings, "[auto] " .. x)
         end
+        broken = broken or auto == nil
+        files[auto ~= nil and "good" or "bad"][autoPath] = true
     end
     if fileExists(manualPath) then
         local w
@@ -78,18 +83,20 @@ function ServerRulesSettings.loadAll(dir)
         for _, x in ipairs(w) do
             table.insert(warnings, x)
         end
+        broken = broken or manual == nil
+        files[manual ~= nil and "good" or "bad"][manualPath] = true
     end
     if auto == nil and manual == nil then
         if #warnings == 0 then
             table.insert(warnings, "Einstellungsdatei fehlt: " .. manualPath)
         end
-        return nil, warnings
+        return nil, warnings, broken, files
     end
     if auto == nil then
-        return manual, warnings
+        return manual, warnings, broken, files
     end
     if manual == nil then
-        return auto, warnings
+        return auto, warnings, broken, files
     end
     local merged = manual
     for _, listName in ipairs({"priceRules", "productionRules", "storageRules", "vehicleRules"}) do
@@ -159,7 +166,11 @@ function ServerRulesSettings.loadAll(dir)
     if (merged.buildAnywhere == nil or merged.buildAnywhere == "off") and auto.buildAnywhere ~= nil then
         merged.buildAnywhere = auto.buildAnywhere
     end
-    return merged, warnings
+    if merged.board == nil then
+        merged.board = auto.board
+    end
+    merged.debug = manual.debug or auto.debug
+    return merged, warnings, broken, files
 end
 
 ---Loads and validates one settings file.
@@ -184,6 +195,16 @@ function ServerRulesSettings.load(path)
         settings.reloadInterval = ri
     end
     settings.writeCheckFile = getXMLBool(xml, "serverRules.general#writeCheckFile") == true
+    settings.debug = getXMLBool(xml, "serverRules.general#debug") == true
+    -- <board enabled="true" warnings="true"/>: read by the board script
+    if ServerRulesBoard ~= nil and ServerRulesBoard.readSettings ~= nil then
+        local okB, board = pcall(ServerRulesBoard.readSettings, xml, "serverRules.board")
+        if okB then
+            settings.board = board
+        else
+            table.insert(warnings, "board: " .. tostring(board))
+        end
+    end
     -- <farms markers="true" notice="true"/>: map markers for the farms of the map, notice on joining (I-35)
     settings.farmMarkers = getXMLBool(xml, "serverRules.farms#markers")
     settings.farmNotice = getXMLBool(xml, "serverRules.farms#notice")
@@ -501,6 +522,9 @@ function ServerRulesSettings.serializeRules(settings)
     end
     table.insert(lines, table.concat({"H", settings.farmMarkers == false and "0" or "1", settings.farmNotice == false and "0" or "1", enc(settings.farmExclude), settings.vehicleIcons == true and "1" or "0",
         (settings.handCarry ~= nil and settings.handCarry.enabled) and "1" or "0", settings.landscapeBuildingAreas == true and "1" or "0"}, SEP))
+    if type(settings.board) == "table" then
+        table.insert(lines, table.concat({"B", settings.board.enabled == false and "0" or "1", settings.board.warnings == false and "0" or "1"}, SEP))
+    end
     if settings.hiddenNpcs ~= nil and settings.hiddenNpcs ~= "" then
         table.insert(lines, table.concat({"N", enc(settings.hiddenNpcs)}, SEP))
     end
@@ -531,6 +555,8 @@ function ServerRulesSettings.deserializeRules(text)
             rules.vehicleIcons = f[5] == "1"
             rules.handCarry = f[6] == "1"
             rules.landscapeBuildingAreas = f[7] == "1"
+        elseif f[1] == "B" then
+            rules.board = {enabled = f[2] == "1", warnings = f[3] == "1"}
         elseif f[1] == "N" then
             rules.hiddenNpcs = dec(f[2])
         elseif f[1] == "F" then

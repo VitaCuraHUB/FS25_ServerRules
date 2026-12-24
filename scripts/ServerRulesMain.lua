@@ -6,6 +6,7 @@
 
 ---Reads the settings file and applies it. Broadcasts to all clients if anything changed.
 -- @param boolean isStart true at server start (always logs a summary)
+-- @return boolean false if a settings file could not be read
 function ServerRules.reloadSettings(isStart)
     local path = ServerRules.getSettingsPath()
     if isStart and not fileExists(path) then
@@ -13,26 +14,55 @@ function ServerRules.reloadSettings(isStart)
             ServerRules.log("Leere Einstellungsdatei angelegt: %s", path)
         end
     end
-    local settings, warnings = ServerRulesSettings.loadAll(ServerRules.getSettingsDirectory())
-    if settings == nil then
+    local dir = ServerRules.getSettingsDirectory()
+    local settings, warnings, broken, files = ServerRulesSettings.loadAll(dir)
+    -- a broken or half written file must not drop its rules while the game runs. A file that
+    -- never was readable has no rules to lose: changes in the other file still apply.
+    local keepOld = false
+    if not isStart and ServerRules.settings ~= nil then
+        for badPath in pairs(files.bad) do
+            keepOld = keepOld or (ServerRules.goodFiles ~= nil and ServerRules.goodFiles[badPath] == true)
+        end
+    end
+    if settings == nil or keepOld then
         local errorText = table.concat(warnings, " | ")
         if isStart or errorText ~= ServerRules.lastLoadError then
             for _, w in ipairs(warnings) do
                 ServerRules.log("FEHLER: %s", w)
             end
             ServerRules.log("Es bleiben die bisherigen Werte (%s).", ServerRules.settings ~= nil and "letzte gueltige Datei" or "Spielstandard")
+            if keepOld then
+                ServerRules.log("Bis die Datei repariert ist, wirken auch Aenderungen an der anderen Einstellungsdatei nicht.")
+            end
         end
         ServerRules.lastLoadError = errorText
-        return
+        return false
     end
-    ServerRules.lastLoadError = nil
+    if not broken then
+        ServerRules.lastLoadError = nil
+    else
+        local errorText = table.concat(warnings, " | ")
+        if not isStart and errorText ~= ServerRules.lastLoadError then
+            for _, w in ipairs(warnings) do
+                ServerRules.log("FEHLER: %s", w)
+            end
+            ServerRules.log("Die nicht lesbare Datei gilt erst, wenn sie repariert ist.")
+        end
+        ServerRules.lastLoadError = errorText
+    end
+    ServerRules.goodFiles = files.good
 
     local overrides, unused = ServerRulesPrices.computeOverrides(settings)
     local rulesText = ServerRulesSettings.serializeRules(settings)
-    local fingerprint = ServerRulesPrices.getFingerprint(overrides) .. "#" .. rulesText
+    local moves = {}
+    for _, m in ipairs(settings.palletMoves ~= nil and settings.palletMoves.moves or {}) do
+        table.insert(moves, table.concat({tostring(m.building), tostring(m.nearX), tostring(m.nearZ), tostring(m.x), tostring(m.z), tostring(m.turn)}, ","))
+    end
+    local fingerprint = ServerRulesPrices.getFingerprint(overrides) .. "#" .. rulesText .. "#" .. table.concat(moves, ";")
     ServerRules.settings = settings
+    ServerRules.flushDebug()
     if fingerprint == ServerRules.fingerprint and not isStart then
-        return
+        return not broken
     end
 
     for _, w in ipairs(warnings) do
@@ -58,6 +88,22 @@ function ServerRules.reloadSettings(isStart)
         ServerRules.applyNpcs()
         ServerRules.applyPallets()
         ServerRules.broadcastSnapshot()
+    end
+    return not broken
+end
+
+---Calls a function of the board script if it exists
+function ServerRules.board(name, ...)
+    if ServerRulesBoard == nil or ServerRulesBoard[name] == nil then
+        return
+    end
+    local ok, err = pcall(ServerRulesBoard[name], ...)
+    if not ok then
+        ServerRules.boardWarned = ServerRules.boardWarned or {}
+        if not ServerRules.boardWarned[name] then
+            ServerRules.boardWarned[name] = true
+            ServerRules.log("Warnung: Tafel %s: %s", name, tostring(err))
+        end
     end
 end
 
@@ -146,7 +192,7 @@ function ServerRules.writeAnimalData(xml, baseKey)
                 table.insert(names, tostring(k2))
             end
             table.sort(names)
-            ServerRules.log("Tier-Untertyp Felder: %s", table.concat(names, ","))
+            ServerRules.debug("Tier-Untertyp Felder: %s", table.concat(names, ","))
         end
         n = n + 1
         index = index + 1
@@ -280,6 +326,7 @@ function ServerRules.sendSnapshot(connection)
         connection:sendEvent(ServerRulesRulesEvent.new(ServerRules.revision, i, #ruleChunks, text))
     end
     ServerRulesRoles.sendState(connection)
+    ServerRules.board("sendState", connection)
 end
 
 function ServerRules.broadcastSnapshot()
@@ -438,6 +485,9 @@ function ServerRules.onAllLoaded()
 end
 
 function listener:deleteMap()
+    ServerRules.board("delete")
+    ServerRules.lastLoadError = nil
+    ServerRulesRoles.brokenSource = nil
     pcall(ServerRulesFarms.delete)
     pcall(ServerRulesSave.unsubscribe)
     pcall(ServerRulesUsedMarket.reset)
@@ -477,6 +527,7 @@ function listener:update(dt)
     -- on a player's game nothing touches vehicles or the map while the loading screen is open
     if ServerRules.isGameRunning() then
         ServerRulesVehicles.update(dt)
+        ServerRules.board("update", dt)
     end
     local okF, errF = true, nil
     if ServerRules.isGameRunning() then
@@ -563,6 +614,7 @@ local function onMissionLoaded()
         -- the server sends the values when we finished loading; ask once more after a short while
         ServerRules.client.lastRequestTime = g_time or 0
     end
+    ServerRules.board("onMissionLoaded")
 end
 
 if Mission00 ~= nil and Mission00.loadMission00Finished ~= nil then
@@ -600,6 +652,7 @@ if FSCareerMissionInfo ~= nil and FSCareerMissionInfo.saveToXMLFile ~= nil then
             if not ok then
                 ServerRules.log("FEHLER beim Speichern der Rollen: %s", tostring(err))
             end
+            ServerRules.board("onSave")
         end
     end)
 else

@@ -3,5 +3,149 @@
     <texts>
         <text name="serverRules_title" text="Server-Regeln"/>
         <text name="input_SERVERRULES_MENU" text="Server-Regeln (Rollen)"/>
+        <text name="sr_adminChooseFarm" text="Hof wählen, dann die Rolle:"/>
+        <text name="sr_adminReload" text="Einstellungen neu laden"/>
+        <text name="sr_adminSave" text="Jetzt speichern"/>
+        <text name="sr_adminShowOnly" text="Nur anzeigen"/>
+        <text name="sr_adminWhat" text="Was möchtest du tun?"/>
+        <text name="sr_allowed" text="erlaubt"/>
+        <text name="sr_buyAllAllowed" text="Kaufen: alles erlaubt"/>
+        <text name="sr_buyAllDenied" text="Kaufen: alles gesperrt"/>
+        <text name="sr_buyDenied" text="Als %s darfst du das nicht kaufen: %s"/>
+        <text name="sr_buyExcept" text="außer"/>
+        <text name="sr_buyWarn" text="Hinweis (Rolle %s): %s wäre gesperrt"/>
+        <text name="sr_chooseRole" text="Rolle für %s:"/>
+        <text name="sr_denied" text="gesperrt"/>
+        <text name="sr_farmForSale" text="Hof zu kaufen: Grundstück %d, ca. %s"/>
+        <text name="sr_farmOwned" text="Hof %s (Grundstück %d)"/>
+        <text name="sr_farmTaken" text="Hof (Grundstück %d)"/>
+        <text name="sr_farmsHeader" text="Alle Höfe:"/>
+        <text name="sr_freeDenied" text="Kostenlos kaufen darf nur der Admin."/>
+        <text name="sr_levelBusy" text="Angleichen läuft schon - bitte kurz warten."/>
+        <text name="sr_levelDone" text="%s: Gelände angeglichen - Rand %s cm genau, steilste Stelle %s %%, %s Punkte unverändert (Fahrzeuge, Nachbarn)."/>
+        <text name="sr_levelFailed" text="%s: Angleichen fehlgeschlagen (%s)."/>
+        <text name="sr_levelMenu" text="Gelände an Gebäude angleichen (Gebäude ansehen)"/>
+        <text name="sr_levelNoBuilding" text="Kein Gebäude gefunden - bitte das Gebäude ansehen oder hineinstellen."/>
+        <text name="sr_levelNoFloor" text="%s: Bodenplatte nicht gefunden - nichts geändert."/>
+        <text name="sr_levelNoUndo" text="Nichts zum Rückgängigmachen (nur das letzte Angleichen seit dem Serverstart)."/>
+        <text name="sr_levelNothing" text="%s: Gelände passt schon - nichts zu ändern."/>
+        <text name="sr_levelOff" text="Gelände angleichen ist aus (Schalter levelToBuilding in serverRules.xml)."/>
+        <text name="sr_levelPartly" text="%s: %s von %s Punkten konnten nicht geändert werden - Rest ist angeglichen."/>
+        <text name="sr_levelStarted" text="%s: Gelände wird angeglichen (%s Punkte, Rampe %s m) ..."/>
+        <text name="sr_levelUndoMenu" text="Letztes Angleichen rückgängig machen"/>
+        <text name="sr_levelUndoPartly" text="%s: %s Punkte konnten nicht zurückgesetzt werden - bitte noch einmal versuchen."/>
+        <text name="sr_levelUndone" text="%s: Angleichen rückgängig gemacht."/>
+        <text name="sr_levelVehicles" text="%s: %s Fahrzeug(e)/Gerät(e) im Bereich (z. B. %s) - bitte erst wegfahren."/>
+        <text name="sr_loanLimited" text="Als %s ist dein Kredit auf %s begrenzt - der Rest wurde zurückgezahlt."/>
+        <text name="sr_loanText" text="Kredit: höchstens %s"/>
+        <text name="sr_loanWarn" text="Hinweis: Als %s wäre dein Kredit auf %s begrenzt."/>
+        <text name="sr_menuTitle" text="Server-Regeln"/>
+        <text name="sr_missionDenied" text="Als %s darfst du diesen Auftrag nicht annehmen."/>
+        <text name="sr_missionsAll" text="Aufträge: alle erlaubt"/>
+        <text name="sr_missionsNone" text="Aufträge: keine"/>
+        <text name="sr_noLevelArea" text="keine Planierfläche"/>
+        <text name="sr_noRole" text="keine Rolle"/>
+        <text name="sr_notAdmin" text="Nur der Admin (im Spiel als Admin angemeldet) kann Rollen vergeben."/>
+        <text name="sr_notSynced" text="Die Regeln werden noch vom Server geladen - bitte kurz warten."/>
+        <text name="sr_noticeFarms" text="Auf dieser Karte gibt es %d Höfe, %d davon noch frei."/>
+        <text name="sr_noticeMarked" text="Die freien sind auf der Karte markiert."/>
+        <text name="sr_reloadFailed" text="Einstellungsdatei fehlerhaft - es bleiben die bisherigen Werte (siehe Server-Log)."/>
+        <text name="sr_reloaded" text="Einstellungen neu geladen (Stand %s)."/>
+        <text name="sr_roleSet" text="Hof %s hat jetzt die Rolle %s."/>
+        <text name="sr_rulesHeader" text="Deine Regeln:"/>
+        <text name="sr_saveBusy" text="Es wird gerade gespeichert - bitte gleich noch einmal versuchen."/>
+        <text name="sr_saveFailed" text="Speichern nicht möglich: %s"/>
+        <text name="sr_saveInvalid" text="Speichern nicht möglich: kein gültiger Spielstand."/>
+        <text name="sr_saved" text="Spielstand gespeichert."/>
+        <text name="sr_sellDenied" text="Als %s darfst du hier %s nicht abladen oder verkaufen."/>
+        <text name="sr_sellText" text="Verkaufen an fremden Stellen: %s"/>
+        <text name="sr_yourFarm" text="Dein Hof: %s - Rolle: %s"/>
+        <text name="sr_board_title" text="Unser Hof"/>
+        <text name="sr_board_tab_todo" text="Zu tun"/>
+        <text name="sr_board_tab_factories" text="Betriebe"/>
+        <text name="sr_board_tab_stables" text="Tiere"/>
+        <text name="sr_board_tab_server" text="Server"/>
+        <text name="sr_board_task_input" text="%s fehlt: %s"/>
+        <text name="sr_board_task_full" text="Lager voll: %s"/>
+        <text name="sr_board_task_food" text="Futter wird knapp: %s"/>
+        <text name="sr_board_task_water" text="Wasser wird knapp: %s"/>
+        <text name="sr_board_task_straw" text="Stroh wird knapp: %s"/>
+        <text name="sr_board_task_fuel" text="Tank fast leer: %s"/>
+        <text name="sr_board_task_mission" text="Auftrag: %s"/>
+        <text name="sr_board_group_auto" text="Von selbst erkannt"/>
+        <text name="sr_board_group_own" text="Eigene Aufgaben"/>
+        <text name="sr_board_open" text="noch frei"/>
+        <text name="sr_board_does" text="macht: %s"/>
+        <text name="sr_board_doneBy" text="Macht"/>
+        <text name="sr_board_createdBy" text="Eingetragen von"/>
+        <text name="sr_board_nothing" text="Nichts zu tun"/>
+        <text name="sr_board_nothing_text" text='Im Moment ist alles versorgt. Mit "Neue Aufgabe" kannst du selbst etwas eintragen.'/>
+        <text name="sr_board_level" text="Füllstand"/>
+        <text name="sr_board_tank" text="Tank"/>
+        <text name="sr_board_field" text="Feld"/>
+        <text name="sr_board_progress" text="Fortschritt"/>
+        <text name="sr_board_state" text="Zustand"/>
+        <text name="sr_board_state_running" text="läuft"/>
+        <text name="sr_board_state_missing" text="Material fehlt"/>
+        <text name="sr_board_state_full" text="Lager voll"/>
+        <text name="sr_board_state_off" text="aus"/>
+        <text name="sr_board_costs" text="Betriebskosten"/>
+        <text name="sr_board_perHour" text="%d € pro Spielstunde"/>
+        <text name="sr_board_in" text="Braucht: %s"/>
+        <text name="sr_board_out" text="Lager: %s"/>
+        <text name="sr_board_hours" text="reicht ca. %d Std."/>
+        <text name="sr_board_noFactory" text="Dein Hof hat noch keine Produktion."/>
+        <text name="sr_board_animals" text="Tiere"/>
+        <text name="sr_board_food" text="Futter"/>
+        <text name="sr_board_water" text="Wasser"/>
+        <text name="sr_board_straw" text="Stroh"/>
+        <text name="sr_board_lacks" text="Es fehlt: %s"/>
+        <text name="sr_board_allGood" text="Alles versorgt"/>
+        <text name="sr_board_noStable" text="Dein Hof hat noch keinen Stall."/>
+        <text name="sr_board_online" text="Wer ist online"/>
+        <text name="sr_board_roles" text="Rollen und Regeln"/>
+        <text name="sr_board_rules" text="Was der Server ändert"/>
+        <text name="sr_board_rule_prices" text="Bei %d Artikeln hat der Server Preis oder Unterhalt angepasst."/>
+        <text name="sr_board_rule_productions" text="Fabriken haben angepasste Rezepte, Kosten oder Lager."/>
+        <text name="sr_board_rule_goods" text="Manche Waren haben andere Verkaufspreise."/>
+        <text name="sr_board_rule_roles" text="Höfe können Rollen haben, die Kaufen, Aufträge oder Verkaufen regeln."/>
+        <text name="sr_board_rule_used" text="Der Gebrauchtmarkt ist vom Server angepasst."/>
+        <text name="sr_board_rule_carry" text="Paletten, BigBags und Ballen bis %s t lassen sich von Hand tragen."/>
+        <text name="sr_board_rule_build" text="Direkt an Gebäuden darf der Boden geändert und bemalt werden."/>
+        <text name="sr_board_rule_markers" text="Die Höfe sind auf der Karte markiert."/>
+        <text name="sr_board_rule_icons" text="Fahrzeuge haben eigene Symbole auf der Karte."/>
+        <text name="sr_board_rule_save" text="Der Server speichert, sobald der letzte Spieler geht."/>
+        <text name="sr_board_btn_claim" text="Übernehme ich"/>
+        <text name="sr_board_btn_release" text="Doch nicht"/>
+        <text name="sr_board_btn_new" text="Neue Aufgabe"/>
+        <text name="sr_board_btn_done" text="Erledigt"/>
+        <text name="sr_board_btn_delete" text="Löschen"/>
+        <text name="sr_board_btn_role" text="Rolle wählen"/>
+        <text name="sr_board_btn_reload" text="Regeln neu laden"/>
+        <text name="sr_board_btn_level" text="Gelände"/>
+        <text name="sr_board_level_do" text="Gelände an Gebäude angleichen (Gebäude ansehen)"/>
+        <text name="sr_board_level_undo" text="Letztes Angleichen rückgängig machen"/>
+        <text name="sr_board_newPrompt" text="Was ist zu tun?"/>
+        <text name="sr_board_confirmDelete" text="Aufgabe wirklich löschen?&#10;%s"/>
+        <text name="sr_board_note_claim" text="%s übernimmt: %s"/>
+        <text name="sr_board_note_done" text="%s hat erledigt: %s"/>
+        <text name="sr_board_warn_prod" text="Produktion steht: %s"/>
+        <text name="sr_board_warn_stable" text="Stall ist leer (Futter oder Wasser): %s"/>
+        <text name="sr_board_warn_many" text="%s Betriebe und Ställe brauchen Hilfe - siehe Unser Hof."/>
+        <text name="sr_board_help_input" text="Bringt die Ware zum Gebäude. Danach läuft die Produktion von allein weiter."/>
+        <text name="sr_board_help_full" text="Holt die fertige Ware ab oder stellt im Produktionsmenü auf Verkaufen oder Verteilen um. Danach läuft es weiter."/>
+        <text name="sr_board_help_food" text="Bringt Futter zum Stall. Welches Futter passt, steht im Spielmenü auf der Seite Tiere."/>
+        <text name="sr_board_help_water" text="Bringt Wasser zum Stall, zum Beispiel mit einem Wasserfass."/>
+        <text name="sr_board_help_straw" text="Bringt Stroh in den Stall, lose oder als Ballen."/>
+        <text name="sr_board_help_fuel" text="Fahrt zur Tankstelle oder tankt am Hof nach."/>
+        <text name="sr_board_help_mission" text="Das ist ein angenommener Auftrag. Alles Weitere steht auf der Seite Aufträge."/>
+        <text name="sr_board_canMake" text="Kann auch herstellen"/>
+        <text name="sr_board_from" text="aus %s"/>
+        <text name="sr_board_players" text="%d Spieler"/>
+        <text name="sr_board_btn_map" text="Auf Karte zeigen"/>
+        <text name="sr_board_map_on" text="Auf der Karte markiert: %s"/>
+        <text name="sr_board_map_off" text="Markierung auf der Karte entfernt."/>
+        <text name="sr_board_map_none" text="Dafür gibt es kein Symbol auf der Karte."/>
+        <text name="sr_board_disabled" text="Unser Hof ist auf diesem Server abgeschaltet."/>
     </texts>
 </l10n>

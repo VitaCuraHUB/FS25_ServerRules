@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<GUIProfiles>
+    <!-- Profile der Seite Unser Hof; Masse fuer 1920 x 1080. -->
+
+    <Profile name="srbTable" extends="emptyPanel" with="anchorStretchingYLeft pivotTopLeft" />
+
+    <!-- ============ Grundform aller Texte: eine Zeile, links oben verankert, nie mit "..." abschneiden -->
+    <Profile name="srbText" extends="baseReference" with="anchorTopLeft">
+        <textSize value="17px" />
+        <textBold value="false" />
+        <textAlignment value="left" />
+        <textMaxNumLines value="1" />
+        <textLayoutMode value="resize" />
+        <textMinSize value="13px" />
+        <textColor value="$preset_fs25_colorMainLight" />
+    </Profile>
+
+    <!-- ============ linke Liste -->
+    <Profile name="srbListItem" extends="baseReference" with="anchorTopStretchingX alternating">
+        <height value="40px"/>
+        <imageColor value="$preset_fs25_colorGrey" />
+        <imageSelectedColor value="$preset_fs25_colorMainHighlight" />
+        <alternateBackgroundColor value="$preset_fs25_colorGreyDark_50" />
+    </Profile>
+    <Profile name="srbListItemHoch" extends="srbListItem">
+        <height value="60px"/>
+    </Profile>
+    <Profile name="srbListGruppe" extends="baseReference" with="anchorTopStretchingX">
+        <height value="46px"/>
+        <imageColor value="0 0 0 0" />
+        <imageSelectedColor value="0 0 0 0" />
+    </Profile>
+    <!-- markierter Eintrag: schwarze, fette Schrift auf dem Gruen des Spiels -->
+    <Profile name="srbListTitel" extends="srbText">
+        <textSize value="18px" />
+        <textSelectedColor value="0 0 0 1" />
+        <textFocusedSelectedColor value="0 0 0 1" />
+        <textHighlightedSelectedColor value="0 0 0 1" />
+        <textSelectedBold value="true" />
+    </Profile>
+    <Profile name="srbListStatus" extends="srbListTitel">
+        <textSize value="16px" />
+        <textAlignment value="right" />
+        <!-- fett wie der Titel: duenne schwarze Schrift wirkte auf dem Gruen grau -->
+        <textSelectedBold value="true" />
+    </Profile>
+    <Profile name="srbListStatusUnten" extends="srbListStatus">
+        <textAlignment value="left" />
+    </Profile>
+    <Profile name="srbListGruppeText" extends="srbText">
+        <textSize value="16px" />
+        <textBold value="true" />
+        <textUpperCase value="true" />
+        <textColor value="$preset_fs25_colorMainHighlight" />
+        <textSelectedColor value="$preset_fs25_colorMainHighlight" />
+    </Profile>
+
+    <!-- ============ Kopf des Detailfelds -->
+    <Profile name="srbHeading" extends="srbText">
+        <textSize value="28px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textMinSize value="18px"/>
+    </Profile>
+    <Profile name="srbSubHeading" extends="srbText">
+        <textSize value="18px"/>
+    </Profile>
+
+    <!-- ============ Detailfeld: ruhige Zeilen ohne Streifen; die Auswahl beim Rollen ist kaum sichtbar -->
+    <Profile name="srbDetailItem" extends="baseReference" with="anchorTopStretchingX">
+        <height value="36px"/>
+        <imageColor value="0 0 0 0" />
+        <imageSelectedColor value="1 1 1 0.03" />
+    </Profile>
+    <Profile name="srbDetailAbsatzItem" extends="srbDetailItem">
+        <height value="28px"/>
+    </Profile>
+    <Profile name="srbDetailKopfItem" extends="srbDetailItem">
+        <height value="48px"/>
+    </Profile>
+    <Profile name="srbDetailLeerItem" extends="srbDetailItem">
+        <height value="16px"/>
+    </Profile>
+    <!-- kleiner Abstand zwischen Linie und Fliesstext -->
+    <Profile name="srbDetailLuftItem" extends="srbDetailItem">
+        <height value="8px"/>
+    </Profile>
+    <!-- Teilzeile einer umbrochenen Tabellenzeile -->
+    <Profile name="srbDetailEngItem" extends="srbDetailItem">
+        <height value="24px"/>
+    </Profile>
+    <Profile name="srbAbsatz" extends="srbText" />
+    <Profile name="srbKopf" extends="srbText">
+        <textBold value="true" />
+        <textUpperCase value="true" />
+    </Profile>
+    <Profile name="srbLabel" extends="srbText" />
+    <Profile name="srbWert" extends="srbText">
+        <textSize value="18px" />
+        <textAlignment value="right" />
+    </Profile>
+    <!-- feine Linie unter Wertezeilen (Bauart wie die Trennlinien in BankCredit), kraeftiger unter Ueberschriften -->
+    <Profile name="srbDetailLine" extends="baseReference" with="anchorTopLeft">
+        <size value="930px 1px"/>
+        <color value="0.09 0.09 0.09 1"/>
+        <cornerSize value="0"/>
+    </Profile>
+    <Profile name="srbKopfLine" extends="srbDetailLine">
+        <size value="930px 2px"/>
+        <color value="0.11 0.20 0.002 1"/>
+    </Profile>
+    <Profile name="srbSliderBoxLeft" extends="fs25_listSliderBox" with="anchorTopLeft" />
+</GUIProfiles>

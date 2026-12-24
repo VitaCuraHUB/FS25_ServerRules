@@ -4,7 +4,7 @@
 ServerRules = {}
 ServerRules.MOD_NAME = g_currentModName
 ServerRules.MOD_DIR = g_currentModDirectory
-ServerRules.VERSION = "0.14.0"
+ServerRules.VERSION = "0.15.0"
 ServerRules.SETTINGS_FILENAME = "serverRules.xml"
 ServerRules.SYNC_CHUNK_SIZE = 100
 ServerRules.CLIENT_RESYNC_INTERVAL = 10000 -- ms
@@ -32,6 +32,31 @@ function ServerRules.log(fmt, ...)
         text = tostring(fmt)
     end
     print("[ServerRules] " .. text)
+end
+
+---Diagnosis lines: only with <general debug="true"/> in serverRules.xml. Lines written before the
+-- settings are read (hooks at file load) are kept and written once the switch is known.
+ServerRules.debugBuffer = {}
+function ServerRules.isDebug()
+    return ServerRules.settings ~= nil and ServerRules.settings.debug == true
+end
+
+function ServerRules.debug(fmt, ...)
+    if ServerRules.isDebug() then
+        ServerRules.log(fmt, ...)
+    elseif ServerRules.settings == nil and #ServerRules.debugBuffer < 100 then
+        local ok, text = pcall(string.format, fmt, ...)
+        table.insert(ServerRules.debugBuffer, ok and text or tostring(fmt))
+    end
+end
+
+function ServerRules.flushDebug()
+    if ServerRules.isDebug() then
+        for _, text in ipairs(ServerRules.debugBuffer) do
+            ServerRules.log("%s", text)
+        end
+    end
+    ServerRules.debugBuffer = {}
 end
 
 function ServerRules.getIsServer()

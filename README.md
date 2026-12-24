@@ -127,6 +127,9 @@ role, or reloads the settings. The assignment is stored in the savegame
 (`serverRules-roles.xml`). Role rules apply to everybody (also the admin); only buying "free of
 charge" is reserved for the admin. Purchases, contracts and selling are checked by the server.
 
+The loan limit only checks the game's own loan. With other bank mods (e.g. BankCredit,
+FS25_Hofwirtschaft) it has no effect.
+
 ### Used vehicle market (untested in a running game)
 
 ```xml
@@ -151,6 +154,9 @@ Default: off. Server only. All attributes except `enabled` are optional (default
 - **FS25_CustomUsedMarket** steers the same thing: if it is loaded, the monthly change stays off
   and the condition follows its discount (its price stays unchanged). Recommended: do not use it
   together with this feature.
+
+Operating hours are additionally limited by the lifetime of the item (about 360 h for a tractor,
+about 90 h for an implement), otherwise the game's resale value drops to its 3 % minimum.
 
 ### Map icons for vehicles (untested in a running game)
 
@@ -261,6 +267,28 @@ the old and new position to the log. Changes take effect after a restart; removi
 the original place after the next restart. The new place must be free: the game itself only checks
 for other pallets and vehicles there, not for walls or fences.
 
+### Menu page "Our farm" (0.15.0)
+
+A page in the game menu for the whole farm, for every player:
+
+- **To do:** the server finds open work by itself (goods missing or store full in a production, feed,
+  water or straw running low, vehicles with little fuel, accepted contracts). Players can add their own tasks.
+  "I'll do it" shows the others who takes care of it.
+- **Factories** and **Animals:** state, stock, how long the goods last and what a building can make.
+- **Server:** who is online, roles and what the server changes.
+- "Show on map" marks the place on the map.
+
+Tasks are saved in the savegame (`serverRules-board.xml`).
+
+### All server mods in one step
+
+`install-alle.ps1` installs every mod of `server-mods.json` in exactly the version the server uses
+(SHA-256 checked, nothing is changed unless all downloads are fine); `uninstall-alle.ps1` removes them.
+
+### Diagnosis lines
+
+`<general debug="true"/>` writes the diagnosis lines to the log (default off).
+
 ### Generated rules
 
 The server also reads `serverRules-auto.xml` from the same folder (e.g. written by a balancing
@@ -268,14 +296,17 @@ tool). Rules in `serverRules.xml` always win over generated ones where both matc
 
 ## How it works
 
-- Server: reads the file at start and then every `reloadInterval` seconds; if the result changed,
+- Server: reads the file at start and then every `reloadInterval` seconds; if a file changed and the result differs,
   it applies the new values and sends them to all players.
+- A broken or half written file never drops rules while the game runs: the previous values stay.
+  Until it is repaired, changes to the other settings file do not apply either. A file that was
+  already broken at server start has no rules to keep: the other file still applies changes.
 - Clients: get a snapshot on join (in chunks) and ask again every 10 s until it is complete.
 - Purchases are always calculated by the server, so a client cannot buy at a different price.
 
 ## Building
 
-`powershell -ExecutionPolicy Bypass -File tools\build.ps1` → `dist\FS25_ServerRules.zip` (+ SHA-256).
+`powershell -ExecutionPolicy Bypass -File tools\build.ps1` (runs `tests/run.py` first, skip with `-OhneTests`) → `dist\FS25_ServerRules.zip` (+ SHA-256).
 
 Release steps: build, push, publish the release with `SHA-256: <hash>` in the notes, then test the
 one-line installer online: `powershell -File tools\test-install.ps1 -Sha256 <hash> -Version <x.y.z>`.

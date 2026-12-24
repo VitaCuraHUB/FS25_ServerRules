@@ -154,7 +154,7 @@ function ServerRulesMapIcons.update(dt)
                 example = example or tostring(vehicle.configFileName)
             end
         end
-        ServerRules.log("Kartensymbole: Diagnose - %d Fahrzeuge ohne Kartensymbol des Spiels%s", n,
+        ServerRules.debug("Kartensymbole: Diagnose - %d Fahrzeuge ohne Kartensymbol des Spiels%s", n,
             example ~= nil and (" (z. B. " .. example .. ")") or "")
     end
     if ServerRulesMapIcons.changed > before then

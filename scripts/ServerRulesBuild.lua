@@ -74,7 +74,7 @@ end
 
 local function listFunctions(name, class)
     if type(class) ~= "table" then
-        ServerRules.log("Diagnose Bauen: %s fehlt", name)
+        ServerRules.debug("Diagnose Bauen: %s fehlt", name)
         return
     end
     local names = {}
@@ -84,7 +84,7 @@ local function listFunctions(name, class)
         end
     end
     table.sort(names)
-    ServerRules.log("Diagnose Bauen: %s = %s", name, table.concat(names, ","))
+    ServerRules.debug("Diagnose Bauen: %s = %s", name, table.concat(names, ","))
 end
 
 function ServerRulesBuild.logDiagnostics()
@@ -110,7 +110,7 @@ function ServerRulesBuild.logDiagnostics()
                 end
             end
             table.sort(consts)
-            ServerRules.log("Diagnose Bauen: %s Konstanten = %s", cname, #consts > 0 and table.concat(consts, ",") or "-")
+            ServerRules.debug("Diagnose Bauen: %s Konstanten = %s", cname, #consts > 0 and table.concat(consts, ",") or "-")
         end
     end
     if ConstructionBrush ~= nil and type(ConstructionBrush.ERROR) == "table" then
@@ -119,12 +119,12 @@ function ServerRulesBuild.logDiagnostics()
             table.insert(names, tostring(k) .. "=" .. tostring(v))
         end
         table.sort(names)
-        ServerRules.log("Diagnose Bauen: ConstructionBrush.ERROR = %s", table.concat(names, ","))
+        ServerRules.debug("Diagnose Bauen: ConstructionBrush.ERROR = %s", table.concat(names, ","))
     end
     for _, s in ipairs(ServerRulesBuild.SCAN or {}) do
         ServerRulesBuild.scanFunction(s[1], ServerRulesBuild.originals[s[1]])
     end
-    ServerRules.log("Diagnose Bauen: Modus build#anywhere = %s, %s Haken gesetzt (erwartet 19)", getMode(), tostring(ServerRulesBuild.hookCount))
+    ServerRules.debug("Diagnose Bauen: Modus build#anywhere = %s, %s Haken gesetzt (erwartet 19)", getMode(), tostring(ServerRulesBuild.hookCount))
 end
 
 -- While ignoreLand > 0 every "is this land owned by the farm" question answers yes.
@@ -179,16 +179,16 @@ local KEYWORDS = {"Owned", "OwnedBy", "farmland", "Farmland", "verifyAccess", "v
 ---Which ownership related names does a game function use? (string constants of the compiled function)
 function ServerRulesBuild.scanFunction(name, fn)
     if type(fn) ~= "function" then
-        ServerRules.log("Diagnose Besitz: %s fehlt", name)
+        ServerRules.debug("Diagnose Besitz: %s fehlt", name)
         return
     end
     if string.dump == nil then
-        ServerRules.log("Diagnose Besitz: string.dump nicht verfuegbar")
+        ServerRules.debug("Diagnose Besitz: string.dump nicht verfuegbar")
         return
     end
     local ok, code = pcall(string.dump, fn)
     if not ok or type(code) ~= "string" then
-        ServerRules.log("Diagnose Besitz: %s nicht lesbar (%s)", name, tostring(code))
+        ServerRules.debug("Diagnose Besitz: %s nicht lesbar (%s)", name, tostring(code))
         return
     end
     local found = {}
@@ -197,7 +197,7 @@ function ServerRulesBuild.scanFunction(name, fn)
             table.insert(found, k)
         end
     end
-    ServerRules.log("Diagnose Besitz: %s (%d Bytes) nutzt: %s", name, string.len(code), #found > 0 and table.concat(found, ",") or "-")
+    ServerRules.debug("Diagnose Besitz: %s (%d Bytes) nutzt: %s", name, string.len(code), #found > 0 and table.concat(found, ",") or "-")
 end
 
 ServerRulesBuild.SCAN = SCAN
@@ -220,7 +220,7 @@ ServerRulesBuild.diag = {}
 ServerRulesBuild.diagTimer = 0
 
 function ServerRulesBuild.count(key)
-    if g_server == nil then
+    if g_server == nil or not ServerRules.isDebug() then
         return
     end
     ServerRulesBuild.diag[key] = (ServerRulesBuild.diag[key] or 0) + 1
@@ -250,7 +250,7 @@ function ServerRulesBuild.flushDiag()
     end
     table.sort(lines)
     for i = 1, math.min(#lines, 40) do
-        ServerRules.log("Diagnose Landschaftsbau (%d s): %s", ServerRulesBuild.DIAG_INTERVAL / 1000, lines[i])
+        ServerRules.debug("Diagnose Landschaftsbau (%d s): %s", ServerRulesBuild.DIAG_INTERVAL / 1000, lines[i])
     end
     ServerRulesBuild.diag = {}
 end
@@ -309,6 +309,13 @@ ServerRulesBuild.SCULPT_OVERRIDE = {
     setBlockedAreaMaxDisplacement = 50,
 }
 
+function ServerRulesBuild.getVehicleMask()
+    if CollisionFlag == nil or CollisionFlag.VEHICLE == nil or CollisionFlag.DYNAMIC_OBJECT == nil then
+        return 0
+    end
+    return CollisionFlag.VEHICLE + CollisionFlag.DYNAMIC_OBJECT
+end
+
 local function wrapCall(tbl, name, label, isMap, skipFirst)
     local orig = tbl[name]
     if type(orig) ~= "function" then
@@ -322,16 +329,25 @@ local function wrapCall(tbl, name, label, isMap, skipFirst)
             return
         end
         if override ~= nil and inSculpt and ServerRulesBuild.isBuildingAreaFree() then
+            local vehicleMask = ServerRulesBuild.getVehicleMask()
+            local value = override
+            if name == "setDynamicObjectCollisionMask" then
+                value = vehicleMask
+            elseif name == "setDynamicObjectMaxDisplacement" and vehicleMask ~= 0 then
+                return orig(...)        -- keep the game's small limit near vehicles
+            end
             ServerRulesBuild.count(string.format("Engine: %s beim Planieren %s -> %s (Schalter landscapeBuildingAreas)", label,
-                ServerRulesBuild.argText(select(2, ...)), tostring(override)))
-            return orig((...), override)
+                ServerRulesBuild.argText(select(2, ...)), tostring(value)))
+            return orig((...), value)
         end
-        ServerRulesBuild.count(string.format("Engine: %s%s %s", label, inSculpt and " beim Planieren" or "",
-            ServerRulesBuild.argText(select(skipFirst, ...))))
+        if ServerRules.isDebug() then
+            ServerRulesBuild.count(string.format("Engine: %s%s %s", label, inSculpt and " beim Planieren" or "",
+                ServerRulesBuild.argText(select(skipFirst, ...))))
+        end
         local key = label .. (inSculpt and "+" or "-")
-        if isMap and g_server ~= nil and not ServerRulesBuild.traced[key] and debug ~= nil and debug.traceback ~= nil then
+        if isMap and g_server ~= nil and ServerRules.isDebug() and not ServerRulesBuild.traced[key] and debug ~= nil and debug.traceback ~= nil then
             ServerRulesBuild.traced[key] = true
-            ServerRules.log("Diagnose Landschaftsbau: %s%s aufgerufen von: %s", label, inSculpt and " (beim Planieren)" or "",
+            ServerRules.debug("Diagnose Landschaftsbau: %s%s aufgerufen von: %s", label, inSculpt and " (beim Planieren)" or "",
                 string.gsub(tostring(debug.traceback("", 2)), "%s+", " "))
         end
         return orig(...)
@@ -357,7 +373,7 @@ function ServerRulesBuild.hookEngine()
             end
         end
     end
-    ServerRules.log("Diagnose Landschaftsbau: Engine-Funktionen ueberwacht: %d von %d", n, total)
+    ServerRules.debug("Diagnose Landschaftsbau: Engine-Funktionen ueberwacht: %d von %d", n, total)
     return n
 end
 
@@ -484,7 +500,7 @@ function ServerRulesBuild.installHooks()
             table.insert(watched, name)
         end
     end
-    ServerRules.log("Diagnose Landschaftsbau: beobachtet %s", #watched > 0 and table.concat(watched, ",") or "-")
+    ServerRules.debug("Diagnose Landschaftsbau: beobachtet %s", #watched > 0 and table.concat(watched, ",") or "-")
     ServerRulesBuild.hookCount = n
 end
 ---------------------------------------------------------------------------------------------------

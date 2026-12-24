@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<!-- Seite "Unser Hof" im Spielmenue (Aufbau wie die Seiten des Grundspiels mit Unterkategorien). -->
+<GUI name="srBoardFrame">
+    <GuiElement profile="baseReference">
+        <GuiElement profile="fs25_menuContainer">
+            <GuiElement profile="fs25_menuHeaderPanel">
+                <Text profile="fs25_menuHeaderTitle" text="$l10n_sr_board_title"/>
+            </GuiElement>
+            <BoxLayout profile="fs25_subCategorySelectorTabbedBox" id="subCategoryBox">
+                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[1]" text="$l10n_sr_board_tab_todo" onClick="onClickTab1">
+                    <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
+                </Button>
+                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[2]" text="$l10n_sr_board_tab_factories" onClick="onClickTab2">
+                    <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
+                </Button>
+                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[3]" text="$l10n_sr_board_tab_stables" onClick="onClickTab3">
+                    <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
+                </Button>
+                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[4]" text="$l10n_sr_board_tab_server" onClick="onClickTab4">
+                    <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
+                </Button>
+            </BoxLayout>
+            <ThreePartBitmap profile="fs25_lineSeparatorTopHighlighted" position="0px -57px"/>
+            <MultiTextOption profile="fs25_subCategorySelectorTabbed" id="subCategoryPaging" position="0px -10px" onClick="updateSubCategoryPages"/>
+            <GuiElement profile="fs25_subCategorySelectorTabbedContainer">
+                <SmoothList id="srList" profile="srbTable" position="20px -16px" size="460px 730px" selectedWithoutFocus="true">
+                    <ListItem profile="srbListGruppe" name="group">
+                        <Text profile="srbListGruppeText" position="12px -12px" size="435px 34px" name="group"/>
+                    </ListItem>
+                    <ListItem profile="srbListItemHoch" name="entry">
+                        <Text profile="srbListTitel" position="22px -3px" size="426px 30px" name="title"/>
+                        <Text profile="srbListStatusUnten" position="22px -31px" size="426px 26px" name="status"/>
+                    </ListItem>
+                </SmoothList>
+                <ThreePartBitmap profile="srbSliderBoxLeft" position="488px -16px" size="6px 730px">
+                    <Slider profile="fs25_listSlider" dataElementId="srList"/>
+                </ThreePartBitmap>
+                <GuiElement position="520px -16px">
+                    <Text profile="srbHeading" id="srDetailTitle" position="15px 0px" size="930px 36px" text=""/>
+                    <Text profile="srbSubHeading" id="srDetailStatus" position="15px -38px" size="930px 26px" text=""/>
+                    <SmoothList id="srDetailList" profile="srbTable" position="0px -78px" size="960px 652px" selectedWithoutFocus="false">
+                        <ListItem profile="srbDetailAbsatzItem" name="text">
+                            <Text profile="srbAbsatz" position="15px 0px" size="930px 28px" name="c1"/>
+                        </ListItem>
+                        <ListItem profile="srbDetailKopfItem" name="header">
+                            <Text profile="srbKopf" position="15px -12px" size="710px 34px" name="c1"/>
+                            <Text profile="srbWert" position="740px -12px" size="205px 34px" name="c3"/>
+                            <RoundCorner profile="srbKopfLine" position="15px -46px" name="line"/>
+                        </ListItem>
+                        <ListItem profile="srbDetailItem" name="row">
+                            <Text profile="srbLabel" position="15px 0px" size="405px 35px" name="c1"/>
+                            <Text profile="srbWert" position="430px 0px" size="515px 35px" name="c2"/>
+                            <RoundCorner profile="srbDetailLine" position="15px -35px" name="line"/>
+                        </ListItem>
+                        <ListItem profile="srbDetailItem" name="three">
+                            <Text profile="srbLabel" position="15px 0px" size="365px 35px" name="c1"/>
+                            <Text profile="srbWert" position="390px 0px" size="335px 35px" name="c2"/>
+                            <Text profile="srbWert" position="730px 0px" size="215px 35px" name="c3"/>
+                            <RoundCorner profile="srbDetailLine" position="15px -35px" name="line"/>
+                        </ListItem>
+                    </SmoothList>
+                    <ThreePartBitmap profile="srbSliderBoxLeft" position="968px -78px" size="6px 652px">
+                        <Slider profile="fs25_listSlider" dataElementId="srDetailList"/>
+                    </ThreePartBitmap>
+                </GuiElement>
+            </GuiElement>
+        </GuiElement>
+    </GuiElement>
+</GUI>

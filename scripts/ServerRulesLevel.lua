@@ -460,7 +460,7 @@ function ServerRulesLevel.plan(placeable, slab, floorTop, cfg)
         end
         local c = terrainHeight(x, z)
         local v = {x = x, z = z, d = d, c = c}
-        if d > 0 then
+        if d > 0 or slab.isAreaFallback then
             for _, vc in ipairs(vehicles) do
                 if (vc.x - x) ^ 2 + (vc.z - z) ^ 2 <= vc.r * vc.r then
                     v.kept = "vehicle"
@@ -468,7 +468,7 @@ function ServerRulesLevel.plan(placeable, slab, floorTop, cfg)
                     break
                 end
             end
-            if v.kept == nil then
+            if v.kept == nil and d > 0 then
                 local hitId, hy = raycastDown(x, c + 3, z, 3.6, mask)
                 if hitId ~= nil then
                     if ownerOf(hitId, roots) ~= placeable then
@@ -647,7 +647,7 @@ function ServerRulesLevel.profile(slab, floorTop, label)
         end
         table.insert(lines, string.format("%d: %s", k * 45, table.concat(parts, " ")))
     end
-    log("Gelaende angleichen: Profil %s (cm zur Platte bei 0/0.5/1/2/3/4/6/8/10 m) %s", label, table.concat(lines, " | "))
+    ServerRules.debug("Gelaende angleichen: Profil %s (cm zur Platte bei 0/0.5/1/2/3/4/6/8/10 m) %s", label, table.concat(lines, " | "))
 end
 
 local function lookAndPosition(connection, posText)
@@ -729,7 +729,7 @@ function ServerRulesLevel.runUnsafe(connection, posText)
     local name = placeableName(placeable)
     local areas, err = ServerRulesLevel.getAreas(placeable)
     if #areas == 0 then
-        notify(connection, "levelFailed", name, err or "keine Planierflaeche")
+        notify(connection, "levelFailed", name, err or ServerRulesRoles.text("noLevelArea"))
         return
     end
 
@@ -762,6 +762,7 @@ function ServerRulesLevel.runUnsafe(connection, posText)
             offset, source = 0, "Planierflaeche"
         end
         slab = ServerRulesLevel.areaSlab(areas, reachMax)
+        slab.isAreaFallback = true      -- the whole area counts as floor: protect vehicles inside too
         ServerRulesLevel.chamferSlab(slab)
     end
     local planeY = areas[1].y + (areas[1].ay + areas[1].by) * 0.5
@@ -819,9 +820,13 @@ function ServerRulesLevel.undo(connection)
         ServerRulesLevel.busySince = now
         ServerRulesLevel.apply(last.pts, last.unit, "c", function(job)
             ServerRulesLevel.busySince = nil
-            ServerRulesLevel.last = nil
             log("Gelaende angleichen: %s rueckgaengig gemacht (%d Teile ok, %d Punkte nicht moeglich)", last.name, job.ok, job.failedPoints)
-            notify(connection, "levelUndone", last.name)
+            if job.failedPoints > 0 then
+                notify(connection, "levelUndoPartly", last.name, job.failedPoints)     -- keep it for a second try
+            else
+                ServerRulesLevel.last = nil
+                notify(connection, "levelUndone", last.name)
+            end
         end)
     end)
     if not ok then

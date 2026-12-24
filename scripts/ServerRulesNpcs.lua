@@ -175,7 +175,7 @@ local function logDiagnostics(sample)
         end
         table.sort(fields)
     end
-    ServerRules.log("Diagnose NPC: Hook NPC.setSpot %s, g_npcManager %s, %d NPCs: %s | Felder %s: %s",
+    ServerRules.debug("Diagnose NPC: Hook NPC.setSpot %s, g_npcManager %s, %d NPCs: %s | Felder %s: %s",
         ServerRulesNpcs.hookOk and "ok" or "FEHLT", g_npcManager ~= nil and "ok" or "fehlt", #names, table.concat(names, " "),
         sample ~= nil and npcName(sample) or "-", table.concat(fields, " "))
 end

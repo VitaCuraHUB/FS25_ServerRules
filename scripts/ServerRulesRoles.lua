@@ -30,11 +30,22 @@ ServerRulesRoles.ROLES_FILENAME = "serverRules-roles.xml"
 
 ServerRulesRoles.TEXTS = {
     de = {
+        saveInvalid = "Speichern nicht m\195\182glich: kein g\195\188ltiger Spielstand.",
+        noLevelArea = "keine Planierfl\195\164che",
+        adminWhat = "Was m\195\182chtest du tun?",
+        reloadFailed = "Einstellungsdatei fehlerhaft - es bleiben die bisherigen Werte (siehe Server-Log).",
+        saveBusy = "Es wird gerade gespeichert - bitte gleich noch einmal versuchen.",
+        levelUndoPartly = "%s: %s Punkte konnten nicht zur\195\188ckgesetzt werden - bitte noch einmal versuchen.",
+        farmOwned = "Hof %s (Grundst\195\188ck %d)",
+        farmTaken = "Hof (Grundst\195\188ck %d)",
+        farmForSale = "Hof zu kaufen: Grundst\195\188ck %d, ca. %s",
+        noticeFarms = "Auf dieser Karte gibt es %d H\195\182fe, %d davon noch frei.",
+        noticeMarked = "Die freien sind auf der Karte markiert.",
         buyDenied = "Als %s darfst du das nicht kaufen: %s",
-        buyWarn = "Hinweis (Rolle %s): %s waere gesperrt",
+        buyWarn = "Hinweis (Rolle %s): %s w\195\164re gesperrt",
         missionDenied = "Als %s darfst du diesen Auftrag nicht annehmen.",
-        loanLimited = "Als %s ist dein Kredit auf %s begrenzt - der Rest wurde zurueckgezahlt.",
-        loanWarn = "Hinweis: Als %s waere dein Kredit auf %s begrenzt.",
+        loanLimited = "Als %s ist dein Kredit auf %s begrenzt - der Rest wurde zur\195\188ckgezahlt.",
+        loanWarn = "Hinweis: Als %s w\195\164re dein Kredit auf %s begrenzt.",
         sellDenied = "Als %s darfst du hier %s nicht abladen oder verkaufen.",
         freeDenied = "Kostenlos kaufen darf nur der Admin.",
         roleSet = "Hof %s hat jetzt die Rolle %s.",
@@ -42,42 +53,53 @@ ServerRulesRoles.TEXTS = {
         reloaded = "Einstellungen neu geladen (Stand %s).",
         adminSave = "Jetzt speichern",
         saved = "Spielstand gespeichert.",
-        saveFailed = "Speichern nicht moeglich: %s",
+        saveFailed = "Speichern nicht m\195\182glich: %s",
         menuTitle = "Server-Regeln",
         noRole = "keine Rolle",
         yourFarm = "Dein Hof: %s - Rolle: %s",
-        farmsHeader = "Alle Hoefe:",
+        farmsHeader = "Alle H\195\182fe:",
         rulesHeader = "Deine Regeln:",
-        adminChooseFarm = "Hof waehlen, dann die Rolle:",
+        adminChooseFarm = "Hof w\195\164hlen, dann die Rolle:",
         adminReload = "Einstellungen neu laden",
         adminShowOnly = "Nur anzeigen",
-        chooseRole = "Rolle fuer %s:",
+        chooseRole = "Rolle f\195\188r %s:",
         buyAllAllowed = "Kaufen: alles erlaubt",
         buyAllDenied = "Kaufen: alles gesperrt",
-        buyExcept = "ausser",
-        missionsAll = "Auftraege: alle erlaubt",
-        missionsNone = "Auftraege: keine",
-        loanText = "Kredit: hoechstens %s",
+        buyExcept = "au\195\159er",
+        missionsAll = "Auftr\195\164ge: alle erlaubt",
+        missionsNone = "Auftr\195\164ge: keine",
+        loanText = "Kredit: h\195\182chstens %s",
         sellText = "Verkaufen an fremden Stellen: %s",
         allowed = "erlaubt",
         denied = "gesperrt",
         notSynced = "Die Regeln werden noch vom Server geladen - bitte kurz warten.",
-        levelMenu = "Gelaende an Gebaeude angleichen (Gebaeude ansehen)",
-        levelUndoMenu = "Letztes Angleichen rueckgaengig machen",
-        levelNothing = "%s: Gelaende passt schon - nichts zu aendern.",
-        levelPartly = "%s: %s von %s Punkten konnten nicht geaendert werden - Rest ist angeglichen.",
-        levelNoUndo = "Nichts zum Rueckgaengigmachen (nur das letzte Angleichen seit dem Serverstart).",
-        levelUndone = "%s: Angleichen rueckgaengig gemacht.",
-        levelOff = "Gelaende angleichen ist aus (Schalter levelToBuilding in serverRules.xml).",
-        levelNoBuilding = "Kein Gebaeude gefunden - bitte das Gebaeude ansehen oder hineinstellen.",
-        levelNoFloor = "%s: Bodenplatte nicht gefunden - nichts geaendert.",
-        levelVehicles = "%s: %s Fahrzeug(e)/Geraet(e) im Bereich (z. B. %s) - bitte erst wegfahren.",
-        levelBusy = "Angleichen laeuft schon - bitte kurz warten.",
-        levelStarted = "%s: Gelaende wird angeglichen (%s Punkte, Rampe %s m) ...",
-        levelDone = "%s: Gelaende angeglichen - Rand %s cm genau, steilste Stelle %s %%, %s Punkte unveraendert (Fahrzeuge, Nachbarn).",
+        levelMenu = "Gel\195\164nde an Geb\195\164ude angleichen (Geb\195\164ude ansehen)",
+        levelUndoMenu = "Letztes Angleichen r\195\188ckg\195\164ngig machen",
+        levelNothing = "%s: Gel\195\164nde passt schon - nichts zu \195\164ndern.",
+        levelPartly = "%s: %s von %s Punkten konnten nicht ge\195\164ndert werden - Rest ist angeglichen.",
+        levelNoUndo = "Nichts zum R\195\188ckg\195\164ngigmachen (nur das letzte Angleichen seit dem Serverstart).",
+        levelUndone = "%s: Angleichen r\195\188ckg\195\164ngig gemacht.",
+        levelOff = "Gel\195\164nde angleichen ist aus (Schalter levelToBuilding in serverRules.xml).",
+        levelNoBuilding = "Kein Geb\195\164ude gefunden - bitte das Geb\195\164ude ansehen oder hineinstellen.",
+        levelNoFloor = "%s: Bodenplatte nicht gefunden - nichts ge\195\164ndert.",
+        levelVehicles = "%s: %s Fahrzeug(e)/Ger\195\164t(e) im Bereich (z. B. %s) - bitte erst wegfahren.",
+        levelBusy = "Angleichen l\195\164uft schon - bitte kurz warten.",
+        levelStarted = "%s: Gel\195\164nde wird angeglichen (%s Punkte, Rampe %s m) ...",
+        levelDone = "%s: Gel\195\164nde angeglichen - Rand %s cm genau, steilste Stelle %s %%, %s Punkte unver\195\164ndert (Fahrzeuge, Nachbarn).",
         levelFailed = "%s: Angleichen fehlgeschlagen (%s)."
     },
     en = {
+        saveInvalid = "Saving not possible: no valid savegame.",
+        noLevelArea = "no leveling area",
+        adminWhat = "What do you want to do?",
+        reloadFailed = "Settings file has errors - the previous values stay (see server log).",
+        saveBusy = "The game is being saved - please try again in a moment.",
+        levelUndoPartly = "%s: %s points could not be restored - please try again.",
+        farmOwned = "Farm %s (farmland %d)",
+        farmTaken = "Farm (farmland %d)",
+        farmForSale = "Farm for sale: farmland %d, approx. %s",
+        noticeFarms = "This map has %d farms, %d still for sale.",
+        noticeMarked = "The free ones are marked on the map.",
         buyDenied = "As %s you may not buy this: %s",
         buyWarn = "Note (role %s): %s would be blocked",
         missionDenied = "As %s you may not accept this contract.",
@@ -131,6 +153,16 @@ function ServerRulesRoles.text(key, ...)
     -- German unless the game clearly runs in English (our players are German)
     local lang = (g_languageShortName == "en") and "en" or "de"
     local t = ServerRulesRoles.TEXTS[lang][key] or ServerRulesRoles.TEXTS.de[key] or key
+    -- l10n/translation_*.xml wins (keys sr_...); the table here is the fallback
+    if g_i18n ~= nil and g_i18n.hasText ~= nil and g_i18n.getText ~= nil then
+        local okH, has = pcall(g_i18n.hasText, g_i18n, "sr_" .. key)
+        if okH and has then
+            local okT, text = pcall(g_i18n.getText, g_i18n, "sr_" .. key)
+            if okT and type(text) == "string" and text ~= "" then
+                t = text
+            end
+        end
+    end
     if select("#", ...) > 0 then
         local ok, s = pcall(string.format, t, ...)
         if ok then
@@ -441,6 +473,17 @@ function ServerRulesRoles.getFarmName(farmId)
     return tostring(farmId)
 end
 
+---false for the spectator farm and ghost farms without a name - they are never listed
+function ServerRulesRoles.isVisibleFarm(farm)
+    if farm == nil or farm.farmId == nil or farm.farmId == 0 or farm.isSpectator then
+        return false
+    end
+    if FarmManager ~= nil and farm.farmId == FarmManager.SPECTATOR_FARM_ID then
+        return false
+    end
+    return farm.name ~= nil and string.match(tostring(farm.name), "%S") ~= nil
+end
+
 function ServerRulesRoles.formatMoney(v)
     if g_i18n ~= nil and g_i18n.formatMoney ~= nil then
         local ok, s = pcall(g_i18n.formatMoney, g_i18n, v, 0, true, true)
@@ -490,7 +533,7 @@ end
 
 ServerRulesRoles.DIALOG_KEYS = {buyDenied = true, missionDenied = true, sellDenied = true, freeDenied = true, notAdmin = true,
     levelOff = true, levelNoBuilding = true, levelNoFloor = true, levelVehicles = true, levelFailed = true, levelDone = true,
-    levelPartly = true, levelNothing = true, levelNoUndo = true, levelUndone = true}
+    levelPartly = true, levelNothing = true, levelNoUndo = true, levelUndone = true, levelUndoPartly = true, reloadFailed = true}
 ServerRulesRoles.dialogQueue = {}
 
 function ServerRulesRoles.showNotification(key, args)
@@ -540,7 +583,23 @@ function ServerRulesRoles.getSavePath()
     return info.savegameDirectory .. "/" .. ServerRulesRoles.ROLES_FILENAME
 end
 
+---The game writes the savegame into a temporary folder which then replaces the old one: a file we
+-- do not write would be lost, so an unreadable roles file is copied over unchanged.
+function ServerRulesRoles.keepBrokenFile()
+    local source, target = ServerRulesRoles.brokenSource, ServerRulesRoles.getSavePath()
+    if source == nil or target == nil or source == target or copyFile == nil or not fileExists(source) then
+        return
+    end
+    copyFile(source, target, true)
+    if not fileExists(target) then
+        ServerRules.log("FEHLER: defekte Rollen-Datei nicht kopiert: %s", target)
+    end
+end
+
 function ServerRulesRoles.save()
+    if g_server ~= nil and not ServerRulesRoles.loaded then
+        ServerRulesRoles.keepBrokenFile()
+    end
     if g_server == nil or not ServerRulesRoles.loaded then
         return
     end
@@ -566,6 +625,7 @@ end
 
 function ServerRulesRoles.load()
     ServerRulesRoles.assignment = {}
+    ServerRulesRoles.brokenSource = nil
     local path = ServerRulesRoles.getSavePath()
     if path == nil then
         return 0
@@ -578,6 +638,7 @@ function ServerRulesRoles.load()
     if xml == nil or xml == 0 then
         -- unreadable: do not overwrite it later with an empty assignment
         ServerRules.log("FEHLER: Rollen-Zuordnung nicht lesbar: %s (wird nicht ueberschrieben)", path)
+        ServerRulesRoles.brokenSource = path
         return 0
     end
     ServerRulesRoles.loaded = true
@@ -670,7 +731,7 @@ function ServerRulesRoles.logDiagnostics()
     local function has(t, f)
         return t ~= nil and t[f] ~= nil
     end
-    ServerRules.log("Diagnose: BuyVehicleEvent.run=%s BuyPlaceableEvent.run=%s BuyHandToolEvent.run=%s",
+    ServerRules.debug("Diagnose: BuyVehicleEvent.run=%s BuyPlaceableEvent.run=%s BuyHandToolEvent.run=%s",
         tostring(has(BuyVehicleEvent, "run")), tostring(has(BuyPlaceableEvent, "run")), tostring(has(BuyHandToolEvent, "run")))
     if BuyVehicleEvent ~= nil then
         local s = {}
@@ -680,7 +741,7 @@ function ServerRulesRoles.logDiagnostics()
             end
         end
         table.sort(s)
-        ServerRules.log("Diagnose: BuyVehicleEvent %s", table.concat(s, " "))
+        ServerRules.debug("Diagnose: BuyVehicleEvent %s", table.concat(s, " "))
     end
     if BuyPlaceableEvent ~= nil then
         local s = {}
@@ -690,7 +751,7 @@ function ServerRulesRoles.logDiagnostics()
             end
         end
         table.sort(s)
-        ServerRules.log("Diagnose: BuyPlaceableEvent %s", table.concat(s, " "))
+        ServerRules.debug("Diagnose: BuyPlaceableEvent %s", table.concat(s, " "))
     end
     if MissionStartState ~= nil then
         local s = {}
@@ -698,9 +759,9 @@ function ServerRulesRoles.logDiagnostics()
             table.insert(s, tostring(k) .. "=" .. tostring(v))
         end
         table.sort(s)
-        ServerRules.log("Diagnose: MissionStartState %s", table.concat(s, " "))
+        ServerRules.debug("Diagnose: MissionStartState %s", table.concat(s, " "))
     end
-    ServerRules.log("Diagnose: MissionManager.startMission=%s UnloadTrigger.getIsFillAllowedFromFarm=%s UnloadTrigger.addFillUnitFillLevel=%s Farm.MAX_LOAN=%s MoneyType.LOAN=%s",
+    ServerRules.debug("Diagnose: MissionManager.startMission=%s UnloadTrigger.getIsFillAllowedFromFarm=%s UnloadTrigger.addFillUnitFillLevel=%s Farm.MAX_LOAN=%s MoneyType.LOAN=%s",
         tostring(has(MissionManager, "startMission")), tostring(has(UnloadTrigger, "getIsFillAllowedFromFarm")),
         tostring(has(UnloadTrigger, "addFillUnitFillLevel")), tostring(Farm ~= nil and Farm.MAX_LOAN or nil),
         tostring(MoneyType ~= nil and MoneyType.LOAN ~= nil))
@@ -1024,12 +1085,19 @@ function ServerRulesRoles.runAdminAction(action, farmId, roleId, connection)
     elseif action == "levelUndo" then
         ServerRulesLevel.undo(connection)
     elseif action == "reload" then
-        ServerRules.reloadSettings(false)
-        ServerRulesRoles.notify(connection, "reloaded", tostring(ServerRules.revision))
+        if ServerRules.reloadSettings(false) == false then
+            ServerRulesRoles.notify(connection, "reloadFailed")
+        else
+            ServerRulesRoles.notify(connection, "reloaded", tostring(ServerRules.revision))
+        end
     elseif action == "save" then
         local ok, err = ServerRulesSave.saveNow("von Hand (Admin, Strg+R)")
         if ok then
             ServerRulesRoles.notify(connection, "saved")
+        elseif err == "es wird gerade gespeichert" then
+            ServerRulesRoles.notify(connection, "saveBusy")
+        elseif err == "kein gueltiger Spielstand" then
+            ServerRulesRoles.notify(connection, "saveInvalid")
         else
             ServerRulesRoles.notify(connection, "saveFailed", tostring(err))
         end

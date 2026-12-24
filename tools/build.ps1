@@ -1,10 +1,25 @@
 ﻿# Builds dist\FS25_ServerRules.zip (files at zip root, forward slashes) and prints SHA-256.
-# Usage: powershell -ExecutionPolicy Bypass -File tools\build.ps1
+# Usage: powershell -ExecutionPolicy Bypass -File tools\build.ps1 [-OhneTests]
+param([switch]$OhneTests)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+
+# every sourceFile of modDesc.xml must exist
+[xml]$modDesc = Get-Content (Join-Path $root 'modDesc.xml') -Raw -Encoding UTF8
+foreach ($s in $modDesc.modDesc.extraSourceFiles.sourceFile) {
+    if (-not (Test-Path (Join-Path $root $s.filename))) { throw "sourceFile fehlt: $($s.filename)" }
+}
+
+if (-not $OhneTests) {
+    & 'C:\GameServer\tools\venv-lua\Scripts\python.exe' -I (Join-Path $root 'tests\run.py')
+    if ($LASTEXITCODE -ne 0) { throw 'Tests fehlgeschlagen - nicht gebaut' }
+    & 'C:\GameServer\tools\venv-lua\Scripts\python.exe' -I (Join-Path $root 'tests\run_board.py')
+    if ($LASTEXITCODE -ne 0) { throw 'Brett-Tests fehlgeschlagen - nicht gebaut' }
+}
+
 $dist = Join-Path $root 'dist'
 if (-not (Test-Path $dist)) { New-Item -ItemType Directory -Path $dist | Out-Null }
 $zipPath = Join-Path $dist 'FS25_ServerRules.zip'
