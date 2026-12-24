@@ -109,6 +109,26 @@ keeps its contents across restarts. Production runs on the server; clients get t
 display. Selling price factors are applied by the server (the price clients see comes from the
 server – to be confirmed in a client test).
 
+### Extra recipes for existing buildings (0.19.0)
+
+The mod brings 41 recipes of its own for factories of the game and of other mods, for example cardboard from straw, soy sauce from
+wooden barrels or bricks from clay and straw. They show up in the production menu of the building next to its own recipes.
+
+- Nothing to install and no new building: buy the factory as always, switch the recipe on, deliver the goods. New goods are unloaded
+  at the places the building already has, and get their own storage.
+- No file of the game or of another mod is changed or copied; the recipes are added in memory while the map loads. Authors of the
+  buildings: [CREDITS.md](CREDITS.md). If a building is not installed, its recipe simply does not exist.
+- The list is part of the mod (`scripts/ServerRulesRecipeList.lua`), so server and players always have the same one. Names are
+  German or English.
+- General `<production>` rules (without `id`) do not touch these recipes. A rule with the id (`srx_...`) does.
+- If a building cannot take or hand out one of the goods, the recipe is left out and the log says why.
+
+Two more things changed for all factories:
+
+- Recipes that **share the capacity** of a building now share its running costs as well. The game charges the full costs of every
+  active recipe, although each one only runs at a part of its speed.
+- A **smaller storage** from new rules never cuts off goods that are already in it.
+
 ### Storage limits and income of buildings (0.18.0)
 
 ```xml
@@ -298,6 +318,9 @@ the original place after the next restart. The new place must be free: the game 
 for other pallets and vehicles there, not for walls or fences.
 
 ### Buying stations never cheaper than selling (0.18.1)
+
+`marketMax="1.15"` (0.19.0) counts a good market year in: field crops may be worth 15 % more in a year with the market report of
+FS25_Auftragsketten. Example: `<buying minFactor="1.1" marketMax="1.15"/>`.
 
 ```xml
 <buying minFactor="1.1"/>

@@ -54,6 +54,21 @@ local function findTrigger(xmlFile, base, fillType)
     return free, false
 end
 
+---Some buildings reserve every place for pallets for certain goods: then the new good may use all of these places too
+local function planPallets(xmlFile, key, fillType, plan)
+    local places = {}
+    for _, node in ipairs(getNodes(xmlFile, key .. ".palletSpawner.spawnPlaces.spawnPlace")) do
+        local names = xmlFile:getString(node .. "#fillTypes")
+        if names == nil or split(names)[fillType] then
+            return
+        end
+        table.insert(places, {node = node, fillType = fillType})
+    end
+    for _, place in ipairs(places) do
+        table.insert(plan, place)
+    end
+end
+
 ---What has to change at the triggers: list {node, fillType}; nil and a reason if the building cannot do it
 local function planTriggers(xmlFile, key, recipe)
     local plan = {}
@@ -85,6 +100,9 @@ local function planTriggers(xmlFile, key, recipe)
             or output[4] == "bulk" and use(key .. ".loadingStation.loadTrigger", output[1])
         if not canGet then
             return nil, "no way to pick up " .. output[1]
+        end
+        if output[4] == "pallet" then
+            planPallets(xmlFile, key, output[1], plan)
         end
     end
     return plan

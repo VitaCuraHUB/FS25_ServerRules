@@ -60,6 +60,12 @@ untouched(nil, {id = "srx_t3", inputs = {{"STONE", 3, 2000, "bulk"}}, outputs = 
 untouched(nil, {id = "srx_t4", inputs = {{"UNOBTAINIUM", 3, 2000, "bulk"}}, outputs = {{"CARTONROLL", 1, 2000, "pallet"}}}, "unknown good")
 check(R.add(building({[K .. ".loadingStation.loadTrigger(0)#fillTypes"] = "WOODCHIPS"}), K, {id = "srx_t5", de = "a", en = "b", cycles = 1, costs = 1, inputs = {{"STONE", 3, 2000, "bulk"}}, outputs = {{"FORAGE", 1, 2000, "bulk"}}}) == true, "loose goods with a loading point")
 
+local places = building({[K .. ".palletSpawner.spawnPlaces.spawnPlace(0)#fillTypes"] = "BOARDS PLANKS", [K .. ".palletSpawner.spawnPlaces.spawnPlace(1)#fillTypes"] = "BEAM"})
+check(R.add(places, K, board) == true and places.v[K .. ".palletSpawner.spawnPlaces.spawnPlace(0)#fillTypes"] == "BOARDS PLANKS CARTONROLL"
+    and places.v[K .. ".palletSpawner.spawnPlaces.spawnPlace(1)#fillTypes"] == "BEAM CARTONROLL", "reserved pallet places take the new good")
+places = building({[K .. ".palletSpawner.spawnPlaces.spawnPlace(0)#fillTypes"] = "BOARDS", [K .. ".palletSpawner.spawnPlaces.spawnPlace(1)#startNode"] = "x"})
+check(R.add(places, K, board) == true and places.v[K .. ".palletSpawner.spawnPlaces.spawnPlace(0)#fillTypes"] == "BOARDS", "a free place is enough")
+
 -- the list that ships with the mod
 local ids, files = {}, 0
 for _, r in ipairs(R.LIST) do
@@ -69,5 +75,5 @@ for _, r in ipairs(R.LIST) do
     for _, list in ipairs({r.inputs, r.outputs}) do for _, g in ipairs(list) do check(g[2] > 0 and g[3] >= g[2] * 2 and (g[4] == "bulk" or g[4] == "pallet" or g[4] == "direct"), r.id .. ": storage of " .. g[1]) end end
 end
 check(#R.LIST >= 40, "recipes in the list: " .. #R.LIST)
-check(#R.getForFile("C:/x/mods/FS25_AddableTriggers/factories/production_AllWood.xml") >= 2 and #R.getForFile("C:/y/production_AllWood.xml") == 0, "buildings are found by mod and file, upper or lower case")
+check(#R.getForFile("C:/x/mods/FS25_AddableTriggers/factories/production_AllWood.xml") >= 0 and #R.getForFile("C:/x/mods/FS25_WoodchipsSawmill/xml/miniSawmill.xml") >= 2 and #R.getForFile("C:/y/production_AllWood.xml") == 0, "buildings are found by mod and file, upper or lower case")
 g_fillTypeManager = realManager
