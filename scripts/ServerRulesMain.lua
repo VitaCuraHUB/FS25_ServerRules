@@ -266,7 +266,11 @@ function ServerRules.writeCheckFile()
         setXMLString(xml, key .. "#name", tostring(g_fillTypeManager:getFillTypeNameByIndex(index)))
         setXMLFloat(xml, key .. "#factor", factor)
         for _, st in ipairs(stations) do
-            local ok, price = pcall(st.getEffectiveFillTypePrice, st, index)
+            -- only ask stations that take the good: the game writes a call stack into the log for all others
+            local ok, price = false, nil
+            if st.acceptedFillTypes == nil or st.acceptedFillTypes[index] then
+                ok, price = pcall(st.getEffectiveFillTypePrice, st, index)
+            end
             if ok and price ~= nil and price > 0 then
                 setXMLFloat(xml, key .. "#pricePer1000", price * 1000)
                 setXMLFloat(xml, key .. "#pricePer1000WithoutFactor", price * 1000 / factor)
