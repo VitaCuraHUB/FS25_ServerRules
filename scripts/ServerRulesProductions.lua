@@ -36,7 +36,7 @@ local function capture(pp)
     if o ~= nil then
         return o
     end
-    o = {productions = {}, capacities = {}, capacity = nil}
+    o = {productions = {}, capacities = {}, capacity = nil, shared = pp.sharedThroughputCapacity}
     for _, production in ipairs(pp.productions or {}) do
         local po = {cyclesPerMinute = production.cyclesPerMinute, costsPerActiveMinute = production.costsPerActiveMinute, inputs = {}, outputs = {}}
         for i, input in ipairs(production.inputs or {}) do
@@ -105,6 +105,9 @@ local function applyRules(pp, rules)
             end
         end
     end
+    if o.shared ~= nil then
+        pp.sharedThroughputCapacity = o.shared
+    end
     if pp.storage ~= nil then
         if o.capacity ~= nil then
             pp.storage.capacity = o.capacity
@@ -166,6 +169,17 @@ local function applyRules(pp, rules)
             end
             changedProductions = changedProductions + 1
         end
+    end
+
+    -- whole building: active recipes share the capacity (or not)
+    local bestPoint = nil
+    for _, rule in ipairs(rules.pointRules or {}) do
+        if (rule.item == nil or rule.item == key) and (rule.mod == nil or rule.mod == mod) and better(rule, bestPoint) then
+            bestPoint = rule
+        end
+    end
+    if bestPoint ~= nil and o.shared ~= nil then
+        pp.sharedThroughputCapacity = bestPoint.sharedThroughput
     end
 
     -- storage
@@ -311,6 +325,7 @@ function ServerRulesProductions.writeCheck(xml, rootKey)
             seen[key] = true
             local base = string.format("%s.production(%d)", rootKey, i)
             setXMLString(xml, base .. "#key", key)
+            setXMLString(xml, base .. "#sharedThroughput", tostring(pp.sharedThroughputCapacity))
             local j = 0
             for _, production in ipairs(pp.productions or {}) do
                 local pk = string.format("%s.recipe(%d)", base, j)
