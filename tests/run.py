@@ -108,6 +108,7 @@ try:
     run_file(os.path.join(ROOT, "tests", "limits.lua"))
     run_file(os.path.join(ROOT, "tests", "market.lua"))
     run_file(os.path.join(ROOT, "tests", "net.lua"))
+    run_file(os.path.join(ROOT, "tests", "recipes.lua"))
     for i in range(1, len(g.NETFAIL) + 1):
         print("FEHLER:", g.NETFAIL[i])
     ok, failed = g.RESULT_OK, g.RESULT_FAILED

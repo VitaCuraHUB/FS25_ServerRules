@@ -1,0 +1,187 @@
+-- FS25_ServerRules - extra recipes for buildings that already exist (0.19.0)
+--
+-- The game reads a production from the XML of its building. Before that happens this file adds recipes to the XML IN MEMORY: the
+-- recipe itself, storage for new goods, and new goods at the unloading points the building already has. The game then builds
+-- storage, triggers and menu on its own. No file of the game or of another mod is changed or copied.
+--
+-- The list (ServerRulesRecipeList.lua) is part of the mod and not a setting of the server: server and players must build the same
+-- storage while the map loads, long before the settings arrive. Never delete an id that is in use: the game would drop its stock.
+--
+-- Everything a recipe needs is checked first. If the building cannot take or give out one of the goods, the recipe is left out
+-- completely and the log says why.
+
+ServerRulesRecipes = {}
+local R = ServerRulesRecipes
+R.PREFIX = "srx_"
+R.LIST = {}
+R.added = {}        -- id -> number of buildings that got it
+R.skipped = {}      -- id -> reason
+
+local function split(s)
+    local set, list = {}, {}
+    for word in string.gmatch(s or "", "%S+") do
+        set[string.upper(word)] = true
+        table.insert(list, word)
+    end
+    return set, list
+end
+
+---All keys base(0), base(1), ...
+local function getNodes(xmlFile, base)
+    local list = {}
+    while xmlFile:hasProperty(string.format("%s(%d)", base, #list)) do
+        table.insert(list, string.format("%s(%d)", base, #list))
+    end
+    return list
+end
+
+---Unloading or loading triggers that name their goods one by one. Returns the first one that takes the good, else the first one that
+-- could, else nil.
+local function findTrigger(xmlFile, base, fillType)
+    local free = nil
+    for _, node in ipairs(getNodes(xmlFile, base)) do
+        local names = xmlFile:getString(node .. "#fillTypes")
+        if names ~= nil then
+            if split(names)[fillType] then
+                return node, true
+            end
+            free = free or node
+        end
+    end
+    return free, false
+end
+
+---What has to change at the triggers: list {node, fillType}; nil and a reason if the building cannot do it
+local function planTriggers(xmlFile, key, recipe)
+    local plan = {}
+    local function use(base, fillType)
+        local node, isThere = findTrigger(xmlFile, base, fillType)
+        if node ~= nil and not isThere then
+            table.insert(plan, {node = node, fillType = fillType})
+        end
+        return node ~= nil
+    end
+    for _, input in ipairs(recipe.inputs) do
+        local desc = g_fillTypeManager:getFillTypeByName(input[1])
+        if desc == nil then
+            return nil, "good is unknown: " .. input[1]
+        end
+        local station = key .. ".sellingStation"
+        local found = false
+        if desc.isBulkType then
+            found = use(station .. ".unloadTrigger", input[1]) or found
+        end
+        if desc.isPalletType then
+            found = use(station .. ".palletTrigger", input[1]) or found
+        end
+        if desc.isBaleType then
+            found = use(station .. ".baleTrigger", input[1]) or found
+        end
+        if not found then
+            return nil, "no unloading point for " .. input[1]
+        end
+    end
+    for _, output in ipairs(recipe.outputs) do
+        local desc = g_fillTypeManager:getFillTypeByName(output[1])
+        if desc == nil then
+            return nil, "good is unknown: " .. output[1]
+        end
+        local canPallet = desc.isPalletType and xmlFile:hasProperty(key .. ".palletSpawner")
+        if not canPallet and not (desc.isBulkType and use(key .. ".loadingStation.loadTrigger", output[1])) then
+            return nil, "no way to pick up " .. output[1]
+        end
+    end
+    return plan
+end
+
+local function addStorage(xmlFile, key, goods)
+    local base = key .. ".storage.capacity"
+    for _, entry in ipairs(goods) do
+        local nodes, isThere = getNodes(xmlFile, base), false
+        for _, node in ipairs(nodes) do
+            isThere = isThere or string.upper(xmlFile:getString(node .. "#fillType") or "") == entry[1]
+        end
+        if not isThere then
+            local node = string.format("%s(%d)", base, #nodes)
+            xmlFile:setString(node .. "#fillType", entry[1])
+            xmlFile:setString(node .. "#capacity", tostring(entry[3]))
+        end
+    end
+end
+
+local function addGoods(xmlFile, base, goods)
+    for i, entry in ipairs(goods) do
+        local node = string.format("%s(%d)", base, i - 1)
+        xmlFile:setString(node .. "#fillType", entry[1])
+        xmlFile:setString(node .. "#amount", tostring(entry[2]))
+    end
+end
+
+---Adds one recipe to the XML of a production point. Returns true, or false and a reason; then nothing was changed.
+function R.add(xmlFile, key, recipe)
+    if not xmlFile:hasProperty(key .. ".storage") or not xmlFile:hasProperty(key .. ".productions") then
+        return false, "no storage or recipes of its own"
+    end
+    local base = key .. ".productions.production"
+    local nodes = getNodes(xmlFile, base)
+    for _, node in ipairs(nodes) do
+        if xmlFile:getString(node .. "#id") == recipe.id then
+            return true         -- the XML was already used for another building of this kind
+        end
+    end
+    local plan, reason = planTriggers(xmlFile, key, recipe)
+    if plan == nil then
+        return false, reason
+    end
+    for _, p in ipairs(plan) do
+        local set, words = split(xmlFile:getString(p.node .. "#fillTypes"))
+        if not set[p.fillType] then
+            table.insert(words, p.fillType)
+            xmlFile:setString(p.node .. "#fillTypes", table.concat(words, " "))
+        end
+    end
+    addStorage(xmlFile, key, recipe.inputs)
+    addStorage(xmlFile, key, recipe.outputs)
+    local node = string.format("%s(%d)", base, #nodes)
+    xmlFile:setString(node .. "#id", recipe.id)
+    xmlFile:setString(node .. "#name", (g_languageShort or g_languageShortName) == "de" and recipe.de or recipe.en)
+    xmlFile:setString(node .. "#cyclesPerHour", tostring(recipe.cycles))
+    xmlFile:setString(node .. "#costsPerActiveHour", tostring(recipe.costs))
+    addGoods(xmlFile, node .. ".inputs.input", recipe.inputs)
+    addGoods(xmlFile, node .. ".outputs.output", recipe.outputs)
+    return true
+end
+
+---All recipes for a building file
+function R.getForFile(fileName)
+    local list = {}
+    local name = string.lower((string.gsub(fileName or "", "\\", "/")))
+    for _, recipe in ipairs(R.LIST) do
+        if string.sub(name, -#recipe.file) == recipe.file then
+            table.insert(list, recipe)
+        end
+    end
+    return list
+end
+
+---Is this one of our recipes? General rules of the server (without a recipe id) do not touch them.
+function R.isExtra(id)
+    return string.sub(tostring(id), 1, #R.PREFIX) == R.PREFIX
+end
+
+---Before ProductionPoint.load reads the XML (hook in ServerRulesProductions.lua)
+function R.beforeLoad(productionPoint, xmlFile, key)
+    local placeable = productionPoint.owningPlaceable
+    if placeable == nil or xmlFile == nil or key == nil then
+        return
+    end
+    for _, recipe in ipairs(R.getForFile(placeable.configFileName)) do
+        local ok, isAdded, reason = pcall(R.add, xmlFile, key, recipe)
+        if ok and isAdded then
+            R.added[recipe.id] = (R.added[recipe.id] or 0) + 1
+        elseif R.skipped[recipe.id] == nil then
+            R.skipped[recipe.id] = tostring(ok and reason or isAdded)
+            ServerRules.log("Extra recipe %s left out: %s", recipe.id, R.skipped[recipe.id])
+        end
+    end
+end

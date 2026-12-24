@@ -129,7 +129,8 @@ local function applyRules(pp, rules)
         local best = nil
         for _, rule in ipairs(rules.productionRules or {}) do
             if (rule.item == nil or rule.item == key) and (rule.mod == nil or rule.mod == mod)
-                and (rule.id == nil or string.lower(rule.id) == string.lower(tostring(production.id))) and better(rule, best) then
+                and (rule.id == nil and not ServerRulesRecipes.isExtra(production.id)
+                    or rule.id ~= nil and string.lower(rule.id) == string.lower(tostring(production.id))) and better(rule, best) then
                 best = rule
             end
         end
@@ -398,8 +399,9 @@ local function onProductionPointLoaded(pp)
 end
 
 if ProductionPoint ~= nil and ProductionPoint.load ~= nil then
-    ProductionPoint.load = Utils.overwrittenFunction(ProductionPoint.load, function(self, superFunc, ...)
-        local result = superFunc(self, ...)
+    ProductionPoint.load = Utils.overwrittenFunction(ProductionPoint.load, function(self, superFunc, components, xmlFile, key, ...)
+        ServerRulesRecipes.beforeLoad(self, xmlFile, key)
+        local result = superFunc(self, components, xmlFile, key, ...)
         if result ~= false then
             local ok, err = pcall(onProductionPointLoaded, self)
             if not ok then

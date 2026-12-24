@@ -1,0 +1,74 @@
+-- Extra recipes: what is written into the XML of a building, and what is left out
+local function check(cond, what)
+    if cond then RESULT_OK = RESULT_OK + 1 else RESULT_FAILED = RESULT_FAILED + 1; print("FAILED: " .. what) end
+end
+local R = ServerRulesRecipes
+
+-- small copy of XMLFile: keys with indices, only what the mod uses
+local function newXml(values)
+    local x = {v = values}
+    function x:getString(k) return self.v[k] end
+    function x:setString(k, s) assert(type(s) == "string", k); self.v[k] = s end
+    function x:hasProperty(k)
+        for key in pairs(self.v) do if string.sub(key, 1, #k) == k and string.find(string.sub(key, #k + 1, #k + 1), "^[%.#%(]?$") then return true end end
+        return false
+    end
+    return x
+end
+local GOODS = {STRAW = "bale bulk", WOODCHIPS = "bulk", CARTONROLL = "pallet", STONE = "bulk", FORAGE = "bulk", RESIN = "pallet"}
+local realManager = g_fillTypeManager
+g_fillTypeManager = {}
+g_fillTypeManager.getFillTypeByName = function(_, name)
+    local g = GOODS[name]
+    return g ~= nil and {name = name, isBulkType = string.find(g, "bulk") ~= nil, isPalletType = string.find(g, "pallet") ~= nil, isBaleType = string.find(g, "bale") ~= nil} or nil
+end
+local K = "placeable.productionPoint"
+local function building(more)
+    local v = {
+        [K .. ".productions.production(0)#id"] = "old", [K .. ".storage#fillLevelSyncThreshold"] = "50",
+        [K .. ".storage.capacity(0)#fillType"] = "WOODCHIPS", [K .. ".storage.capacity(0)#capacity"] = "24000",
+        [K .. ".sellingStation.unloadTrigger(0)#fillTypes"] = "WOODCHIPS stone", [K .. ".palletSpawner#node"] = "spawner"
+    }
+    for k, s in pairs(more or {}) do v[k] = s ~= "" and s or nil end
+    return newXml(v)
+end
+local board = {id = "srx_t1", file = "x/a.xml", de = "Pappe", en = "Board", cycles = 1.5, costs = 5, inputs = {{"STRAW", 300, 50000}, {"WOODCHIPS", 150, 20000}},
+    outputs = {{"CARTONROLL", 33.3, 6500}}}
+
+local x = building()
+check(R.add(x, K, board) == true, "recipe added")
+check(x.v[K .. ".productions.production(1)#id"] == "srx_t1" and x.v[K .. ".productions.production(1).inputs.input(1)#fillType"] == "WOODCHIPS"
+    and x.v[K .. ".productions.production(1).outputs.output(0)#amount"] == "33.3" and x.v[K .. ".productions.production(1)#cyclesPerHour"] == "1.5", "recipe complete")
+check(x.v[K .. ".sellingStation.unloadTrigger(0)#fillTypes"] == "WOODCHIPS stone STRAW", "straw can be unloaded, the old goods stay")
+check(x.v[K .. ".storage.capacity(1)#fillType"] == "STRAW" and x.v[K .. ".storage.capacity(2)#fillType"] == "CARTONROLL" and x.v[K .. ".storage.capacity(0)#capacity"] == "24000", "storage for the new goods, the old one keeps its size")
+local n = 0 for _ in pairs(x.v) do n = n + 1 end
+check(R.add(x, K, board) == true, "twice is fine")
+local m = 0 for _ in pairs(x.v) do m = m + 1 end
+check(n == m, "the second building of a kind changes nothing")
+
+local function untouched(values, recipe, what)
+    local xml = building(values)
+    local before = {} for k, s in pairs(xml.v) do before[k] = s end
+    local done, why = R.add(xml, K, recipe)
+    local same = true
+    for k, s in pairs(xml.v) do same = same and before[k] == s end
+    check(done == false and type(why) == "string" and same, what .. ": left out, nothing changed")
+end
+untouched({[K .. ".palletSpawner#node"] = ""}, board, "no place for pallets")
+untouched({[K .. ".sellingStation.unloadTrigger(0)#fillTypes"] = ""}, board, "no unloading point")
+untouched(nil, {id = "srx_t2", inputs = {{"RESIN", 3, 2000}}, outputs = {{"CARTONROLL", 1, 2000}}}, "pallets only, but no pallet trigger")
+untouched(nil, {id = "srx_t3", inputs = {{"STONE", 3, 2000}}, outputs = {{"FORAGE", 1, 2000}}}, "loose goods without a loading point")
+untouched(nil, {id = "srx_t4", inputs = {{"UNOBTAINIUM", 3, 2000}}, outputs = {{"CARTONROLL", 1, 2000}}}, "unknown good")
+check(R.add(building({[K .. ".loadingStation.loadTrigger(0)#fillTypes"] = "WOODCHIPS"}), K, {id = "srx_t5", de = "a", en = "b", cycles = 1, costs = 1, inputs = {{"STONE", 3, 2000}}, outputs = {{"FORAGE", 1, 2000}}}) == true, "loose goods with a loading point")
+
+-- the list that ships with the mod
+local ids, files = {}, 0
+for _, r in ipairs(R.LIST) do
+    check(ids[r.id] == nil and R.isExtra(r.id), r.id .. " is unique"); ids[r.id] = true
+    check(r.file == string.lower(r.file) and string.sub(r.file, -4) == ".xml" and not string.find(r.file, "\\", 1, true), r.id .. ": file name")
+    check(#r.inputs >= 1 and #r.inputs <= 4 and #r.outputs >= 1 and r.cycles > 0 and r.costs >= 0 and r.de ~= "" and r.en ~= "", r.id .. ": complete")
+    for _, list in ipairs({r.inputs, r.outputs}) do for _, g in ipairs(list) do check(g[2] > 0 and g[3] >= g[2] * 2, r.id .. ": storage of " .. g[1]) end end
+end
+check(#R.LIST >= 40, "recipes in the list: " .. #R.LIST)
+check(#R.getForFile("C:/x/mods/FS25_AddableTriggers/factories/production_AllWood.xml") >= 2 and #R.getForFile("C:/y/production_AllWood.xml") == 0, "buildings are found by mod and file, upper or lower case")
+g_fillTypeManager = realManager
