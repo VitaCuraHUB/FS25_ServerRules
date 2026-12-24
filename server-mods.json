@@ -3,15 +3,15 @@
     "mods":  [
                  {
                      "datei":  "FS25_ServerRules.zip",
-                     "version":  "0.15.0.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_ServerRules/releases/download/v0.15.0/FS25_ServerRules.zip",
-                     "sha256":  "87799A19952DD81EF2B490190C3DDB96468E3342D38926B0DC886A669DD62EDA"
+                     "version":  "0.16.0.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_ServerRules/releases/download/v0.16.0/FS25_ServerRules.zip",
+                     "sha256":  "17AE4D151343CA19DE818840E9DC977588141836265207D69920966CB350758E"
                  },
                  {
                      "datei":  "FS25_Auftragsketten.zip",
-                     "version":  "0.4.0.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_Auftragsketten/releases/download/v0.4.0/FS25_Auftragsketten.zip",
-                     "sha256":  "363B6F3922F04F72A64A559A31E5E4E1C6031839A919B348FD1C2FF4BA86016C"
+                     "version":  "0.4.1.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_Auftragsketten/releases/download/v0.4.1/FS25_Auftragsketten.zip",
+                     "sha256":  "DA209E783940439DA817CB03CF573CE60DD3AAD0CFAC9BD9EB5E4F7BCBD64FA0"
                  },
                  {
                      "datei":  "FS25_Hofwirtschaft.zip",
