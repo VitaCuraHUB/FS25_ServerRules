@@ -308,6 +308,10 @@ times as much: a money machine. With the setting a litre (or a full pallet) cost
 selling station of the map can pay for it - now, or in the best month of the year. Only goods that some selling station
 on the map takes are touched; seeds, lime or diesel keep their price unless somebody builds a station that buys them.
 
+Since 0.18.2 the shop follows the same rule for goods it sells by the piece (big bags, pallets, bales of the game and of mods),
+and every further piece costs as much as the first one. The game has fixed prices there: one big bag of pig feed costs
+1,000, but is worth 2,400 as soon as a mod adds a station that buys it.
+
 ### Courseplay's info window (0.18.0)
 
 Courseplay shows its messages at the top right, where they cover the messages of the game. If Courseplay is active and the

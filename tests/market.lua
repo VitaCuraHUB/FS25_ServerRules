@@ -104,6 +104,35 @@ check("Palette kostet den Inhalt", shop.spec_palletBuyingStation.pallets[1].pric
 rules('')
 B.updatePallets(shop)
 check("Palette ohne Regel wie vorher", shop.spec_palletBuyingStation.pallets[1].price == 300)
+-- goods sold by the piece (0.18.2)
+g_fillTypeManager.getFillTypeIndexByName = function(_, name) return name == "WHEAT" and 901 or name == "LIME" and 902 or nil end
+local function bag(price, names, capacity, conversion)
+    return {price = price, dailyUpkeep = 0, name = "Sack", specs = {capacity = {{fillUnits = {{capacity = capacity, conversionFunc = conversion}}}}, fillTypes = {fillTypeNames = names}},
+        configurations = {multipleItemPurchaseAmount = {{price = 0}, {price = price}, {price = 2 * price}}, color = {{price = 5}}}}
+end
+local bags = {bag(1000, "wheat", 1000), bag(450, "lime", 2000), bag(900, "wheat", 1, function(l) return l / 1000 end), bag(9000, "wheat", 1000), {price = 70, name = "Pflug"}}
+local savedItems = g_storeManager.getItems
+g_storeManager.getItems = function() return bags end
+local function prices(b) local t = {b.price}; for _, a in ipairs(b.configurations.multipleItemPurchaseAmount) do t[#t + 1] = a.price end return table.concat(t, " ") end
+rules('')
+B.updateWares()
+check("Sack ohne Regel wie vorher", prices(bags[1]) == "1000 0 1000 2000", prices(bags[1]))
+rules('<buying minFactor="1.1"/>')
+B.updateWares()
+check("Sack kostet mehr, als der Inhalt bringt, jedes weitere Stueck auch", prices(bags[1]) == "2200 0 2200 4400", prices(bags[1]))
+check("was niemand kauft, bleibt", prices(bags[2]) == "450 0 450 900", prices(bags[2]))
+check("Kubikmeter werden Liter", bags[3].price == 2200, bags[3].price)
+check("teurer Sack bleibt, andere Artikel auch", bags[4].price == 9000 and bags[5].price == 70)
+B.updateWares()
+check("zweimal aendert nichts", prices(bags[1]) == "2200 0 2200 4400")
+bags[1].price = 3000     -- eine Preisregel hebt nur das erste Stueck
+B.updateWares()
+check("Preisregel gilt fuer jedes Stueck", prices(bags[1]) == "3000 0 3000 6000", prices(bags[1]))
+bags[1].price = 1000
+rules('')
+B.updateWares()
+check("Regel aus: Preise wie vorher", prices(bags[1]) == "1000 0 1000 2000" and prices(bags[3]) == "900 0 900 1800", prices(bags[1]) .. " / " .. prices(bags[3]))
+g_storeManager.getItems = savedItems
 g_fillTypeManager, g_currentMission.storageSystem, g_storeManager.getItemByXMLFilename = savedManager, savedStorage, savedItem
 EconomyManager.getPriceMultiplier = savedMultiplier
 SellingStation = nil

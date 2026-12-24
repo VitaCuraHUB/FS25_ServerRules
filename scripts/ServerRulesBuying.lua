@@ -11,10 +11,15 @@
 --   * the price right now (season, great demand), and
 --   * the price in the best month of the year (goods can be stored).
 -- Server and players calculate the same way: selling prices are synchronized by the game.
+--
+-- Big bags, pallets and bales that the shop sells by the piece follow the same rule (0.18.2). The extra price for more
+-- pieces follows the price of the first one; the game has fixed numbers there.
 
 ServerRulesBuying = {}
 local B = ServerRulesBuying
 B.CACHE_MS = 2000       -- a price is looked up often while filling
+
+B.wares = setmetatable({}, {__mode = "k"})     -- store item -> goods in it and prices, false = no goods
 
 function B.reset()
     B.cache = {}
@@ -118,29 +123,46 @@ end
 ---------------------------------------------------------------------------------------------------
 -- pallets
 
----Litres in a full pallet of this good
-function B.getPalletLitres(fillTypeIndex)
-    local fillType = g_fillTypeManager:getFillTypeByIndex(fillTypeIndex)
-    local item = fillType ~= nil and fillType.palletFilename ~= nil and g_storeManager:getItemByXMLFilename(fillType.palletFilename) or nil
-    if item == nil then
-        return nil
-    end
-    if (item.specs == nil or item.specs.capacity == nil) and StoreItemUtil ~= nil and StoreItemUtil.loadSpecsFromXML ~= nil then
-        pcall(StoreItemUtil.loadSpecsFromXML, item)
-    end
+---Biggest capacity in a nested table of the shop
+function B.findCapacity(data)
     local best = nil
     local function look(v, depth)
         if type(v) == "table" and depth < 5 then
             if type(v.capacity) == "number" and v.capacity < math.huge then
-                best = math.max(best or 0, v.capacity)
+                best = math.max(best or 0, B.toLitres(v))
             end
             for _, w in pairs(v) do
                 look(w, depth + 1)
             end
         end
     end
-    look(item.specs ~= nil and item.specs.capacity or nil, 0)
+    look(data, 0)
     return best
+end
+
+---The shop shows some capacities in another unit (cubic metres, tons of water ...)
+function B.toLitres(unit)
+    local one = nil
+    if type(unit.conversionFunc) == "function" then
+        local ok, value = pcall(unit.conversionFunc, 1)
+        one = ok and type(value) == "number" and value > 0 and value or nil
+    end
+    return unit.capacity / (one or 1)
+end
+
+---Biggest capacity in the shop data of an item, nil = none
+function B.getItemLitres(item)
+    if (item.specs == nil or item.specs.capacity == nil) and StoreItemUtil ~= nil and StoreItemUtil.loadSpecsFromXML ~= nil then
+        pcall(StoreItemUtil.loadSpecsFromXML, item)
+    end
+    return B.findCapacity(item.specs ~= nil and item.specs.capacity or nil)
+end
+
+---Litres in a full pallet of this good
+function B.getPalletLitres(fillTypeIndex)
+    local fillType = g_fillTypeManager:getFillTypeByIndex(fillTypeIndex)
+    local item = fillType ~= nil and fillType.palletFilename ~= nil and g_storeManager:getItemByXMLFilename(fillType.palletFilename) or nil
+    return item ~= nil and B.getItemLitres(item) or nil
 end
 
 ---Sets the prices of a pallet buying station (list of the window and the amount the server books are the same table)
@@ -155,6 +177,87 @@ function B.updatePallets(placeable)
             local min = B.getMinPrice(pallet.fillTypeIndex)
             local litres = min ~= nil and B.getPalletLitres(pallet.fillTypeIndex) or nil
             pallet.price = litres ~= nil and math.max(pallet.serverRulesPrice, math.ceil(min * litres)) or pallet.serverRulesPrice
+        end
+    end
+end
+
+---------------------------------------------------------------------------------------------------
+-- goods the shop sells by the piece: big bags, pallets, bales
+
+B.AMOUNTS = "multipleItemPurchaseAmount"        -- the game's configuration "how many pieces"
+
+local function getAmounts(item)
+    local list = type(item.configurations) == "table" and item.configurations[B.AMOUNTS] or nil
+    return type(list) == "table" and list or nil
+end
+
+---Goods in one piece: {fillTypes = {index, ...}, litres}, nil = not such an item
+local function readWare(item)
+    if getAmounts(item) == nil then
+        return nil
+    end
+    local litres = B.getItemLitres(item)
+    local names = item.specs ~= nil and type(item.specs.fillTypes) == "table" and item.specs.fillTypes.fillTypeNames or nil
+    local fillTypes = {}
+    for name in string.gmatch(type(names) == "string" and names or "", "%S+") do
+        local index = g_fillTypeManager:getFillTypeIndexByName(string.upper(name))
+        if index ~= nil then
+            table.insert(fillTypes, index)
+        end
+    end
+    if litres == nil or litres <= 0 or #fillTypes == 0 then
+        return nil
+    end
+    return {fillTypes = fillTypes, litres = litres, base = {}, set = {}}
+end
+
+---The price somebody else gave (game or price rule); what this file set itself does not count
+local function getBase(ware, key, price)
+    if ware.set[key] == nil or price ~= ware.set[key] then
+        ware.base[key] = price
+    end
+    return ware.base[key]
+end
+
+---Sets the shop price of one item of goods. @return boolean raised by the rule
+function B.updateWare(item)
+    local ware = B.wares[item]
+    if ware == nil then
+        local ok, result = pcall(readWare, item)
+        ware = ok and result or false
+        if ware and ServerRulesPrices ~= nil then
+            ServerRulesPrices.captureOriginal(item)     -- before the first change
+        end
+        B.wares[item] = ware
+    end
+    if not ware or type(item.price) ~= "number" then
+        return false
+    end
+    local min = nil
+    for _, fillTypeIndex in ipairs(ware.fillTypes) do
+        local price = B.getMinPrice(fillTypeIndex)
+        if price ~= nil then
+            min = math.max(min or 0, math.ceil(price * ware.litres / 10) * 10)
+        end
+    end
+    local base = getBase(ware, 0, item.price)
+    local isRaised = min ~= nil and min > base
+    item.price = isRaised and min or base
+    ware.set[0] = item.price
+    for i, amount in ipairs(getAmounts(item)) do
+        if type(amount.price) == "number" then
+            local extra = getBase(ware, i, amount.price)
+            amount.price = B.getFactor() ~= nil and math.max(extra, (i - 1) * item.price) or extra
+            ware.set[i] = amount.price
+        end
+    end
+    return isRaised
+end
+
+function B.updateWares()
+    for _, item in ipairs(g_storeManager ~= nil and g_storeManager:getItems() or {}) do
+        if B.wares[item] ~= false then
+            B.updateWare(item)
         end
     end
 end
@@ -183,6 +286,7 @@ function B.update(dt)
     for _, placeable in ipairs(system ~= nil and system.placeables or {}) do
         B.updatePallets(placeable)
     end
+    B.updateWares()
 end
 
 B.install()
