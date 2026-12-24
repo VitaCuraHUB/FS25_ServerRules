@@ -141,7 +141,7 @@ function D.production(pp, i, names)
         local on = active[production] == true
         local perHour = (production.cyclesPerMinute or 0) * 60 / share * perMonth
         if on then
-            costs = costs + (production.costsPerActiveMinute or 0) * 60 * perMonth
+            costs = costs + (production.costsPerActiveMinute or 0) * 60 / share * perMonth
             if st.MISSING_INPUTS ~= nil and production.status == st.MISSING_INPUTS then r.state, missing = "missing", true
             elseif st.NO_OUTPUT_SPACE ~= nil and production.status == st.NO_OUTPUT_SPACE then r.state, full = "full", true
             else r.state, running = "running", true end

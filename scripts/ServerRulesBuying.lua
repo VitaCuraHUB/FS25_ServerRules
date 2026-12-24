@@ -9,7 +9,8 @@
 -- Only goods that a selling station on this map takes are touched, so lime, seeds or diesel keep their price
 -- unless somebody builds a station that buys them. "Can pay" = the higher one of
 --   * the price right now (season, great demand), and
---   * the price in the best month of the year (goods can be stored).
+--   * the price in the best month of the year (goods can be stored), for field crops times marketMax: the market report
+--     of FS25_Auftragsketten makes a crop up to 15 % dearer in a good year, and its lots pay up to 20 % above the best month.
 -- Server and players calculate the same way: selling prices are synchronized by the game.
 --
 -- Big bags, pallets and bales that the shop sells by the piece follow the same rule (0.18.2). The extra price for more
@@ -60,6 +61,17 @@ function B.getScale(station, fillTypeIndex)
     return 1
 end
 
+---A good year may lift the price of a field crop above its season (marketMax); 1 for all other goods and without the setting
+function B.getMarketMax(fillTypeIndex)
+    local rules = ServerRules.getActiveRules()
+    local max = rules ~= nil and tonumber(rules.marketMax) or nil
+    if max == nil or max <= 1 or g_fruitTypeManager == nil or g_fruitTypeManager.getFruitTypeIndexByFillTypeIndex == nil
+        or g_fruitTypeManager:getFruitTypeIndexByFillTypeIndex(fillTypeIndex) == nil then
+        return 1
+    end
+    return math.min(max, 3)
+end
+
 ---What the best selling station can pay per litre; nil if nobody takes the good
 function B.getSellPeak(fillTypeIndex)
     local storageSystem = g_currentMission ~= nil and g_currentMission.storageSystem or nil
@@ -88,7 +100,7 @@ function B.getSellPeak(fillTypeIndex)
             difficulty = m
         end
     end
-    return math.max(now, (fillType.pricePerLiter or 0) * difficulty * B.getPeak(fillType) * scale)
+    return math.max(now, (fillType.pricePerLiter or 0) * difficulty * B.getPeak(fillType) * scale * B.getMarketMax(fillTypeIndex))
 end
 
 ---Lowest buying price per litre; nil = no limit

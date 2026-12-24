@@ -207,7 +207,8 @@ local function applyRules(pp, rules)
             for ft, orig in pairs(o.capacities) do
                 local rule = bestFor(fillTypeName(ft))
                 if rule ~= nil then
-                    storage.capacities[ft] = newCapacity(rule, orig)
+                    -- never below what is in there: the game would cut the stock off at the next change
+                    storage.capacities[ft] = math.max(newCapacity(rule, orig), storage.fillLevels ~= nil and storage.fillLevels[ft] or 0)
                     changedStorage = changedStorage + 1
                 end
             end
@@ -427,6 +428,43 @@ if SellingStation ~= nil and SellingStation.getEffectiveFillTypePrice ~= nil the
     end)
 else
     ServerRules.log("FEHLER: SellingStation.getEffectiveFillTypePrice fehlt - Warenpreise inaktiv")
+end
+
+-- Loading a savegame: a smaller storage (new rules) must not cut off the stock that was saved with the old size
+if Storage ~= nil and Storage.loadFromXMLFile ~= nil then
+    Storage.loadFromXMLFile = Utils.overwrittenFunction(Storage.loadFromXMLFile, function(self, superFunc, xmlFile, key, ...)
+        local ok, err = pcall(function()
+            local i = 0
+            while xmlFile:hasProperty(string.format("%s.node(%d)", key, i)) do
+                local node = string.format("%s.node(%d)", key, i)
+                local ft = g_fillTypeManager:getFillTypeIndexByName(xmlFile:getValue(node .. "#fillType"))
+                local level = xmlFile:getValue(node .. "#fillLevel", 0)
+                if ft ~= nil and self.capacities ~= nil and self.capacities[ft] ~= nil and level > self.capacities[ft] then
+                    self.capacities[ft] = level
+                end
+                i = i + 1
+            end
+        end)
+        if not ok then
+            ServerRules.log("Warnung: Lagerbestand beim Laden nicht geprueft: %s", tostring(err))
+        end
+        return superFunc(self, xmlFile, key, ...)
+    end)
+end
+
+-- Recipes that share the capacity of a building share its running costs as well. The game books the full costs of every active
+-- recipe although each one only runs at a part of its speed, so "switch everything on" could lose money.
+if ProductionPoint ~= nil and ProductionPoint.updateProduction ~= nil then
+    ProductionPoint.updateProduction = Utils.overwrittenFunction(ProductionPoint.updateProduction, function(self, superFunc, ...)
+        local before, active = self.productionCostsToClaim, #(self.activeProductions or {})
+        superFunc(self, ...)
+        local after = self.productionCostsToClaim
+        if active > 1 and self.sharedThroughputCapacity and type(before) == "number" and type(after) == "number" and after > before then
+            self.productionCostsToClaim = before + (after - before) / active
+        end
+    end)
+else
+    ServerRules.log("Warnung: ProductionPoint.updateProduction fehlt - Betriebskosten werden nicht geteilt")
 end
 
 -- A forced good can only be sold directly: other output modes are turned into "sell directly"

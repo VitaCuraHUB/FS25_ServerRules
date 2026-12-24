@@ -176,6 +176,7 @@ function ServerRulesSettings.loadAll(dir)
     end
     if merged.minBuyFactor == nil then
         merged.minBuyFactor = auto.minBuyFactor
+        merged.marketMax = merged.marketMax or auto.marketMax
     end
     if merged.moveCourseplayWindow == nil then
         merged.moveCourseplayWindow = auto.moveCourseplayWindow
@@ -231,7 +232,9 @@ function ServerRulesSettings.load(path)
     -- <build levelToBuilding="true" rampWidth="6" rampSlope="25"/>: match the ground to a building (admin, server only)
     settings.levelBuilding = ServerRulesLevel.readSettings(xml, "serverRules.build")
     -- <buying minFactor="1.1"/>: buying stations never cheaper than 1.1 times the best selling price
+    -- marketMax="1.15": field crops may be worth up to that much more in a good year (market report of FS25_Auftragsketten)
     settings.minBuyFactor = getXMLFloat(xml, "serverRules.buying#minFactor")
+    settings.marketMax = getXMLFloat(xml, "serverRules.buying#marketMax")
     -- <courseplay moveInfoWindow="false"/>: leave Courseplay's info window where it is (players' games)
     settings.moveCourseplayWindow = getXMLBool(xml, "serverRules.courseplay#moveInfoWindow")
     -- <npcs hide="GRANDPA"/>: hide these map NPCs (server and players)
@@ -606,7 +609,7 @@ function ServerRulesSettings.serializeRules(settings)
         table.insert(lines, table.concat({"X", enc(key)}, SEP))
     end
     if settings.minBuyFactor ~= nil then
-        table.insert(lines, table.concat({"M", enc(settings.minBuyFactor)}, SEP))
+        table.insert(lines, table.concat({"M", enc(settings.minBuyFactor), enc(settings.marketMax or 1)}, SEP))
     end
     if settings.moveCourseplayWindow == false then
         table.insert(lines, "C" .. SEP .. "0")
@@ -652,6 +655,7 @@ function ServerRulesSettings.deserializeRules(text)
             table.insert(rules.hiddenKeys, dec(f[2]))
         elseif f[1] == "M" then
             rules.minBuyFactor = decNum(f[2])
+            rules.marketMax = decNum(f[3])
         elseif f[1] == "C" then
             rules.moveCourseplayWindow = f[2] ~= "0"
         elseif f[1] == "H" then

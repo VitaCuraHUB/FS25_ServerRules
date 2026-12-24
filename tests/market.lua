@@ -94,6 +94,18 @@ sellPrice = 0.9
 mill.originalFillTypePrices, mill.originalFillTypePricesUnscaled = {[901] = 0.6}, {[901] = 0.5}
 g_time = g_time + 5000
 check("Preisfaktor der Verkaufsstelle zaehlt", near(price(901, 0.5), 0.5 * 1.8 * 1.2 * 1.2 * 1.1), price(901, 0.5))
+-- market report of the contract book: field crops may be worth 15 % more in a good year
+local savedFruits = g_fruitTypeManager
+g_fruitTypeManager = {getFruitTypeIndexByFillTypeIndex = function(_, i) return i == 901 and 1 or nil end}
+mill.originalFillTypePrices = nil
+rules('<buying minFactor="1.1" marketMax="1.15"/>')
+g_time = g_time + 5000
+check("Feldfrucht: gutes Marktjahr zaehlt mit", near(price(901, 0.5), 0.5 * 1.8 * 1.2 * 1.15 * 1.1), price(901, 0.5))
+check("andere Ware ohne Marktjahr", B.getMarketMax(902) == 1)
+check("Spieler bekommen das Marktjahr", ServerRulesSettings.deserializeRules(ServerRulesSettings.serializeRules(ServerRules.settings)).marketMax == 1.15)
+rules('<buying minFactor="1.1"/>')
+check("ohne marketMax wie bisher", B.getMarketMax(901) == 1)
+g_fruitTypeManager = savedFruits
 mill.originalFillTypePrices, sellPrice = nil, 2
 g_time = g_time + 5000
 local text = ServerRulesSettings.serializeRules(ServerRules.settings)
