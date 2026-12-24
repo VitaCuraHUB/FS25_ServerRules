@@ -310,7 +310,7 @@ function U.wrap(rows, width)
     local out = {}
     for _, row in ipairs(rows) do
         if row[1] ~= "text" then
-            out[#out + 1] = row
+            U.wrapCells(out, row)
         else
             local line, len = "", 0
             for word in string.gmatch(row[2], "%S+") do
@@ -327,6 +327,77 @@ function U.wrap(rows, width)
         end
     end
     return out
+end
+
+-- columns of the table rows as in gui/ServerRulesBoardFrame.xml: { width, text size, bold, upper case }
+U.CELLS = { row = { { 405, 17 }, { 515, 18 } }, three = { { 365, 17 }, { 335, 18 }, { 215, 18 } },
+    header = { { 710, 17, true, true }, { 205, 18 } } }
+
+---Text width in reference pixels (without the game's measuring: a careful estimate)
+function U.textWidth(text, size, bold)
+    if type(getTextWidth) == "function" and g_pixelSizeScaledX ~= nil and g_pixelSizeScaledY ~= nil then
+        local ok, w = pcall(function()
+            if setTextBold ~= nil then setTextBold(bold == true) end
+            local res = getTextWidth(size * g_pixelSizeScaledY, text)
+            if setTextBold ~= nil then setTextBold(false) end
+            return res / g_pixelSizeScaledX
+        end)
+        if ok and type(w) == "number" and w > 0 then return w end
+    end
+    local _, chars = string.gsub(text, "[^\128-\191]", "")
+    return chars * size * (bold and 0.64 or 0.55)
+end
+
+---Splits a text at blanks so that every line fits into the column (a single long word stays whole)
+function U.cellLines(text, cell)
+    local function fits(s)
+        if cell[4] then s = utf8ToUpper ~= nil and utf8ToUpper(s) or string.upper(s) end
+        return U.textWidth(s, cell[2], cell[3]) <= cell[1]
+    end
+    text = tostring(text or "")
+    if text == "" or fits(text) then return { text } end
+    local lines, line = {}, ""
+    for word in string.gmatch(text, "%S+") do
+        local probe = line == "" and word or line .. " " .. word
+        if line == "" or fits(probe) then
+            line = probe
+        else
+            lines[#lines + 1] = line
+            line = word
+        end
+    end
+    lines[#lines + 1] = line
+    return lines
+end
+
+---Adds a table row; long cells continue in the rows below ([6] = no line under this part)
+function U.wrapCells(out, row)
+    local cells = U.CELLS[row[1]]
+    if cells == nil then out[#out + 1] = row return end
+    local parts, n = {}, 1
+    for i, cell in ipairs(cells) do
+        -- a header row has its second text in the third column
+        local at = (row[1] == "header" and i == 2) and 4 or i + 1
+        parts[at] = U.cellLines(row[at], cell)
+        n = math.max(n, #parts[at])
+    end
+    if n == 1 then out[#out + 1] = row return end
+    for k = 1, n do
+        local function part(at) return parts[at] ~= nil and parts[at][k] or "" end
+        out[#out + 1] = { row[1], part(2), part(3), part(4), row[5], k < n or nil }
+    end
+end
+
+---Next entry that is not a header, from index in direction dir (else the other way)
+function U.nextEntry(entries, index, dir)
+    for _, d in ipairs({ dir, -dir }) do
+        local i = index
+        while entries[i] ~= nil do
+            if not entries[i].header then return i end
+            i = i + d
+        end
+    end
+    return index
 end
 
 ---Buttons of the selected entry: { id, text, run }
@@ -582,6 +653,8 @@ local function createFrame()
             local c1, c2, c3 = cell:getAttribute("c1"), cell:getAttribute("c2"), cell:getAttribute("c3")
             local c = row[5] ~= nil and COLORS[row[5]] or nil
             setText(c1, row[2]); setText(c2, row[3]); setText(c3, row[4])
+            local line = cell:getAttribute("line")
+            if line ~= nil and line.setVisible ~= nil then line:setVisible(row[6] ~= true) end
             if row[1] == "text" then paint(c1, c or COLORS.grey)
             elseif row[1] == "header" then paint(c1, COLORS.good); paint(c3, COLORS.grey)
             else paint(c1, COLORS.grey); paint(c2, c or COLORS.white); paint(c3, c or COLORS.white) end
@@ -607,7 +680,8 @@ local function createFrame()
         if list == self.srDetailList then return end
         local e = self.srEntries[index]
         if e ~= nil and e.header then
-            local nxt = self.srEntries[index + 1] ~= nil and index + 1 or index - 1
+            -- go on in the direction of the movement (up over a header must not throw back down)
+            local nxt = U.nextEntry(self.srEntries, index, index >= self.srSelected and 1 or -1)
             pcall(function() self.srList:setSelectedIndex(nxt) end)
             index = nxt
         end
@@ -713,7 +787,27 @@ local function createFrame()
         B.onClientState = reload
         B.send("open")
         reload()
+        pcall(function() self:srListExit() end)
         pcall(function() FocusManager:setFocus(self.srList) end)
+    end
+
+    -- d-pad "up" on the first entry leaves the list (to the tabs); otherwise the header above throws the
+    -- selection straight back and the tabs cannot be reached without a mouse
+    function cls:srListExit()
+        local list = self.srList
+        if list == nil or FocusManager == nil then return end
+        if not list.srExit then
+            list.srExit = true
+            local original = list.shouldFocusChange
+            list.shouldFocusChange = function(l, direction, ...)
+                if direction == FocusManager.TOP and (self.srSelected or 1) <= U.nextEntry(self.srEntries, 1, 1) then return true end
+                if original ~= nil then return original(l, direction, ...) end
+                return true
+            end
+        end
+        if FocusManager.linkElements ~= nil and self.subCategoryPaging ~= nil then
+            FocusManager:linkElements(list, FocusManager.TOP, self.subCategoryPaging)
+        end
     end
 
     function cls:onFrameClose()
