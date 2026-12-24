@@ -267,7 +267,7 @@ the old and new position to the log. Changes take effect after a restart; removi
 the original place after the next restart. The new place must be free: the game itself only checks
 for other pallets and vehicles there, not for walls or fences.
 
-### Menu page "Our farm" (0.16.0)
+### Menu page "Our farm" (0.17.0)
 
 A page in the game menu for the whole farm, for every player:
 
@@ -282,7 +282,11 @@ A page in the game menu for the whole farm, for every player:
 - **Server:** who is online, roles and what the server changes.
 - "Show on map" marks the place on the map.
 
-Tasks are saved in the savegame (`serverRules-board.xml`).
+- **Goal of the month** (0.17.0): one small goal for the whole farm, picked by the server (finish contracts, sell goods,
+  have factories running). Reaching it pays a small bonus once, missing it costs nothing.
+
+Tasks and goals are saved in the savegame (`serverRules-board.xml`). Switches in the settings file:
+`<board enabled="true" warnings="true" goals="true"/>`.
 
 ### All server mods in one step
 

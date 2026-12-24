@@ -184,13 +184,17 @@ end
 local GRASS = { GRASS = true, MEADOW = true }
 
 ---"harvest" is "mow" for grass
-function F.jobText(job, fruit)
-    if job == nil or job == "" then return T("sr_board_job_none") end
+function F.jobKey(job, fruit)
     if job == "harvest" and g_fruitTypeManager ~= nil then
         local desc = g_fruitTypeManager:getFruitTypeByIndex(tonumber(fruit) or 0)
-        if desc ~= nil and GRASS[desc.name] then return T("sr_board_job_mow") end
+        if desc ~= nil and GRASS[desc.name] then return "mow" end
     end
-    return T("sr_board_job_" .. job)
+    return job
+end
+
+function F.jobText(job, fruit)
+    if job == nil or job == "" then return T("sr_board_job_none") end
+    return T("sr_board_job_" .. F.jobKey(job, fruit))
 end
 
 ---Months in which a crop is harvested, the next ones first: "Jul, Aug"
@@ -230,6 +234,7 @@ end
 
 ---Rows "what can be sown now", crops for the own factories first
 function F.sowRows(model)
+    if model.sowRows ~= nil then return model.sowRows end -- the same for every field of the page
     local list = {}
     for _, desc in ipairs(F.crops()) do
         list[#list + 1] = { name = F.fruitName(desc.index), used = F.usedBy(desc.index, model), 
@@ -250,6 +255,7 @@ function F.sowRows(model)
             c.used ~= "" and "good" or nil }
     end
     if #list == 0 then rows[#rows + 1] = { "text", T("sr_board_sowNothing") } end
+    model.sowRows = rows
     return rows
 end
 
@@ -336,7 +342,7 @@ function F.rows(f, task, model)
     end
     if f.job ~= nil and f.job ~= "" then
         rows[#rows + 1] = { "text", "" }
-        rows[#rows + 1] = { "text", T("sr_board_fhelp_" .. (f.state == "catch" and "catch" or f.job)) }
+        rows[#rows + 1] = { "text", T("sr_board_fhelp_" .. (f.state == "catch" and "catch" or F.jobKey(f.job, f.fruit))) }
     end
     if f.state == "empty" or f.state == "withered" or f.state == "catch" or (f.state == "cut" and f.job ~= "fert" and f.job ~= "") then
         for _, r in ipairs(F.sowRows(model)) do rows[#rows + 1] = r end

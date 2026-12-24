@@ -187,6 +187,7 @@
         <text name="sr_board_job_plow" text="Pflügen"/>
         <text name="sr_board_job_till" text="Grubbern"/>
         <text name="sr_board_job_fert" text="Düngen (bringt mehr Ertrag)"/>
+        <text name="sr_board_fhelp_mow" text="Das Gras ist hoch genug zum Mähen. Danach wächst es von selbst nach."/>
         <text name="sr_board_fhelp_harvest" text="Die Ernte ist reif. Wartet nicht zu lange, sonst verdorrt sie."/>
         <text name="sr_board_fhelp_haulm" text="Erst das Kraut entfernen, dann roden. Viele Roder brauchen dafür ein Gerät vorne am Schlepper."/>
         <text name="sr_board_fhelp_weed" text="Unkraut kostet Ertrag. Kleines Unkraut geht mit Striegel oder Hacke weg, großes nur mit der Spritze."/>
@@ -216,6 +217,27 @@
         <text name="sr_board_getFrom" text="%s bekommt ihr hier: %s"/>
         <text name="sr_board_sourceField" text="Das wächst auf dem Feld. Im Moment steht es auf keinem eurer Felder und in keinem Silo."/>
         <text name="sr_board_sourceNone" text="Keiner eurer Betriebe stellt das her und in euren Silos liegt nichts davon."/>
+        <text name="sr_goal_group" text="Monatsziel für alle"/>
+        <text name="sr_goal_missions" text="Zusammen %s Aufträge schaffen"/>
+        <text name="sr_goal_sales" text="Zusammen für %s € verkaufen"/>
+        <text name="sr_goal_factories" text="%s Betriebe gleichzeitig am Laufen haben"/>
+        <text name="sr_goal_reached" text="geschafft!"/>
+        <text name="sr_goal_of" text="%s von %s"/>
+        <text name="sr_goal_ofMoney" text="%s € von %s €"/>
+        <text name="sr_goal_reward" text="Prämie für den Hof"/>
+        <text name="sr_goal_money" text="%s €"/>
+        <text name="sr_goal_wins" text="Schon geschafft"/>
+        <text name="sr_goal_streak" text="In Folge"/>
+        <text name="sr_goal_months" text="%d Monate"/>
+        <text name="sr_goal_help_missions" text="Es zählen alle Aufträge, die ihr bis zum Monatsende erfolgreich beendet, egal wer sie fährt. Bei einem Großauftrag zählt jedes Feld."/>
+        <text name="sr_goal_help_sales" text="Es zählt alles, was ihr diesen Monat verkauft: Ernte, Waren aus euren Betrieben, Milch, Ballen, Holz und Tiere."/>
+        <text name="sr_goal_help_factories" text="Ein Betrieb zählt, sobald mindestens eine seiner Herstellungen läuft. Schaut unter &quot;Betriebe&quot; nach, wo Material fehlt oder das Lager voll ist."/>
+        <text name="sr_goal_help" text="Das Ziel gilt bis zum Monatswechsel. Klappt es nicht, passiert nichts: Im nächsten Monat kommt ein neues."/>
+        <text name="sr_goal_help_done" text="Stark! Die Prämie ist schon auf dem Hofkonto. Im nächsten Monat kommt ein neues Ziel."/>
+        <text name="sr_goal_new_missions" text="Neues Monatsziel: zusammen %s Aufträge schaffen (Prämie %s €)"/>
+        <text name="sr_goal_new_sales" text="Neues Monatsziel: zusammen für %s € verkaufen (Prämie %s €)"/>
+        <text name="sr_goal_new_factories" text="Neues Monatsziel: %s Betriebe gleichzeitig am Laufen haben (Prämie %s €)"/>
+        <text name="sr_goal_done" text="Monatsziel geschafft! Der Hof bekommt %s €."/>
         <text name="sr_board_disabled" text="Unser Hof ist auf diesem Server abgeschaltet."/>
     </texts>
 </l10n>

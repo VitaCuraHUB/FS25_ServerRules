@@ -35,6 +35,7 @@ function B.reset()
     B.source = nil
     B.clientState = nil
     B.onClientState = nil
+    if ServerRulesBoardGoal ~= nil then ServerRulesBoardGoal.reset() end
 end
 B.reset()
 
@@ -46,8 +47,8 @@ end
 function B.readSettings(xml, key)
     -- nil without the element, so that the auto file can still set it
     if not hasXMLProperty(xml, key) then return nil end
-    local enabled, warnings = getXMLBool(xml, key .. "#enabled"), getXMLBool(xml, key .. "#warnings")
-    return { enabled = enabled ~= false, warnings = warnings ~= false }
+    local enabled, warnings, goals = getXMLBool(xml, key .. "#enabled"), getXMLBool(xml, key .. "#warnings"), getXMLBool(xml, key .. "#goals")
+    return { enabled = enabled ~= false, warnings = warnings ~= false, goals = goals ~= false }
 end
 
 -- any error switches the board off with one log line, the game goes on
@@ -216,6 +217,7 @@ function B.records(farmId, user)
     local function place(pos)
         if pos ~= nil then add("W", pos.x, pos.z) end
     end
+    if ServerRulesBoardGoal.record(farmId) ~= nil then add(ServerRulesBoardGoal.record(farmId)) end
     for _, t in ipairs(B.custom[farmId] or {}) do
         task(t.id, "own", { t.text }, t.creatorName, B.mayEdit(user, t))
     end
@@ -365,6 +367,7 @@ function B.refreshFarm(farmId, users)
     if B.settings().warnings then
         for _, msg in ipairs(messages) do B.notifyFarm(farmId, msg) end
     end
+    for _, msg in ipairs(ServerRulesBoardGoal.update(farmId, snap)) do B.notifyFarm(farmId, msg) end
     B.sendFarm(farmId, users)
 end
 
@@ -485,6 +488,7 @@ function B.save()
             n = n + 1
         end
     end
+    ServerRulesBoardGoal.save(xml, "serverRulesBoard")
     local saved = saveXMLFile(xml)
     delete(xml)
     if saved == false then keepOld(dir) return false end
@@ -517,6 +521,7 @@ function B.load()
         end
         n = n + 1
     end
+    ServerRulesBoardGoal.load(xml, "serverRulesBoard")
     delete(xml)
     B.blocked = false
 end
@@ -533,7 +538,10 @@ function B.onSave()
 end
 
 function B.onMissionLoaded()
-    if g_server ~= nil then B.guard("laden", B.load) end
+    if g_server ~= nil then
+        B.guard("laden", B.load)
+        pcall(ServerRulesBoardGoal.install)
+    end
     if g_client ~= nil and g_dedicatedServer == nil and ServerRulesBoardMenu ~= nil then
         local ok, err = pcall(ServerRulesBoardMenu.install)
         if not ok then log("Unser Hof: Menueseite fehlt: %s", tostring(err)) end
@@ -542,5 +550,6 @@ end
 
 function B.delete()
     pcall(ServerRulesBoardFields.removeMark)
+    pcall(ServerRulesBoardGoal.uninstall)
     B.reset()
 end

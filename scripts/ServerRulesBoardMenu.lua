@@ -24,6 +24,7 @@ function U.model(records)
     for _, x in ipairs(records or {}) do
         local k = x[1]
         if k == "X" then m.disabled = true
+        elseif k == "Z" then m.goal = ServerRulesBoardGoal.fromRecord(x)
         elseif k == "W" and last ~= nil then
             last.x, last.z = tonumber(x[2]), tonumber(x[3])
         elseif k == "T" then
@@ -172,6 +173,10 @@ function U.entries(tab, model)
                 entry({ title = U.taskTitle(t), task = t, field = t.key == "field" and t.args[1] or nil, x = t.x, z = t.z, rows = rows, color = t.claimedBy ~= "" and "good" or nil,
                     status = t.claimedBy ~= "" and T("sr_board_does", t.claimedBy) or T("sr_board_open") })
             end
+        end
+        if model.goal ~= nil then
+            group(T("sr_goal_group"))
+            entry(ServerRulesBoardGoal.entry(model.goal))
         end
         addTasks(auto, T("sr_board_group_auto"))
         addTasks(fields, T("sr_board_group_fields"))

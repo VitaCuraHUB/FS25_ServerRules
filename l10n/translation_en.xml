@@ -187,6 +187,7 @@
         <text name="sr_board_job_plow" text="Plow"/>
         <text name="sr_board_job_till" text="Cultivate"/>
         <text name="sr_board_job_fert" text="Fertilize (more yield)"/>
+        <text name="sr_board_fhelp_mow" text="The grass is high enough to mow. It grows again by itself."/>
         <text name="sr_board_fhelp_harvest" text="The crop is ripe. Do not wait too long or it withers."/>
         <text name="sr_board_fhelp_haulm" text="Remove the haulm first, then harvest. Many harvesters need an extra tool in front of the tractor."/>
         <text name="sr_board_fhelp_weed" text="Weeds cost yield. Small weeds go away with a weeder or hoe, big ones only with a sprayer."/>
@@ -216,6 +217,27 @@
         <text name="sr_board_getFrom" text="You get %s here: %s"/>
         <text name="sr_board_sourceField" text="This grows on fields. Right now none of your fields and silos has any."/>
         <text name="sr_board_sourceNone" text="None of your factories makes this and your silos have none."/>
+        <text name="sr_goal_group" text="Goal of the month for all"/>
+        <text name="sr_goal_missions" text="Finish %s contracts together"/>
+        <text name="sr_goal_sales" text="Sell goods for %s € together"/>
+        <text name="sr_goal_factories" text="Have %s factories running at once"/>
+        <text name="sr_goal_reached" text="done!"/>
+        <text name="sr_goal_of" text="%s of %s"/>
+        <text name="sr_goal_ofMoney" text="%s € of %s €"/>
+        <text name="sr_goal_reward" text="Bonus for the farm"/>
+        <text name="sr_goal_money" text="%s €"/>
+        <text name="sr_goal_wins" text="Reached so far"/>
+        <text name="sr_goal_streak" text="In a row"/>
+        <text name="sr_goal_months" text="%d months"/>
+        <text name="sr_goal_help_missions" text="Every contract finished until the end of the month counts, no matter who does it. In a big contract each field counts."/>
+        <text name="sr_goal_help_sales" text="Everything you sell this month counts: harvest, goods from your factories, milk, bales, wood and animals."/>
+        <text name="sr_goal_help_factories" text="A factory counts as soon as at least one of its productions runs. Look under &quot;Factories&quot; where material is missing or the store is full."/>
+        <text name="sr_goal_help" text="The goal is valid until the month changes. If you miss it, nothing happens: next month brings a new one."/>
+        <text name="sr_goal_help_done" text="Great! The bonus is already in the farm account. Next month brings a new goal."/>
+        <text name="sr_goal_new_missions" text="New goal of the month: finish %s contracts together (bonus %s €)"/>
+        <text name="sr_goal_new_sales" text="New goal of the month: sell goods for %s € together (bonus %s €)"/>
+        <text name="sr_goal_new_factories" text="New goal of the month: %s factories running at once (bonus %s €)"/>
+        <text name="sr_goal_done" text="Goal of the month reached! The farm gets %s €."/>
         <text name="sr_board_disabled" text="Our Farm is switched off on this server."/>
     </texts>
 </l10n>
