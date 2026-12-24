@@ -1,0 +1,29 @@
+{
+    "hinweis":  "Eigene Mods in den Versionen des Servers; erzeugt mit server-mods-json.ps1",
+    "mods":  [
+                 {
+                     "datei":  "FS25_ServerRules.zip",
+                     "version":  "0.15.0.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_ServerRules/releases/download/v0.15.0/FS25_ServerRules.zip",
+                     "sha256":  "87799A19952DD81EF2B490190C3DDB96468E3342D38926B0DC886A669DD62EDA"
+                 },
+                 {
+                     "datei":  "FS25_Auftragsketten.zip",
+                     "version":  "0.4.0.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_Auftragsketten/releases/download/v0.4.0/FS25_Auftragsketten.zip",
+                     "sha256":  "363B6F3922F04F72A64A559A31E5E4E1C6031839A919B348FD1C2FF4BA86016C"
+                 },
+                 {
+                     "datei":  "FS25_Hofwirtschaft.zip",
+                     "version":  "1.0.0.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_Hofwirtschaft/releases/download/v1.0.0/FS25_Hofwirtschaft.zip",
+                     "sha256":  "9F1A89BA475455415698D7C0BFF05DCDAA20A41FF98C93B65EC0CCE7B77FFD27"
+                 },
+                 {
+                     "datei":  "FS25_AutoDrive.zip",
+                     "version":  "3.0.1.4",
+                     "url":  "https://github.com/Stephan-S/FS25_AutoDrive/releases/download/3.0.1.4/FS25_AutoDrive.zip",
+                     "sha256":  "3C3408D9DBDBF800FC12043C8D925E177AC1FB3EC7D490F08AFFED2F717984E9"
+                 }
+             ]
+}
