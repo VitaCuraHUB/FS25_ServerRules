@@ -5,7 +5,9 @@ ServerRulesBoardMenu = { installed = false, MOD_DIR = g_currentModDirectory }
 local U = ServerRulesBoardMenu
 local B = ServerRulesBoard
 local F = ServerRulesBoardFields
-local TABS = { "todo", "fields", "factories", "stables", "server" }
+local TABS = { "todo", "fields", "factories", "stables", "extra", "server" }
+local EXTRA = 5             -- the tab another mod may fill (hidden without one)
+local ROW_TYPES = { text = true, header = true, row = true, three = true }
 
 local COLORS = {
     good = { 0.22323, 0.40724, 0.00368, 1 }, warn = { 0.91, 0.45, 0.02, 1 }, bad = { 0.8, 0.06, 0.04, 1 },
@@ -156,11 +158,64 @@ function U.inputRows(rows, i)
     end
 end
 
+---------------------------------------------------------------------------------------------------
+-- tab of another mod
+--
+-- A mod puts g_currentMission.srBoardTabs[id] = { title = "...", entries = function(farmId) ... end }; the load order of the mods
+-- does not matter, the tables are only read while the page is open. entries returns a list like U.entries:
+--   { header = true, title }  or  { key, title, status, color, rows = { {type, c1, c2, c3, color} }, buttons = { {id, text, disabled, run} } }
+-- Without entries the tab is hidden. Errors of the other mod never reach the page. The frame tells what it can with srExtraApi,
+-- srExtraChanged() redraws it, srExtraShown() says whether the tab is on screen.
+
+local function cleanEntry(e)
+    if e.header then return { header = true, title = tostring(e.title or "") } end
+    local out = { key = tostring(e.key or e.title or ""), title = tostring(e.title or ""), status = tostring(e.status or ""),
+        color = e.color, rows = {}, buttons = {} }
+    for _, r in ipairs(type(e.rows) == "table" and e.rows or {}) do
+        if ROW_TYPES[r[1]] then
+            out.rows[#out.rows + 1] = { r[1], tostring(r[2] or ""), tostring(r[3] or ""), tostring(r[4] or ""), r[5] }
+        end
+    end
+    for _, b in ipairs(type(e.buttons) == "table" and e.buttons or {}) do
+        if type(b.run) == "function" then
+            out.buttons[#out.buttons + 1] = { id = tostring(b.id), text = tostring(b.text or ""), disabled = b.disabled == true, run = b.run }
+        end
+    end
+    return out
+end
+
+---The first tab of another mod that has something to show. @return title, entries (nil = none)
+function U.extraTab(farmId)
+    local tabs = g_currentMission ~= nil and g_currentMission.srBoardTabs or nil
+    if type(tabs) ~= "table" then return nil end
+    local ids = {}
+    for id in pairs(tabs) do ids[#ids + 1] = tostring(id) end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        local ok, title, list = pcall(function()
+            local list = {}
+            for _, e in ipairs(tabs[id].entries(farmId)) do list[#list + 1] = cleanEntry(e) end
+            return tostring(tabs[id].title), list
+        end)
+        if ok then
+            if #list > 0 then return title, list end
+        elseif U.extraError ~= tostring(title) then
+            U.extraError = tostring(title)
+            ServerRules.log("Unser Hof: Reiter %s: %s", id, U.extraError)
+        end
+    end
+    return nil
+end
+
 ---Entries of the left list for a tab; each has title, status, color, rows = { {type, c1, c2, c3, color} }
 function U.entries(tab, model)
     local list = {}
     local function group(title) list[#list + 1] = { header = true, title = title } end
     local function entry(e) e.rows = e.rows or {}; list[#list + 1] = e; return e end
+    if tab == "extra" then
+        local _, extra = U.extraTab(g_currentMission:getFarmId())
+        return extra or {}
+    end
     if model.disabled then
         entry({ title = T("sr_board_disabled"), status = "", rows = { { "text", T("sr_board_disabled") } } })
         return list
@@ -410,6 +465,10 @@ function U.buttons(tab, entry, isAdmin, model)
     local function add(id, key, run) list[#list + 1] = { id = id, text = T(key), run = run } end
     local hofless = U.canFound()
     if hofless then add("found", "sr_board_btn_found", function() ServerRulesMembers.confirmFound() end) end
+    if tab == "extra" then
+        for _, b in ipairs(entry ~= nil and entry.buttons or {}) do list[#list + 1] = b end
+        return list
+    end
     if model.disabled then return list end
     if tab == "todo" or tab == "fields" then
         local t = entry ~= nil and entry.task or nil
@@ -637,6 +696,8 @@ local function createFrame()
     frame.name = "srBoardFrame"
     frame.srTab, frame.srEntries, frame.srRows, frame.srSelected = 1, {}, {}, 1
     frame.srButtons = { { inputAction = InputAction.MENU_BACK } }
+    frame.srVisible = { 1, 2, 3, 4, 6 }     -- tabs shown, in the order of the paging arrows
+    frame.srExtraApi = 1
 
     local function farmId()
         return g_currentMission:getFarmId()
@@ -732,7 +793,7 @@ local function createFrame()
         local isAdmin = g_currentMission.isMasterUser == true
         for i, b in ipairs(U.buttons(TABS[self.srTab], e, isAdmin, self.srModel or { disabled = false })) do
             if inputs[i] ~= nil then
-                buttons[#buttons + 1] = { inputAction = inputs[i], text = b.text, callback = function()
+                buttons[#buttons + 1] = { inputAction = inputs[i], text = b.text, disabled = b.disabled, callback = function()
                     local ok, err = pcall(b.run)
                     if not ok then ServerRules.log("Unser Hof: Knopf %s: %s", b.id, tostring(err)) end
                 end }
@@ -752,7 +813,9 @@ local function createFrame()
         end
     end
     function cls:srSetTab(i)
-        pcall(function() self.subCategoryPaging:setState(i, true) end)
+        for position, tab in ipairs(self.srVisible) do
+            if tab == i then pcall(function() self.subCategoryPaging:setState(position, true) end) end
+        end
         self:srChangeTab(i)
     end
     function cls:onClickTab1() self:srSetTab(1) end
@@ -760,24 +823,57 @@ local function createFrame()
     function cls:onClickTab3() self:srSetTab(3) end
     function cls:onClickTab4() self:srSetTab(4) end
     function cls:onClickTab5() self:srSetTab(5) end
+    function cls:onClickTab6() self:srSetTab(6) end
     function cls:updateSubCategoryPages(state)
         local i = tonumber(state) or 1
         if self.subCategoryPaging.getState ~= nil then i = self.subCategoryPaging:getState() or i end
-        self:srChangeTab(i)
+        self:srChangeTab(self.srVisible[i] or 1)
     end
 
     function cls:srSetupTabs()
+        local title = U.extraTab(farmId())
         local texts = {}
-        for i, tab in pairs(self.subCategoryTabs) do
-            local function selected() return i == self.subCategoryPaging:getState() end
-            local bg = tab:getDescendantByName("background")
-            if bg ~= nil then bg.getIsSelected = selected end
-            tab.getIsSelected = selected
-            texts[#texts + 1] = tostring(#texts + 1)
+        self.srExtraTitle = title
+        self.srVisible = {}
+        for i = 1, #TABS do
+            local tab = self.subCategoryTabs[i]
+            local visible = tab ~= nil and (i ~= EXTRA or title ~= nil)
+            if tab ~= nil then
+                local function selected() return self.srTab == i end
+                local bg = tab:getDescendantByName("background")
+                if bg ~= nil then bg.getIsSelected = selected end
+                tab.getIsSelected = selected
+                if i == EXTRA and title ~= nil and tab.setText ~= nil then tab:setText(title) end
+                if tab.setVisible ~= nil then tab:setVisible(visible) end
+            end
+            if visible then
+                self.srVisible[#self.srVisible + 1] = i
+                texts[#texts + 1] = tostring(#texts + 1)
+            end
         end
+        if title == nil and self.srTab == EXTRA then self.srTab, self.srSelected, self.srSelectedKey = 1, 1, nil end
         self.subCategoryBox:invalidateLayout()
         self.subCategoryPaging:setTexts(texts)
         self.subCategoryPaging:setSize(self.subCategoryBox.maxFlowSize + 140 * g_pixelSizeScaledX)
+        for position, tab in ipairs(self.srVisible) do
+            if tab == self.srTab then pcall(function() self.subCategoryPaging:setState(position) end) end
+        end
+    end
+
+    function cls:srExtraShown()
+        return self.srOpen == true and self.srTab == EXTRA
+    end
+
+    ---the other mod has news: show or hide its tab and draw it again
+    function cls:srExtraChanged()
+        if not self.srOpen then return end
+        local ok, err = pcall(function()
+            local title = U.extraTab(farmId())
+            local wasExtra = self.srTab == EXTRA
+            if title ~= self.srExtraTitle then self:srSetupTabs() end
+            if wasExtra or title ~= nil and self.srTab == EXTRA then self:srReload() end
+        end)
+        if not ok then ServerRules.log("Unser Hof: Anzeige: %s", tostring(err)) end
     end
 
     function cls:onGuiSetupFinished()
@@ -795,6 +891,7 @@ local function createFrame()
             local ok, err = pcall(self.srReload, self)
             if not ok then ServerRules.log("Unser Hof: Anzeige: %s", tostring(err)) end
         end
+        self.srOpen = true
         B.onClientState = reload
         B.send("open")
         reload()
@@ -823,6 +920,7 @@ local function createFrame()
 
     function cls:onFrameClose()
         TabbedMenuFrameElement.onFrameClose(self)
+        self.srOpen = false
         B.onClientState = nil
     end
 
