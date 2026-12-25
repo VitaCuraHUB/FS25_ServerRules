@@ -93,3 +93,9 @@ SPEC_TYPES = {
 }
 g_storeManager.getSpecTypeByName = function(_, name) return SPEC_TYPES[name] end
 g_storeManager.getCategoryTypes = function() return {} end
+
+-- like the game (seen through another mod that wraps it): the button takes the next higher mode, then starts over
+ProductionPoint = ProductionPoint or {}
+function ProductionPoint:toggleOutputDistributionMode(fillTypeId)
+    self:setOutputDistributionMode(fillTypeId, (self:getOutputDistributionMode(fillTypeId) + 1) % 3)
+end

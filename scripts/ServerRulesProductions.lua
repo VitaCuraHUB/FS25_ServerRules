@@ -517,6 +517,18 @@ else
     ServerRules.log("Warnung: ProductionPoint.setOutputDistributionMode fehlt - Direktverkauf-Regel inaktiv")
 end
 
+-- The button of the game steps through keep, sell directly, spread. Without "sell directly" it would be stuck on keep.
+if ProductionPoint ~= nil and ProductionPoint.toggleOutputDistributionMode ~= nil then
+    ProductionPoint.toggleOutputDistributionMode = Utils.overwrittenFunction(ProductionPoint.toggleOutputDistributionMode, function(self, superFunc, fillTypeId, ...)
+        local modes = ProductionPoint.OUTPUT_MODE
+        if modes ~= nil and fillTypeId ~= nil and not ServerRulesProductions.forcedDirectSell[fillTypeId]
+            and ServerRulesProductions.isPassedOn(self, fillTypeId) and self:getOutputDistributionMode(fillTypeId) == modes.KEEP then
+            return self:setOutputDistributionMode(fillTypeId, modes.AUTO_DELIVER)
+        end
+        return superFunc(self, fillTypeId, ...)
+    end)
+end
+
 -- A switched-off recipe cannot be activated (server and client)
 if ProductionPoint ~= nil and ProductionPoint.setProductionState ~= nil then
     ProductionPoint.setProductionState = Utils.overwrittenFunction(ProductionPoint.setProductionState, function(self, superFunc, productionId, isEnabled, ...)

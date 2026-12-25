@@ -156,6 +156,19 @@ do
     check("bought animals are deducted from the sales goal", G.farms[1].sales == 30000)
     G.onMoney({ farmId = 1 }, -90000, { statistic = "newAnimalsCost" })
     check("never below zero", G.farms[1].sales == 0)
+    -- the usual order: buy first, then sell
+    G.onMoney({ farmId = 1 }, 50000, { statistic = "soldAnimals" })
+    check("sales cover the animals bought before", G.farms[1].sales == 0 and G.farms[1].bought == 10000)
+    G.onMoney({ farmId = 1 }, 25000, MoneyType.HARVEST)
+    check("only the rest counts", G.farms[1].sales == 15000 and G.farms[1].bought == 0)
+    -- the common goal gets the same amounts: no share below zero, nobody gets more than the pot
+    local oldGoal = C.goal
+    C.goal = { kind = "sales", month = G.month(), target = 100000, pot = 5000, done = false, parts = {}, paid = {} }
+    G.farms[1], G.farms[2] = { sales = 0 }, { sales = 0 }
+    G.onMoney({ farmId = 2 }, -80000, { statistic = "newAnimalsCost" })
+    G.onMoney({ farmId = 1 }, 180000, MoneyType.HARVEST)
+    check("common goal: buying animals takes nothing from the others", (C.goal.parts[2] or 0) == 0 and C.goal.parts[1] == 180000 and C.share(C.goal, 1) == 5000)
+    C.goal = oldGoal
 end
 
 g_currentMission.addMoney, MoneyType, MissionFinishState, g_farmManager.getFarmById = oldMoney, oldType, oldState, oldGetFarm

@@ -13,7 +13,7 @@ G.SALES = { harvestIncome = true, soldProducts = true, soldMilk = true, soldBale
 G.MIN_SALES, G.MAX_SALES = 20000, 400000
 
 function G.reset()
-    -- farmId -> { month, kind, target, progress, reward, done, wins, streak, sales, salesMonth, prevSales }
+    -- farmId -> { month, kind, target, progress, reward, done, wins, streak, sales, salesMonth, prevSales, bought }
     G.farms = {}
 end
 G.reset()
@@ -100,6 +100,7 @@ function G.next(farmId, old, snap, month)
     local g = {
         month = month, kind = kind, target = goal[1], reward = goal[2], progress = kind == "sales" and sales or 0, done = false,
         wins = old.wins or 0, sales = sales, salesMonth = month, prevSales = lastSales or 0,
+        bought = old.salesMonth == month and old.bought or 0,
         streak = old.done and old.month == month - 1 and old.streak or 0, -- months in a row
     }
     G.farms[farmId] = g
@@ -149,8 +150,17 @@ function G.onMoney(farm, amount, moneyType)
         G.farms[farmId] = g
     end
     local month = G.month()
-    if g.salesMonth ~= month then g.prevSales, g.sales, g.salesMonth = g.sales or 0, 0, month end
-    g.sales = math.max(0, (g.sales or 0) + amount)
+    if g.salesMonth ~= month then g.prevSales, g.sales, g.salesMonth, g.bought = g.sales or 0, 0, month, 0 end
+    -- bought = animals bought this month that no sale has paid for yet: the next sales cover them first
+    if amount < 0 then
+        local covered = math.min(g.sales or 0, -amount)
+        g.bought, amount = (g.bought or 0) - amount - covered, -covered
+    else
+        local covered = math.min(g.bought or 0, amount)
+        g.bought, amount = (g.bought or 0) - covered, amount - covered
+    end
+    if amount == 0 then return end
+    g.sales = (g.sales or 0) + amount
     if g.kind == "sales" and g.month == month and not g.done then g.progress = math.max(0, g.progress + amount) end
     ServerRulesBoardCommon.add(farmId, "sales", amount)
 end
@@ -192,7 +202,7 @@ end
 ---------------------------------------------------------------------------------------------------
 -- savegame (inside serverRules-board.xml)
 
-local INTS = { "month", "target", "reward", "wins", "streak", "salesMonth" }
+local INTS = { "month", "target", "reward", "wins", "streak", "salesMonth", "bought" }
 
 function G.save(xml, root)
     local n = 0

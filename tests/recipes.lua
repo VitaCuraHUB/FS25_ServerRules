@@ -83,6 +83,20 @@ passing.outputFillTypeIdsDirectSell = {[1] = true, [3] = true}
 passing.setOutputDistributionMode = function(_, ft, mode) modes[ft] = mode end
 P.stopPassedOnSales(passing)
 check(modes[1] == 0 and modes[3] == nil, "old savegame: the passed on good goes back to the storage, real products stay on sale")
+-- the button: keep, spread, keep (never stuck on keep because "sell directly" is refused)
+if ProductionPoint.toggleOutputDistributionMode ~= nil then
+    modes = {}
+    local pp = setmetatable({productions = passing.productions, getOutputDistributionMode = function(_, ft) return modes[ft] or 0 end,
+        setOutputDistributionMode = function(_, ft, mode) modes[ft] = mode end}, {__index = ProductionPoint})
+    pp:toggleOutputDistributionMode(1)
+    check(modes[1] == 2, "passed on good: the button goes from keep to spread")
+    pp:toggleOutputDistributionMode(1)
+    check(modes[1] == 0, "and back to keep")
+    pp:toggleOutputDistributionMode(3)
+    check(modes[3] == 1, "a real product still steps to sell directly")
+else
+    check(false, "test stub without toggleOutputDistributionMode")
+end
 ProductionPoint.OUTPUT_MODE = savedModes
 
 -- the list that ships with the mod
