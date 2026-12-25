@@ -1,7 +1,7 @@
 -- FS25_ServerRules - Mitspieler ohne Admin (0.20.0)
 --
 -- <members manager="true" rights="true" found="true" maxFarms="6"/>   serverRules.xml oder serverRules-auto.xml, Vorgabe aus
---   manager   ein Hof ohne Hofleiter bekommt einen: das am laengsten dabei seiende verbundene Mitglied
+--   manager   ein Hof ohne gespeicherten Hofleiter bekommt einen: das am laengsten dabei seiende verbundene Mitglied
 --   rights    wer einem Hof zum ersten Mal beitritt, bekommt alle Hof-Rechte ausser Hofleiter (einmalig)
 --   found     wer keinen Hof hat, kann selbst einen gruenden (Fenster nach dem Laden, Knopf in "Unser Hof")
 --   maxFarms  hoechstens so viele Hoefe (mit Namen), sonst kein Gruenden
@@ -14,6 +14,8 @@
 -- Mitglied ohne Rechte; es gibt farm.players, farm.userIdToPlayer[userId].permissions / .isFarmManager und
 -- farm:isUserFarmManager(userId).
 -- Annahme (im Spiel pruefen): die Eintraege in farm.players tragen uniqueUserId und isFarmManager.
+-- Spielquelltext: Farm:removeUser nimmt den Eintrag beim Hofwechsel ganz aus farm.players. Deshalb merkt die Mod
+-- sich selbst, wer welche Rechte hatte (M.seen, "*" = Hofleiter).
 
 ServerRulesMembers = {
     FILE = "serverRules-members.xml",
@@ -28,6 +30,10 @@ ServerRulesMembers = {
     MAX_FARM_ID = 8,          -- falls FarmManager.MAX_NUM_FARMS fehlt
     NAME_CHARS = 24,          -- Zeichen des Spielernamens im Hofnamen
     CREATE_WAYS = {"direct", "event"},
+    -- Womit jemand eine ANDERE Person aus dem Hof entfernt. Nur HIER stehen die Namen (welches davon laeuft,
+    -- wird im Spiel gemessen: Befehl 709). ".run" = Netz-Ereignis mit self.userId, sonst Funktion mit userId.
+    KICK_SOURCES = {"RemovePlayerFromFarmEvent.run", "KickBanEvent.run", "FarmManager.removeUserFromFarm"},
+    hooked = {},              -- "Klasse.Funktion" -> Klasse, an der der Haken sitzt
 }
 local M = ServerRulesMembers
 
@@ -38,9 +44,8 @@ end
 function M.reset()
     M.seen = {}          -- farmId -> { uid = true | "recht,recht" }: erster Beitritt erledigt, zuletzt gesehene Rechte (gespeichert)
     M.pending = {}       -- angelegte Hoefe, deren Gruender gleich beitritt
-    M.present = {}       -- farmId -> { uid = true }: war bei der letzten Pruefung da (nur diese Sitzung)
+    M.present = {}       -- farmId -> { uid = {record, had} }: war bei der letzten Pruefung da (nur diese Sitzung)
     M.founded = {}       -- uid -> farmId: selbst gegruendet (gespeichert)
-    M.admins = {}        -- uid -> letzter echter Hof (0 = keiner): wer als Admin gesehen wurde (gespeichert)
     M.loaded = false
     M.brokenSource = nil
     M.clock = 0
@@ -124,7 +129,7 @@ function M.users()
             end
             uid = tostring(uid)
             local farm = g_farmManager:getFarmByUserId(id)
-            local admin = isMaster(user) or M.admins[uid] ~= nil
+            local admin = isMaster(user)
             if not admin and ServerRulesSave ~= nil and ServerRulesSave.admins ~= nil then
                 admin = ServerRulesSave.admins["uid:" .. uid] == true
             end
@@ -267,50 +272,71 @@ end
 ---------------------------------------------------------------------------------------------------
 -- Hofleiter (manager) und erste Rechte (rights)
 
----Merkt, wer Admin ist und auf welchem Hof er zuletzt war
-function M.scanAdmins(users)
-    for _, u in ipairs(users) do
-        if u.admin then
-            if not isSpectatorId(u.farmId) then
-                M.admins[u.uid] = u.farmId
-            else
-                M.admins[u.uid] = M.admins[u.uid] or 0
-            end
+---Zuletzt gesehene Rechte eines Mitglieds als Text ("*" = Hofleiter)
+local function rightsText(record)
+    local list = {}
+    if record.isFarmManager == true then
+        list[1] = "*"
+    end
+    for _, right in ipairs(M.rights()) do
+        if type(record.permissions) == "table" and record.permissions[right] == true then
+            list[#list + 1] = right
         end
     end
+    return table.concat(list, ",")
 end
 
----Ein Admin, der inzwischen woanders ist: als Hofleiter dieses Hofs zaehlt er nicht
-local function isAwayAdmin(uid, farmId, users)
-    if uid == nil then
-        return false
-    end
-    for _, u in ipairs(users) do
-        if u.uid == uid then
-            return u.admin and u.farmId ~= farmId
+---Merkstand einer Person auf einem Hof: nil = war noch nie da
+function M.memo(farmId, uid)
+    return M.seen[farmId] ~= nil and M.seen[farmId][uid] or nil
+end
+
+function M.remember(farmId, uid, value)
+    M.seen[farmId] = M.seen[farmId] or {}
+    M.seen[farmId][uid] = value
+end
+
+local function isLeaderMemo(memo)
+    return type(memo) == "string" and string.sub(memo, 1, 1) == "*"
+end
+
+---Der Gruender dieses Hofs war noch nie dort
+local function founderMissing(farmId)
+    for uid, id in pairs(M.founded) do
+        if id == farmId and M.memo(farmId, uid) == nil then
+            return true
         end
     end
-    local last = M.admins[uid]
-    return last ~= nil and last ~= 0 and last ~= farmId
+    return false
 end
 
----Hat der Hof keinen Leiter (oder nur abgezogene Admins), wird einer bestimmt
+---Hat der Hof gar keinen gespeicherten Hofleiter, wird einer bestimmt
 function M.appoint(farm, here, users)
     local farmId = farm.farmId
     local saved = M.savedMembers(farm)
-    local managers = 0
+    local listed = {}
     for _, record in ipairs(saved) do
         if record.isFarmManager == true then
-            managers = managers + 1
-            if not isAwayAdmin(recordUid(record, farm, users), farmId, users) then
-                return false
-            end
+            return false
+        end
+        local uid = recordUid(record, farm, users)
+        if uid ~= nil then
+            listed[uid] = true
+        end
+    end
+    -- ein Leiter, der gerade auf einem anderen Hof ist, steht nicht in farm.players: die Mod kennt ihn noch
+    for uid, memo in pairs(M.seen[farmId] or {}) do
+        if not listed[uid] and isLeaderMemo(memo) then
+            return false
         end
     end
     for _, u in ipairs(here) do
         if isManager(farm, u) then
             return false
         end
+    end
+    if founderMissing(farmId) then
+        return false
     end
     -- Reihenfolge in farm.players: wer am laengsten dabei ist
     local function position(u)
@@ -322,15 +348,15 @@ function M.appoint(farm, here, users)
         end
         return #saved + 1
     end
+    -- frueherer Leiter zuerst, dann Nicht-Admins (das Spiel macht Admins von selbst zum Leiter)
+    local function rank(u)
+        return isLeaderMemo(M.memo(farmId, u.uid)) and 0 or (u.admin and 2 or 1)
+    end
     local best = nil
     for _, u in ipairs(here) do
-        -- nur noch Admins als Leiter: dann nur an Nicht-Admins. Sonst Nicht-Admins zuerst.
-        if not (u.admin and managers > 0) then
-            local better = best == nil or (best.admin and not u.admin)
-            if not better and best.admin == u.admin then
-                better = position(u) < position(best)
-            end
-            if better then
+        -- "" = hat hier keine Rechte mehr (entzogen oder rausgeworfen): nie von selbst Leiter
+        if M.memo(farmId, u.uid) ~= "" then
+            if best == nil or rank(u) < rank(best) or (rank(u) == rank(best) and position(u) < position(best)) then
                 best = u
             end
         end
@@ -346,8 +372,7 @@ function M.appoint(farm, here, users)
     if not M.setRights(farm, best, true) then
         return false
     end
-    logOnce("leader/" .. case, "Hofleiter bestimmt: %s auf Hof %d (%s)%s", best.name, farmId, tostring(farm.name),
-        managers > 0 and " - bisheriger Leiter ist ein Admin auf einem anderen Hof" or "")
+    logOnce("leader/" .. case, "Hofleiter bestimmt: %s auf Hof %d (%s)", best.name, farmId, tostring(farm.name))
     if not isManager(farm, best) then
         logOnce("stick/" .. case, "FEHLER: Hof %d nimmt den Hofleiter nicht an (bitte melden)", farmId)
     end
@@ -372,21 +397,7 @@ function M.firstJoin(farm, user)
             log("Neues Mitglied: %s hat auf Hof %d (%s) alle Rechte ausser Hofleiter", user.name, farmId, tostring(farm.name))
         end
     end
-    M.seen[farmId][user.uid] = true
-end
-
----Zuletzt gesehene Rechte eines Mitglieds als Text ("*" = Hofleiter)
-local function rightsText(record)
-    local list = {}
-    if record.isFarmManager == true then
-        list[1] = "*"
-    end
-    for _, right in ipairs(M.rights()) do
-        if type(record.permissions) == "table" and record.permissions[right] == true then
-            list[#list + 1] = right
-        end
-    end
-    return table.concat(list, ",")
+    M.remember(farmId, user.uid, true)
 end
 
 ---Wer den Hof verlaesst, verliert im Spiel seine Rechte (gemessen 25.12.2026). Kommt die Person zurueck, gilt wieder,
@@ -432,27 +443,56 @@ function M.checkFarm(farm, users, cfg)
     if #here == 0 then
         return
     end
-    if cfg.manager then
-        M.appoint(farm, here, users)
+    -- der Gruender wird beim ersten Beitritt Hofleiter, auch wenn schon jemand leitet
+    for _, u in ipairs(here) do
+        if M.founded[u.uid] == farmId and M.memo(farmId, u.uid) == nil and #M.rights() > 0 and M.setRights(farm, u, true) then
+            M.remember(farmId, u.uid, true)
+            log("Gruender da: %s ist Hofleiter von Hof %d (%s)", u.name, farmId, tostring(farm.name))
+        end
+    end
+    local before = (M.presentBefore or {})[farmId] or {}
+    -- derselbe Eintrag wie bei der letzten Pruefung: die Person war durchgehend da. Nach einem Hofwechsel legt das Spiel
+    -- einen neuen an, auch wenn er schneller ging als die Pruefung.
+    local function stayed(u)
+        local was = before[u.uid]
+        return was ~= nil and was.record == recordOf(farm, u.id) and was or nil
     end
     -- ohne lesbare Merkdatei weiss niemand, wer schon einmal dabei war
     if cfg.rights and M.loaded then
-        M.seen[farmId] = M.seen[farmId] or {}
-        local before = (M.presentBefore or {})[farmId] or {}
-        M.present[farmId] = {}
         for _, u in ipairs(here) do
-            local memo = M.seen[farmId][u.uid]
-            if not memo then
-                M.firstJoin(farm, u)
-            elseif type(memo) == "string" and not before[u.uid] then
+            local memo = M.memo(farmId, u.uid)
+            if type(memo) == "string" and stayed(u) == nil then
                 M.restore(farm, u, memo)
             end
-            local record = recordOf(farm, u.id)
-            if record ~= nil and M.seen[farmId][u.uid] then
-                M.seen[farmId][u.uid] = rightsText(record)
-            end
-            M.present[farmId][u.uid] = true
         end
+    end
+    if cfg.manager then
+        M.appoint(farm, here, users)
+    end
+    if not M.loaded then
+        return
+    end
+    M.present[farmId] = {}
+    for _, u in ipairs(here) do
+        if cfg.rights and M.memo(farmId, u.uid) == nil then
+            M.firstJoin(farm, u)
+        end
+        local record = recordOf(farm, u.id)
+        local text, memo, was = rightsText(record), M.memo(farmId, u.uid), stayed(u)
+        if cfg.rights then
+            if memo ~= nil then
+                M.remember(farmId, u.uid, text)
+            end
+        elseif memo ~= nil then
+            -- ohne Rechte-Schalter nur aufzeichnen. Leer nur, wenn die Rechte vor unseren Augen verschwunden sind,
+            -- nicht weil das Spiel sie beim Hofwechsel geloescht hat.
+            if text ~= "" or (was ~= nil and was.had) then
+                M.remember(farmId, u.uid, text)
+            end
+        elseif record.isFarmManager == true then
+            M.remember(farmId, u.uid, text)    -- der Hofleiter wird immer gemerkt (siehe appoint)
+        end
+        M.present[farmId][u.uid] = {record = record, had = text ~= ""}
     end
 end
 
@@ -486,7 +526,6 @@ function M.check()
         M.load()
     end
     local users = M.users()
-    M.scanAdmins(users)
     prune()
     local done = {}
     M.presentBefore, M.present = M.present or {}, {}
@@ -498,12 +537,21 @@ function M.check()
     end
 end
 
----Hofwechsel: Admins sofort merken, Hoefe gleich nach den Ereignissen des Spiels pruefen
-function M.onFarmChanged()
-    if M.getConfig() ~= nil then
-        M.scanAdmins(M.users())
-        M.due = M.clock + M.AFTER_CHANGE_MS
+---Hofwechsel: wer gewechselt hat, gilt nicht mehr als durchgehend da; Hoefe gleich nach den Ereignissen des Spiels pruefen
+function M.onFarmChanged(player)
+    if M.getConfig() == nil then
+        return
     end
+    if type(player) == "table" and player.userId ~= nil then
+        for _, u in ipairs(M.users()) do
+            if u.id == player.userId then
+                for _, here in pairs(M.present) do
+                    here[u.uid] = nil
+                end
+            end
+        end
+    end
+    M.due = M.clock + M.AFTER_CHANGE_MS
 end
 
 function M.update(dt)
@@ -526,8 +574,9 @@ function M.subscribe()
         return
     end
     if g_messageCenter ~= nil and MessageType ~= nil and MessageType.PLAYER_FARM_CHANGED ~= nil then
-        g_messageCenter:subscribe(MessageType.PLAYER_FARM_CHANGED, function()
-            local ok, err = pcall(M.onFarmChanged)
+        g_messageCenter:subscribe(MessageType.PLAYER_FARM_CHANGED, function(first, second)
+            -- mit Ziel ruft das Spiel (Ziel, Spielfigur)
+            local ok, err = pcall(M.onFarmChanged, second or first)
             if not ok then
                 logOnce("changed", "Warnung: Hofwechsel: %s", tostring(err))
             end
@@ -541,6 +590,141 @@ function M.unsubscribe()
         g_messageCenter:unsubscribeAll(M)
     end
     M.subscribed = false
+end
+
+---------------------------------------------------------------------------------------------------
+-- Haken: Rechte aendern, Rauswurf (nur der Server entscheidet)
+
+---Die Verwaltung hat Rechte geaendert: sofort merken, nicht erst bei der naechsten Pruefung
+function M.onPermissions(event, connection)
+    if g_server == nil or connection == nil or connection:getIsServer() or not M.loaded then
+        return
+    end
+    local cfg = M.getConfig()
+    if cfg == nil or not (cfg.manager or cfg.rights or cfg.found) then
+        return
+    end
+    for _, u in ipairs(M.users()) do
+        if u.id == event.userId and u.farm ~= nil and isRealFarm(u.farm) then
+            local record = recordOf(u.farm, u.id)
+            -- abgelehnt (kein Recht dazu): dann hat das Spiel nichts uebernommen
+            if record == nil or record.permissions ~= event.permissions then
+                return
+            end
+            local text = rightsText(record)
+            if cfg.rights or M.memo(u.farmId, u.uid) ~= nil or record.isFarmManager == true then
+                M.remember(u.farmId, u.uid, text)
+            end
+            local here = (M.present[u.farmId] or {})[u.uid]
+            if here ~= nil then
+                here.had = text ~= ""
+            end
+        end
+    end
+end
+
+---Vor einem moeglichen Rauswurf: wen trifft es, wo steht die Person? nil = kein Rauswurf (auch: sie geht selbst)
+function M.beforeRemoval(source, object, argument)
+    if g_server == nil or not M.loaded or M.getConfig() == nil then
+        return nil
+    end
+    local userId, connection = argument, nil
+    if string.sub(source, -4) == ".run" then
+        userId, connection = object.userId, argument
+        if connection == nil or connection:getIsServer() then
+            return nil
+        end
+    end
+    local target = nil
+    for _, u in ipairs(M.users()) do
+        if u.id == userId then
+            target = u
+        end
+    end
+    if target == nil or target.farm == nil or not isRealFarm(target.farm) then
+        return nil
+    end
+    local record = recordOf(target.farm, userId)
+    if record == nil then
+        return nil
+    end
+    -- wer hat es ausgeloest? Ohne Verbindung: am Server-PC selbst
+    local actor, name = g_currentMission.playerUserId, "Server"
+    if connection ~= nil then
+        if connection == target.connection then
+            return nil
+        end
+        local user = g_currentMission.userManager:getUserByConnection(connection)
+        if user ~= nil then
+            actor, name = user:getId(), tostring(user.getNickname ~= nil and user:getNickname() or "?")
+        else
+            actor = nil
+        end
+    end
+    if actor == userId then
+        return nil
+    end
+    return {source = source, farm = target.farm, userId = userId, uid = target.uid, name = target.name, by = name, record = record}
+end
+
+---Nach dem Ereignis: nur wenn die Person wirklich nicht mehr auf dem Hof steht. Merkstand leer = keine Rechte,
+---und auch kein erneuter erster Beitritt.
+function M.afterRemoval(removal)
+    if recordOf(removal.farm, removal.userId) == removal.record then
+        return false
+    end
+    local farmId = removal.farm.farmId
+    M.remember(farmId, removal.uid, "")
+    if M.present[farmId] ~= nil then
+        M.present[farmId][removal.uid] = nil
+    end
+    log("Rauswurf (%s): %s hat %s aus Hof %d entfernt - keine Rechte beim Wiederkommen", removal.source, removal.by,
+        removal.name, farmId)
+    return true
+end
+
+local function guard(fn, ...)
+    local ok, result = pcall(fn, ...)
+    if not ok then
+        logOnce("hookRun", "Warnung: Mitglieder-Haken: %s", tostring(result))
+        return nil
+    end
+    return result
+end
+
+---"Klasse.Funktion" einhaengen, nur wenn es sie gibt und nur einmal
+local function hook(name, wrapper)
+    local class, method = string.match(name, "^(%w+)%.(%w+)$")
+    local owner = class ~= nil and _G[class] or nil
+    if type(owner) ~= "table" or type(owner[method]) ~= "function" then
+        return false
+    end
+    if M.hooked[name] ~= owner then
+        owner[method] = Utils.overwrittenFunction(owner[method], wrapper)
+        M.hooked[name] = owner
+    end
+    return true
+end
+
+function M.installHooks()
+    local ok, err = pcall(function()
+        hook("PlayerPermissionsEvent.run", function(self, superFunc, connection, ...)
+            superFunc(self, connection, ...)
+            guard(M.onPermissions, self, connection)
+        end)
+        for _, name in ipairs(M.KICK_SOURCES) do
+            hook(name, function(self, superFunc, argument, ...)
+                local removal = guard(M.beforeRemoval, name, self, argument)
+                superFunc(self, argument, ...)
+                if removal ~= nil then
+                    guard(M.afterRemoval, removal)
+                end
+            end)
+        end
+    end)
+    if not ok then
+        log("Warnung: Mitglieder-Haken: %s", tostring(err))
+    end
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -610,7 +794,8 @@ end
 ---Der eigene Hof einer Person: selbst gegruendet, dort Hofleiter oder das einzige Mitglied
 function M.ownFarm(uid, users)
     for _, farm in ipairs(visibleFarms()) do
-        if M.founded[uid] == farm.farmId then
+        -- "*" in der Merkliste: Leiter dort, auch wenn er gerade nicht auf dem Hof steht
+        if M.founded[uid] == farm.farmId or isLeaderMemo(M.memo(farm.farmId, uid)) then
             return farm
         end
         local saved = M.savedMembers(farm)
@@ -621,6 +806,16 @@ function M.ownFarm(uid, users)
         end
     end
     return nil
+end
+
+---Gibt es schon einen Hof mit Mitgliedern? Dann nennt das Fenster zuerst den Beitritt.
+function M.anyFarmWithMembers()
+    for _, farm in ipairs(visibleFarms()) do
+        if #M.savedMembers(farm) > 0 then
+            return true
+        end
+    end
+    return false
 end
 
 ---nil = darf gruenden, sonst der Schluessel der Absage
@@ -795,9 +990,9 @@ function M.finishFound(p)
         tell(user, "memJoinByHand")
         return false, "memJoinByHand"
     end
-    M.setRights(farm, user, true)
-    M.seen[farm.farmId] = M.seen[farm.farmId] or {}
-    M.seen[farm.farmId][user.uid] = true
+    if M.setRights(farm, user, true) then
+        M.remember(farm.farmId, user.uid, rightsText(recordOf(farm, user.id)))
+    end
     log("Hof gegruendet: %s ist Hofleiter von Hof %d (%s)", user.name, farm.farmId, tostring(farm.name))
     tell(user, "memFounded", farm.name)
     for _, other in ipairs(M.users()) do
@@ -862,10 +1057,11 @@ function M.handle(connection, action)
     if action == "found" then
         M.found(user)
     elseif M.foundBlock(user, M.getConfig()) == nil then
+        local together = M.anyFarmWithMembers()
         if connection == nil then
-            M.onOffer()
+            M.onOffer(together)
         else
-            connection:sendEvent(ServerRulesMembersEvent.new("offer"))
+            connection:sendEvent(ServerRulesMembersEvent.new(together and "offerTogether" or "offer"))
         end
     end
 end
@@ -910,8 +1106,9 @@ function M.confirmFound()
     end
 end
 
-function M.onOffer()
+function M.onOffer(together)
     M.client.offer = true
+    M.client.together = together == true
 end
 
 ---Nach dem Laden: einmal fragen, ob ein eigener Hof gegruendet werden soll. Nie ueber einem anderen Fenster.
@@ -944,7 +1141,7 @@ function M.updateClient(dt)
     elseif YesNoDialog ~= nil and g_gui ~= nil and g_gui.getIsGuiVisible ~= nil and not g_gui:getIsGuiVisible()
         and #ServerRulesRoles.dialogQueue == 0 then
         c.done = true
-        ask("memAsk")
+        ask(c.together and "memAskTogether" or "memAsk")
     end
 end
 
@@ -960,7 +1157,7 @@ function M.getSavePath()
 end
 
 function M.load()
-    M.seen, M.founded, M.admins = {}, {}, {}
+    M.seen, M.founded = {}, {}
     M.loaded, M.brokenSource = false, nil
     local path = M.getSavePath()
     if path == nil or not fileExists(path) then
@@ -995,11 +1192,6 @@ function M.load()
             M.founded[uid] = farmId
         end
     end)
-    each("admin", function(_, uid, farmId)
-        if uid ~= nil then
-            M.admins[uid] = farmId or 0
-        end
-    end)
     delete(xml)
     M.loaded = true
 end
@@ -1032,9 +1224,6 @@ function M.save()
     end
     for uid, farmId in pairs(M.founded) do
         entries[#entries + 1] = {"founded", uid, farmId}
-    end
-    for uid, farmId in pairs(M.admins) do
-        entries[#entries + 1] = {"admin", uid, farmId}
     end
     local xml = nil
     local count = {}
@@ -1075,12 +1264,21 @@ function M.logDiagnostics()
     log("Mitspieler ohne Admin: createFarm=%s FarmCreateUpdateEvent=%s PlayerSetFarmEvent=%s PlayerPermissionsEvent=%s Hof-Rechte=%d",
         has(g_farmManager, "createFarm"), has(FarmCreateUpdateEvent, "new"), has(PlayerSetFarmEvent, "new"),
         has(PlayerPermissionsEvent, "new"), #M.rights())
+    local hooks = {}
+    local names = {"PlayerPermissionsEvent.run"}
+    for _, name in ipairs(M.KICK_SOURCES) do
+        names[#names + 1] = name
+    end
+    for _, name in ipairs(names) do
+        hooks[#hooks + 1] = name .. "=" .. tostring(M.hooked[name] ~= nil)
+    end
+    log("Mitspieler ohne Admin: Haken %s", table.concat(hooks, " "))
 end
 
 ---------------------------------------------------------------------------------------------------
--- Ereignis: Spieler -> Server "ask" / "found", Server -> Spieler "offer". Sonst nichts.
+-- Ereignis: Spieler -> Server "ask" / "found", Server -> Spieler "offer" / "offerTogether". Sonst nichts.
 
-local CODES = {"ask", "found", "offer"}
+local CODES = {"ask", "found", "offer", "offerTogether"}
 
 ServerRulesMembersEvent = {}
 local ServerRulesMembersEvent_mt = Class(ServerRulesMembersEvent, Event)
@@ -1117,8 +1315,8 @@ function ServerRulesMembersEvent:run(connection)
     end
     local ok, err = pcall(function()
         if connection:getIsServer() then
-            if self.action == "offer" then
-                M.onOffer()
+            if self.action == "offer" or self.action == "offerTogether" then
+                M.onOffer(self.action == "offerTogether")
             end
         else
             M.handle(connection, self.action)

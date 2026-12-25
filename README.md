@@ -140,15 +140,22 @@ small server that means somebody always has to log in as admin. Three switches (
 <members manager="true" rights="true" found="true" maxFarms="6"/>
 ```
 
-- `manager`: a farm without a manager gets one - the connected member who has been on it the longest. An admin who only
-  stood on a farm for a moment and is now on another one does not lock out the first non-admin member.
+- `manager`: a farm that has **no saved manager at all** gets one - the connected member who has been on it the longest.
+  A manager who is offline or helping on another farm stays the manager; nobody is appointed in the meantime. This also
+  holds for an admin (the game makes an admin manager of every farm he joins). The founder of a farm is always its
+  manager when he joins it, and until he has been there once nobody else is appointed.
 - `rights`: whoever joins a farm **for the first time** gets all farm rights except manager. Only once per farm and
-  player: rights the manager takes away later stay away. Farms with a password work the same way.
+  player: rights the manager takes away later stay away, also if the member leaves the farm right afterwards. Someone who
+  comes back to a farm gets the rights he had there. Someone whom **another person removed** from the farm comes back
+  with no rights. Farms with a password work the same way.
+  Limit: the mod only knows what it has seen. When the switch is turned on in an existing savegame (or after a phase
+  without the mod), a member who has no rights at that moment counts as new and gets the rights once - even if a manager
+  had taken them away before. While the switch is off, changes of already known members are still recorded.
 - `found`: a player without a farm is asked once after loading whether to found an own farm ("Hof <player name>"), and
   finds the same as a button on the page *Unser Hof*. One farm per person, at most `maxFarms` farms on the server.
 
 Everything is decided on the server from the player's connection; the player's game can only ask or request. Who has
-already joined, who founded which farm and who was seen as admin is saved with the savegame
+already joined (with which rights) and who founded which farm is saved with the savegame
 (`serverRules-members.xml`). Players need the same mod version as the server.
 
 ### Storage limits and income of buildings (0.18.0)

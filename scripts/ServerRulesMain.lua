@@ -712,6 +712,8 @@ ServerRulesPallets.installHooks()
 -- items that are not for sale; limits of placed buildings
 ServerRulesHidden.installHooks()
 ServerRulesPlaced.installHooks()
+-- members without admin: changed rights and removal from a farm
+ServerRulesMembers.installHooks()
 
 if FSCareerMissionInfo ~= nil and FSCareerMissionInfo.saveToXMLFile ~= nil then
     FSCareerMissionInfo.saveToXMLFile = Utils.appendedFunction(FSCareerMissionInfo.saveToXMLFile, function(missionInfo, ...)
