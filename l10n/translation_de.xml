@@ -65,6 +65,7 @@
         <text name="sr_board_tab_todo" text="Zu tun"/>
         <text name="sr_board_tab_factories" text="Betriebe"/>
         <text name="sr_board_tab_stables" text="Tiere"/>
+        <text name="sr_board_tab_market" text="Markt"/>
         <text name="sr_board_tab_server" text="Server"/>
         <text name="sr_board_task_input" text="%s fehlt: %s"/>
         <text name="sr_board_task_full" text="Lager voll: %s"/>

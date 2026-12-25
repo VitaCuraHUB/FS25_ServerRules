@@ -843,7 +843,7 @@ local function createFrame()
                 local bg = tab:getDescendantByName("background")
                 if bg ~= nil then bg.getIsSelected = selected end
                 tab.getIsSelected = selected
-                if i == EXTRA and title ~= nil and tab.setText ~= nil then tab:setText(title) end
+                if i == EXTRA and title ~= nil and title ~= T("sr_board_tab_market") and tab.setText ~= nil then tab:setText(title) end
                 if tab.setVisible ~= nil then tab:setVisible(visible) end
             end
             if visible then

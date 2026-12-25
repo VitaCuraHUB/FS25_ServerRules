@@ -19,7 +19,7 @@
                 <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[4]" text="$l10n_sr_board_tab_stables" onClick="onClickTab4">
                     <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
                 </Button>
-                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[5]" text="" onClick="onClickTab5">
+                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[5]" text="$l10n_sr_board_tab_market" onClick="onClickTab5">
                     <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
                 </Button>
                 <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[6]" text="$l10n_sr_board_tab_server" onClick="onClickTab6">
