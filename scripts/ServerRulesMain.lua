@@ -345,6 +345,10 @@ function ServerRules.sendSnapshot(connection)
     end
     ServerRulesRoles.sendState(connection)
     ServerRules.board("sendState", connection)
+    local okH, errH = pcall(ServerRulesOwners.sendHouses, connection)
+    if not okH then
+        ServerRules.log("Warnung: Schlafplaetze: %s", tostring(errH))
+    end
 end
 
 function ServerRules.broadcastSnapshot()

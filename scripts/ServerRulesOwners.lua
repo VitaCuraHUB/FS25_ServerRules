@@ -8,6 +8,10 @@
 --
 -- This runs on the players' games only: every 2 s the owner of these storages is compared with the owner of their
 -- building and set to the same value. Nothing is sent, nothing changes on the server or in the savegame.
+--
+-- Same family: "everybody may sleep here" of a farmhouse on the map (isFreeForAll) is only read from the savegame, so only the
+-- server knows it (PlaceableFarmhouse has no onReadStream). On the players' games such a house belongs to nobody, and as soon as
+-- a player has a farm the sleep key is gone although the bed marker is there. The server tells the players which houses are free.
 
 ServerRulesOwners = {}
 ServerRulesOwners.SCAN_INTERVAL = 2000
@@ -16,6 +20,86 @@ ServerRulesOwners.timer = 0
 ServerRulesOwners.fixed = 0
 ServerRulesOwners.logged = 0
 ServerRulesOwners.warned = false
+ServerRulesOwners.houses = {}           -- player's game: network ids of the farmhouses that are free for everybody
+
+---------------------------------------------------------------------------------------------------
+-- ServerRulesFreeHousesEvent  server -> client  network ids of the farmhouses in which everybody may sleep
+ServerRulesFreeHousesEvent = {}
+local ServerRulesFreeHousesEvent_mt = Class(ServerRulesFreeHousesEvent, Event)
+InitEventClass(ServerRulesFreeHousesEvent, "ServerRulesFreeHousesEvent")
+
+function ServerRulesFreeHousesEvent.emptyNew()
+    return Event.new(ServerRulesFreeHousesEvent_mt)
+end
+
+function ServerRulesFreeHousesEvent.new(ids)
+    local self = ServerRulesFreeHousesEvent.emptyNew()
+    self.ids = ids
+    return self
+end
+
+function ServerRulesFreeHousesEvent:writeStream(streamId, connection)
+    local n = math.min(#self.ids, 255)
+    streamWriteUInt8(streamId, n)
+    for i = 1, n do
+        streamWriteInt32(streamId, self.ids[i])
+    end
+end
+
+function ServerRulesFreeHousesEvent:readStream(streamId, connection)
+    self.ids = {}
+    for _ = 1, streamReadUInt8(streamId) do
+        table.insert(self.ids, streamReadInt32(streamId))
+    end
+    self:run(connection)
+end
+
+function ServerRulesFreeHousesEvent:run(connection)
+    -- only accept it from the server
+    if connection ~= nil and connection:getIsServer() then
+        ServerRulesOwners.houses = self.ids
+        ServerRulesOwners.timer = 0
+    end
+end
+
+---Server: network ids of all farmhouses that are free for everybody
+function ServerRulesOwners.getFreeHouses()
+    local ids = {}
+    if g_currentMission == nil or g_currentMission.placeableSystem == nil or NetworkUtil == nil or NetworkUtil.getObjectId == nil then
+        return ids
+    end
+    for _, placeable in pairs(g_currentMission.placeableSystem.placeables or {}) do
+        if placeable.spec_farmhouse ~= nil and placeable.spec_farmhouse.isFreeForAll == true then
+            local id = NetworkUtil.getObjectId(placeable)
+            if type(id) == "number" then
+                table.insert(ids, id)
+            end
+        end
+    end
+    return ids
+end
+
+---Server: tell one player which houses are free (nothing to tell on most maps)
+function ServerRulesOwners.sendHouses(connection)
+    local ids = ServerRulesOwners.getFreeHouses()
+    if #ids > 0 then
+        connection:sendEvent(ServerRulesFreeHousesEvent.new(ids))
+    end
+end
+
+---Player's game: mark the houses. A house that is not there yet is tried again at the next run.
+function ServerRulesOwners.freeHouses()
+    for i = #ServerRulesOwners.houses, 1, -1 do
+        local house = NetworkUtil.getObject(ServerRulesOwners.houses[i])
+        if house ~= nil then
+            table.remove(ServerRulesOwners.houses, i)
+            if house.spec_farmhouse ~= nil and house.spec_farmhouse.isFreeForAll ~= true then
+                house.spec_farmhouse.isFreeForAll = true
+                ServerRules.log("Schlafen frei fuer alle: %s", tostring(house.configFileName or house.typeName))
+            end
+        end
+    end
+end
 
 ---Storages of a building whose owner the game only updates on the server
 function ServerRulesOwners.getStorages(placeable)
@@ -75,6 +159,9 @@ function ServerRulesOwners.update(dt)
         return
     end
     ServerRulesOwners.timer = ServerRulesOwners.SCAN_INTERVAL
+    if #ServerRulesOwners.houses > 0 then
+        ServerRulesOwners.freeHouses()
+    end
     for _, placeable in pairs(g_currentMission.placeableSystem.placeables or {}) do
         if placeable.spec_silo ~= nil or placeable.spec_siloExtension ~= nil or placeable.spec_manureHeap ~= nil then
             local ok, err = pcall(ServerRulesOwners.fix, placeable)
@@ -91,4 +178,5 @@ function ServerRulesOwners.reset()
     ServerRulesOwners.fixed = 0
     ServerRulesOwners.logged = 0
     ServerRulesOwners.warned = false
+    ServerRulesOwners.houses = {}
 end
