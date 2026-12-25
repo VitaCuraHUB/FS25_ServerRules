@@ -229,8 +229,8 @@
         <text name="sr_goal_wins" text="Schon geschafft"/>
         <text name="sr_goal_streak" text="In Folge"/>
         <text name="sr_goal_months" text="%d Monate"/>
-        <text name="sr_goal_help_missions" text="Es zählen alle Aufträge, die euer Hof bis zum Monatsende erfolgreich beendet. Bei einem Großauftrag zählt jedes Feld."/>
-        <text name="sr_goal_help_sales" text="Es zählt alles, was euer Hof diesen Monat verkauft: Ernte, Waren aus euren Betrieben, Milch, Ballen, Holz und Tiere."/>
+        <text name="sr_goal_help_missions" text="Es zählen alle Aufträge, die euer Hof bis zum Monatsende erfolgreich beendet. Bei Verträgen mit mehreren Arbeiten zählt jede fertige Arbeit."/>
+        <text name="sr_goal_help_sales" text="Es zählt alles, was euer Hof diesen Monat verkauft: Ernte, Waren aus euren Betrieben, Milch, Ballen, Holz und Tiere (Zukauf wird abgezogen)."/>
         <text name="sr_goal_help_factories" text="Ein Betrieb zählt, sobald mindestens eine seiner Herstellungen läuft. Schaut unter &quot;Betriebe&quot; nach, wo Material fehlt oder das Lager voll ist."/>
         <text name="sr_goal_help" text="Das Ziel gilt bis zum Monatswechsel. Klappt es nicht, passiert nichts: Im nächsten Monat kommt ein neues."/>
         <text name="sr_goal_help_done" text="Stark! Die Prämie ist schon auf dem Hofkonto. Im nächsten Monat kommt ein neues Ziel."/>
@@ -248,8 +248,8 @@
         <text name="sr_common_nothingYet" text="noch kein Beitrag"/>
         <text name="sr_common_parts" text="Das haben die Höfe beigetragen"/>
         <text name="sr_common_you" text="%s (ihr)"/>
-        <text name="sr_common_help_sales" text="Es zählt alles, was die Höfe diesen Monat verkaufen: Ernte, Waren aus Betrieben, Milch, Ballen, Holz und Tiere."/>
-        <text name="sr_common_help_missions" text="Es zählen alle Aufträge, die die Höfe diesen Monat erfolgreich beenden. Bei einem Großauftrag zählt jedes Feld."/>
+        <text name="sr_common_help_sales" text="Es zählt alles, was die Höfe diesen Monat verkaufen: Ernte, Waren aus Betrieben, Milch, Ballen, Holz und Tiere (Zukauf wird abgezogen)."/>
+        <text name="sr_common_help_missions" text="Es zählen alle Aufträge, die die Höfe diesen Monat erfolgreich beenden. Bei Verträgen mit mehreren Arbeiten zählt jede fertige Arbeit."/>
         <text name="sr_common_help" text="Schafft ihr es bis zum Monatswechsel, bekommt jeder Hof, der mitgeholfen hat, seinen Teil der Prämie: Wer mehr beigetragen hat, bekommt mehr. Klappt es nicht, passiert nichts."/>
         <text name="sr_common_help_done" text="Stark! Jeder Hof, der mitgeholfen hat, hat seinen Teil der Prämie schon auf dem Konto. Im nächsten Monat kommt ein neues Ziel."/>
         <text name="sr_common_new_sales" text="Neues Ziel für alle Höfe zusammen: für %s € verkaufen (Prämie %s €)"/>

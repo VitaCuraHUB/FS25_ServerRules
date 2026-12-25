@@ -147,6 +147,17 @@ for _ = 1, 10 do B.update(1000) end
 local function got(conn) for _, e in ipairs(conn.events) do if e.message ~= nil and e.message[1]:find("sr_common_new") ~= nil then return true end end return false end
 check("both farms are told", got(CONN.anna) and got(CONN.carl) and not B.failed)
 
+-- buying animals and selling them again is no sale
+do
+    G.farms[1] = { sales = 0 }
+    G.onMoney({ farmId = 1 }, 30000, MoneyType.HARVEST)
+    G.onMoney({ farmId = 1 }, -20000, { statistic = "newAnimalsCost" })
+    G.onMoney({ farmId = 1 }, 20000, { statistic = "soldAnimals" })
+    check("bought animals are deducted from the sales goal", G.farms[1].sales == 30000)
+    G.onMoney({ farmId = 1 }, -90000, { statistic = "newAnimalsCost" })
+    check("never below zero", G.farms[1].sales == 0)
+end
+
 g_currentMission.addMoney, MoneyType, MissionFinishState, g_farmManager.getFarmById = oldMoney, oldType, oldState, oldGetFarm
 env.currentPeriod, env.currentYear = nil, nil
 B.reset()

@@ -229,8 +229,8 @@
         <text name="sr_goal_wins" text="Reached so far"/>
         <text name="sr_goal_streak" text="In a row"/>
         <text name="sr_goal_months" text="%d months"/>
-        <text name="sr_goal_help_missions" text="Every contract your farm finishes until the end of the month counts. In a big contract each field counts."/>
-        <text name="sr_goal_help_sales" text="Everything your farm sells this month counts: harvest, goods from your factories, milk, bales, wood and animals."/>
+        <text name="sr_goal_help_missions" text="Every contract your farm finishes until the end of the month counts. In contracts with several jobs every finished job counts."/>
+        <text name="sr_goal_help_sales" text="Everything your farm sells this month counts: harvest, goods from your factories, milk, bales, wood and animals (animals you buy are deducted)."/>
         <text name="sr_goal_help_factories" text="A factory counts as soon as at least one of its productions runs. Look under &quot;Factories&quot; where material is missing or the store is full."/>
         <text name="sr_goal_help" text="The goal is valid until the month changes. If you miss it, nothing happens: next month brings a new one."/>
         <text name="sr_goal_help_done" text="Great! The bonus is already in the farm account. Next month brings a new goal."/>
@@ -248,8 +248,8 @@
         <text name="sr_common_nothingYet" text="nothing added yet"/>
         <text name="sr_common_parts" text="What the farms added"/>
         <text name="sr_common_you" text="%s (you)"/>
-        <text name="sr_common_help_sales" text="Everything the farms sell this month counts: harvest, goods from factories, milk, bales, wood and animals."/>
-        <text name="sr_common_help_missions" text="Every contract the farms finish this month counts. In a big contract each field counts."/>
+        <text name="sr_common_help_sales" text="Everything the farms sell this month counts: harvest, goods from factories, milk, bales, wood and animals (animals you buy are deducted)."/>
+        <text name="sr_common_help_missions" text="Every contract the farms finish this month counts. In contracts with several jobs every finished job counts."/>
         <text name="sr_common_help" text="If you make it before the month changes, every farm that helped gets its part of the bonus: whoever added more gets more. If you miss it, nothing happens."/>
         <text name="sr_common_help_done" text="Great! Every farm that helped already has its part of the bonus. Next month brings a new goal."/>
         <text name="sr_common_new_sales" text="New goal for all farms together: sell goods for %s € (bonus %s €)"/>

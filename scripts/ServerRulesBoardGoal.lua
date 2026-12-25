@@ -136,9 +136,11 @@ function G.update(farmId, snap)
     return out
 end
 
----Server: money came in
+---Server: money came in. Buying animals counts against the goal: buying and selling the same animals is no sale
 function G.onMoney(farm, amount, moneyType)
-    if g_server == nil or type(amount) ~= "number" or amount <= 0 or type(moneyType) ~= "table" or not G.SALES[moneyType.statistic or ""] then return end
+    local statistic = type(moneyType) == "table" and moneyType.statistic or ""
+    local isPurchase = statistic == "newAnimalsCost" and type(amount) == "number" and amount < 0
+    if g_server == nil or type(amount) ~= "number" or not isPurchase and (amount <= 0 or not G.SALES[statistic]) then return end
     local farmId = farm.farmId
     if not B.isRealFarm(farmId) then return end
     local g = G.farms[farmId]
@@ -148,8 +150,8 @@ function G.onMoney(farm, amount, moneyType)
     end
     local month = G.month()
     if g.salesMonth ~= month then g.prevSales, g.sales, g.salesMonth = g.sales or 0, 0, month end
-    g.sales = (g.sales or 0) + amount
-    if g.kind == "sales" and g.month == month and not g.done then g.progress = g.progress + amount end
+    g.sales = math.max(0, (g.sales or 0) + amount)
+    if g.kind == "sales" and g.month == month and not g.done then g.progress = math.max(0, g.progress + amount) end
     ServerRulesBoardCommon.add(farmId, "sales", amount)
 end
 
