@@ -116,6 +116,16 @@
         <text name="sr_board_rule_markers" text="The farms are marked on the map."/>
         <text name="sr_board_rule_icons" text="Vehicles have their own symbols on the map."/>
         <text name="sr_board_rule_save" text="The server saves when the last player leaves."/>
+        <text name="sr_board_btn_found" text="Found a farm"/>
+        <text name="sr_board_noFarm" text="You do not have a farm yet"/>
+        <text name="sr_board_noFarm_text" text="Found your own farm with the button below, or join a farm in the multiplayer menu."/>
+        <text name="sr_board_rule_members_m" text="For members: a farm without a manager gets one by itself."/>
+        <text name="sr_board_rule_members_r" text="For members: newcomers may do everything on the farm except manage it."/>
+        <text name="sr_board_rule_members_f" text="For members: players without a farm can found one themselves."/>
+        <text name="sr_board_rule_members_mr" text="For members: newcomers may do everything on the farm except manage it, and a farm without a manager gets one by itself."/>
+        <text name="sr_board_rule_members_mf" text="For members: a farm without a manager gets one by itself, and players without a farm can found one."/>
+        <text name="sr_board_rule_members_rf" text="For members: newcomers may do everything on the farm except manage it, and players without a farm can found one."/>
+        <text name="sr_board_rule_members_mrf" text="For members: newcomers may do everything except manage the farm, a farm without a manager gets one, and without a farm you can found one."/>
         <text name="sr_board_btn_claim" text="I'll do it"/>
         <text name="sr_board_btn_release" text="Never mind"/>
         <text name="sr_board_btn_new" text="New task"/>

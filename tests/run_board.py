@@ -6,7 +6,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(here, "run.py"), encoding="utf-8").read()
 exec(src.split("mod_desc = ")[0], globals())
 files = ["tests/stubs.lua", "tests/board_stubs.lua", "scripts/ServerRulesBoard.lua", "scripts/ServerRulesBoardData.lua", "scripts/ServerRulesBoardFields.lua",
-         "scripts/ServerRulesBoardGoal.lua", "scripts/ServerRulesBoardCommon.lua", "scripts/ServerRulesBoardEvents.lua", "scripts/ServerRulesBoardMenu.lua", "tests/board.lua", "tests/board_fields.lua", "tests/board_goal.lua", "tests/board_common.lua", "tests/board_players.lua", "tests/board_menu_nav.lua"]
+         "scripts/ServerRulesBoardGoal.lua", "scripts/ServerRulesBoardCommon.lua", "scripts/ServerRulesBoardEvents.lua", "scripts/ServerRulesBoardMenu.lua", "tests/board.lua", "tests/board_fields.lua", "tests/board_goal.lua", "tests/board_common.lua", "tests/board_players.lua", "tests/board_menu_nav.lua", "tests/board_members.lua"]
 
 def texts(lang):
     root = ET.parse(os.path.join(ROOT, "l10n", "translation_%s.xml" % lang)).getroot()
@@ -32,6 +32,9 @@ try:
     for i in range(1, len(g.FAILS) + 1):
         print("FEHLER:", g.FAILS[i])
     missing = check_texts()
+    # the sentence about members is chosen by name at run time: every combination needs its text
+    missing += [n for n in ("sr_board_rule_members_" + f for f in ("m", "r", "f", "mr", "mf", "rf", "mrf"))
+                if n not in texts("de") or n not in texts("en")]
     for name in missing:
         print("FEHLER: Text", name)
     g.RESULT_OK, g.RESULT_FAILED = g.RESULT_OK + (0 if missing else 1), g.RESULT_FAILED + len(missing)

@@ -483,6 +483,15 @@ function ServerRules.onAllLoaded()
     ServerRulesHidden.protect("Auftragsfahrzeuge", ServerRulesHidden.refreshMissions)
     -- roles first: even with a broken settings file the assignment must not get lost
     local n = ServerRulesRoles.load()
+    -- farms without admin (I members): remembered first joins, founders, admins
+    local okM, errM = pcall(function()
+        ServerRulesMembers.load()
+        ServerRulesMembers.subscribe()
+        ServerRulesMembers.logDiagnostics()
+    end)
+    if not okM then
+        ServerRules.log("Warnung: Mitspieler ohne Admin: %s", tostring(errM))
+    end
     if ServerRules.settings == nil then
         ServerRules.log("Rollen: %d Hoefe mit Rolle (Einstellungen fehlen oder sind fehlerhaft)", n)
         return
@@ -515,6 +524,8 @@ function listener:deleteMap()
     ServerRulesRoles.brokenSource = nil
     pcall(ServerRulesFarms.delete)
     pcall(ServerRulesSave.unsubscribe)
+    pcall(ServerRulesMembers.unsubscribe)
+    pcall(ServerRulesMembers.reset)
     pcall(ServerRulesUsedMarket.reset)
     pcall(ServerRulesMapIcons.reset)
     pcall(ServerRulesHandCarry.reset)
@@ -557,6 +568,15 @@ function listener:update(dt)
     if ServerRules.isGameRunning() then
         ServerRulesVehicles.update(dt)
         ServerRules.board("update", dt)
+        -- the player's game: offer to found a farm (never while loading or over another window).
+        -- gameStarted and not isGameRunning: a hosting player counts as "running" while still loading
+        if g_client ~= nil and ServerRules.gameStarted then
+            local okC, errC = pcall(ServerRulesMembers.updateClient, dt)
+            if not okC and not ServerRulesMembers.clientWarned then
+                ServerRulesMembers.clientWarned = true
+                ServerRules.log("Warnung: Hof gruenden: %s", tostring(errC))
+            end
+        end
     end
     local okF, errF = true, nil
     if ServerRules.isGameRunning() then
@@ -599,6 +619,11 @@ function listener:update(dt)
         ServerRulesProductions.update(dt)
         ServerRulesBuild.update(dt)
         pcall(ServerRulesSave.update, dt)
+        local okM, errM = pcall(ServerRulesMembers.update, dt)
+        if not okM and not ServerRulesMembers.warned then
+            ServerRulesMembers.warned = true
+            ServerRules.log("Warnung: Mitspieler ohne Admin: %s", tostring(errM))
+        end
         local okU, errU = pcall(ServerRulesUsedMarket.update, dt)
         if not okU and not ServerRulesUsedMarket.warned then
             ServerRulesUsedMarket.warned = true
@@ -694,6 +719,10 @@ if FSCareerMissionInfo ~= nil and FSCareerMissionInfo.saveToXMLFile ~= nil then
             local ok, err = pcall(ServerRulesRoles.save)
             if not ok then
                 ServerRules.log("FEHLER beim Speichern der Rollen: %s", tostring(err))
+            end
+            local okM, errM = pcall(ServerRulesMembers.save)
+            if not okM then
+                ServerRules.log("FEHLER beim Speichern der Mitglieder: %s", tostring(errM))
             end
             ServerRules.board("onSave")
         end

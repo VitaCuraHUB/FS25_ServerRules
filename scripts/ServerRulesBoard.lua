@@ -270,6 +270,10 @@ function B.serverRuleLines()
     for _, r in pairs(s.fillTypeRules or {}) do goods = goods or (type(r) == "table" and r.priceFactor ~= nil and r.priceFactor ~= 1) end
     add(goods, "sr_board_rule_goods")
     add(s.roles ~= nil and #s.roles > 0, "sr_board_rule_roles")
+    -- one sentence about what counts for members (m = farm manager, r = rights, f = found a farm)
+    local mem = s.members
+    local flags = mem == nil and "" or (mem.manager and "m" or "") .. (mem.rights and "r" or "") .. (mem.found and "f" or "")
+    add(flags ~= "", "sr_board_rule_members_" .. flags)
     add(s.usedMarket ~= nil and s.usedMarket.enabled ~= false, "sr_board_rule_used")
     add(s.handCarry == true or (type(s.handCarry) == "table" and s.handCarry.enabled ~= false), "sr_board_rule_carry",
         type(s.handCarry) == "table" and s.handCarry.maxMass or ServerRulesHandCarry.DEFAULT_MAX_MASS)

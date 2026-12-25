@@ -131,6 +131,26 @@ Two more things changed for all factories:
 - Goods that a building **only passes on** (a distributor: output = input of the same recipe) cannot be sold directly from it. Otherwise
   cheap goods from the shop would turn into money without any work. Spreading them to other buildings works as before.
 
+### Members without an admin (0.20.0)
+
+The game only lets an admin create a farm, and whoever joins a farm has no rights until a farm manager grants them. On a
+small server that means somebody always has to log in as admin. Three switches (all off by default) change that:
+
+```xml
+<members manager="true" rights="true" found="true" maxFarms="6"/>
+```
+
+- `manager`: a farm without a manager gets one - the connected member who has been on it the longest. An admin who only
+  stood on a farm for a moment and is now on another one does not lock out the first non-admin member.
+- `rights`: whoever joins a farm **for the first time** gets all farm rights except manager. Only once per farm and
+  player: rights the manager takes away later stay away. Farms with a password work the same way.
+- `found`: a player without a farm is asked once after loading whether to found an own farm ("Hof <player name>"), and
+  finds the same as a button on the page *Unser Hof*. One farm per person, at most `maxFarms` farms on the server.
+
+Everything is decided on the server from the player's connection; the player's game can only ask or request. Who has
+already joined, who founded which farm and who was seen as admin is saved with the savegame
+(`serverRules-members.xml`). Players need the same mod version as the server.
+
 ### Storage limits and income of buildings (0.18.0)
 
 ```xml

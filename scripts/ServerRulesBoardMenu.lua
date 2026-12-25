@@ -166,6 +166,10 @@ function U.entries(tab, model)
         return list
     end
     if tab == "todo" then
+        local hofless = U.canFound()
+        if hofless then
+            entry({ title = T("sr_board_noFarm"), status = "", rows = { { "text", T("sr_board_noFarm_text") } } })
+        end
         local own, auto, fields, fieldByName = {}, {}, {}, {}
         for _, f in ipairs(model.fields) do fieldByName[f.name] = f end
         for _, t in ipairs(model.tasks) do
@@ -210,7 +214,7 @@ function U.entries(tab, model)
         addTasks(fields, T("sr_board_group_fields"))
         if more > 0 then entry({ title = T("sr_board_moreFields", more), status = T("sr_board_seeFields"), rows = { { "text", T("sr_board_moreFields_text") } } }) end
         addTasks(own, T("sr_board_group_own"))
-        if #auto + #fields + #own == 0 then entry({ title = T("sr_board_nothing"), status = "", rows = { { "text", T("sr_board_nothing_text") } } }) end
+        if #auto + #fields + #own == 0 and not hofless then entry({ title = T("sr_board_nothing"), status = "", rows = { { "text", T("sr_board_nothing_text") } } }) end
     elseif tab == "fields" then
         local byId = {}
         for _, t in ipairs(model.tasks) do byId[t.id] = t end
@@ -404,6 +408,8 @@ end
 function U.buttons(tab, entry, isAdmin, model)
     local list = {}
     local function add(id, key, run) list[#list + 1] = { id = id, text = T(key), run = run } end
+    local hofless = U.canFound()
+    if hofless then add("found", "sr_board_btn_found", function() ServerRulesMembers.confirmFound() end) end
     if model.disabled then return list end
     if tab == "todo" or tab == "fields" then
         local t = entry ~= nil and entry.task or nil
@@ -411,7 +417,7 @@ function U.buttons(tab, entry, isAdmin, model)
             if t.claimedBy == "" then add("claim", "sr_board_btn_claim", function() B.send("claim", t.id) end)
             elseif t.mine then add("release", "sr_board_btn_release", function() B.send("release", t.id) end) end
         end
-        if tab == "todo" then add("add", "sr_board_btn_new", U.askNew) end
+        if tab == "todo" and not hofless then add("add", "sr_board_btn_new", U.askNew) end
         if t ~= nil and t.own and t.edit then
             add("done", "sr_board_btn_done", function() B.send("done", t.id) end)
             add("delete", "sr_board_btn_delete", function()
@@ -428,6 +434,11 @@ function U.buttons(tab, entry, isAdmin, model)
         if U.isMarked(entry) then add("unmark", "sr_board_btn_unmark", function() U.unmark(entry) end) end
     end
     return list
+end
+
+---A player without a farm may found one (switch of the server)
+function U.canFound()
+    return ServerRulesMembers ~= nil and ServerRulesMembers.canOfferFound()
 end
 
 function U.hasRoles()

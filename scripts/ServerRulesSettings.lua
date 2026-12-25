@@ -16,6 +16,7 @@
 --   <incomes><income item="FS25_Example/solar.xml" factor="0.5"/></incomes>     (see ServerRulesPlaced.lua)
 --   <buying minFactor="1.1"/>                                                   (see ServerRulesBuying.lua)
 --   <courseplay moveInfoWindow="false"/>                                        (see ServerRulesCourseplay.lua)
+--   <members manager="true" rights="true" found="true" maxFarms="6"/>           (see ServerRulesMembers.lua)
 -- </serverRules>
 --
 -- Criteria (all given ones must match): item, mod, category, brand, species (vehicle|placeable|handTool),
@@ -156,6 +157,9 @@ function ServerRulesSettings.loadAll(dir)
     if merged.handCarry == nil then
         merged.handCarry = auto.handCarry
     end
+    if merged.members == nil then
+        merged.members = auto.members
+    end
     if merged.hiddenNpcs == nil then
         merged.hiddenNpcs = auto.hiddenNpcs
     end
@@ -227,6 +231,10 @@ function ServerRulesSettings.load(path)
     settings.vehicleIcons = getXMLBool(xml, "serverRules.mapIcons#vehicles")
     -- <handCarry enabled="true" maxMass="5"/>: carry all pallets, big bags and bales by hand
     settings.handCarry = ServerRulesHandCarry.readSettings(xml, "serverRules.handCarry")
+    -- <members manager="true" rights="true" found="true" maxFarms="6"/>: farms without admin (default off)
+    if ServerRulesMembers ~= nil then
+        settings.members = ServerRulesMembers.readSettings(xml, "serverRules.members")
+    end
     -- <build landscapeBuildingAreas="true"/>: terraform/paint also inside the placement area of buildings
     settings.landscapeBuildingAreas = getXMLBool(xml, "serverRules.build#landscapeBuildingAreas")
     -- <build levelToBuilding="true" rampWidth="6" rampSlope="25"/>: match the ground to a building (admin, server only)
@@ -625,6 +633,10 @@ function ServerRulesSettings.serializeRules(settings)
     if settings.hiddenNpcs ~= nil and settings.hiddenNpcs ~= "" then
         table.insert(lines, table.concat({"N", enc(settings.hiddenNpcs)}, SEP))
     end
+    local mem = settings.members
+    if mem ~= nil then
+        table.insert(lines, table.concat({"U", mem.manager and "1" or "0", mem.rights and "1" or "0", mem.found and "1" or "0", enc(mem.maxFarms)}, SEP))
+    end
     if ServerRulesRoles ~= nil then
         ServerRulesRoles.serialize(settings, lines)
     end
@@ -669,6 +681,8 @@ function ServerRulesSettings.deserializeRules(text)
             rules.board = {enabled = f[2] == "1", warnings = f[3] == "1"}
         elseif f[1] == "N" then
             rules.hiddenNpcs = dec(f[2])
+        elseif f[1] == "U" then
+            rules.members = {manager = f[2] == "1", rights = f[3] == "1", found = f[4] == "1", maxFarms = decNum(f[5])}
         elseif f[1] == "F" then
             table.insert(rules.fillTypeRules, {name = dec(f[2]), priceFactor = decNum(f[3]), forceDirectSell = f[4] == "1"})
         elseif ServerRulesRoles ~= nil and string.sub(f[1] or "", 1, 1) == "R" then

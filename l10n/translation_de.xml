@@ -116,6 +116,16 @@
         <text name="sr_board_rule_markers" text="Die Höfe sind auf der Karte markiert."/>
         <text name="sr_board_rule_icons" text="Fahrzeuge haben eigene Symbole auf der Karte."/>
         <text name="sr_board_rule_save" text="Der Server speichert, sobald der letzte Spieler geht."/>
+        <text name="sr_board_btn_found" text="Hof gründen"/>
+        <text name="sr_board_noFarm" text="Ihr habt noch keinen Hof"/>
+        <text name="sr_board_noFarm_text" text="Gründet einen eigenen Hof mit dem Knopf unten, oder tretet im Mehrspieler-Menü einem Hof bei."/>
+        <text name="sr_board_rule_members_m" text="Für Mitglieder: Ein Hof ohne Leiter bekommt von selbst einen."/>
+        <text name="sr_board_rule_members_r" text="Für Mitglieder: Wer neu dazukommt, darf auf dem Hof alles außer ihn leiten."/>
+        <text name="sr_board_rule_members_f" text="Für Mitglieder: Wer noch keinen Hof hat, kann selbst einen gründen."/>
+        <text name="sr_board_rule_members_mr" text="Für Mitglieder: Wer neu dazukommt, darf auf dem Hof alles außer ihn leiten, und ein Hof ohne Leiter bekommt von selbst einen."/>
+        <text name="sr_board_rule_members_mf" text="Für Mitglieder: Ein Hof ohne Leiter bekommt von selbst einen, und wer noch keinen Hof hat, kann einen gründen."/>
+        <text name="sr_board_rule_members_rf" text="Für Mitglieder: Wer neu dazukommt, darf auf dem Hof alles außer ihn leiten, und wer noch keinen Hof hat, kann einen gründen."/>
+        <text name="sr_board_rule_members_mrf" text="Für Mitglieder: Neue dürfen alles außer den Hof leiten, ein Hof ohne Leiter bekommt einen, und ohne Hof kann man selbst einen gründen."/>
         <text name="sr_board_btn_claim" text="Übernehme ich"/>
         <text name="sr_board_btn_release" text="Doch nicht"/>
         <text name="sr_board_btn_new" text="Neue Aufgabe"/>

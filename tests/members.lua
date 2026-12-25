@@ -1,0 +1,593 @@
+-- Mitspieler ohne Admin (0.20.0): Hofleiter, erste Rechte, eigener Hof, Fenster, Speichern.
+-- Das Hofsystem des Spiels ist nachgestellt wie gemessen (25.12.2026) und wie im Quelltext von PlayerSetFarmEvent.
+local function check(name, cond)
+    if cond then
+        RESULT_OK = RESULT_OK + 1
+    else
+        RESULT_FAILED = RESULT_FAILED + 1
+        NETFAIL[#NETFAIL + 1] = "Mitglieder: " .. name
+    end
+end
+local M = ServerRulesMembers
+
+local globals = {"g_farmManager", "g_currentMission", "g_server", "g_client", "g_dedicatedServer", "g_time", "g_gui", "Farm", "FarmManager",
+    "PlayerSetFarmEvent", "FarmCreateUpdateEvent", "PlayerPermissionsEvent", "YesNoDialog", "g_messageCenter", "MessageType"}
+local saved = {}
+for _, n in ipairs(globals) do saved[n] = _G[n] end
+local oldSettings, oldQueue, oldDirAdmins, oldClientRules = ServerRules.settings, ServerRulesRoles.dialogQueue, ServerRulesSave.admins, ServerRules.client.rules
+
+local RIGHTS = {"buyVehicle", "sellVehicle", "buyPlaceable", "sellPlaceable", "manageRights", "manageContracts", "hireAssistants", "tradeAnimals",
+    "cutTrees", "createFields", "landscaping", "transferMoney", "updateFarm", "manageProductions", "farmManagement", "resetVehicle", "sleep"}
+Farm = {PERMISSIONS = RIGHTS, COLORS = {1, 2, 3, 4, 5, 6, 7, 8}}
+FarmManager = {SPECTATOR_FARM_ID = 0, MAX_NUM_FARMS = 8}
+g_dedicatedServer, g_client, g_time = {}, nil, 500000
+ServerRulesSave.admins = {}
+ServerRulesRoles.dialogQueue = {}
+
+local farms, USERS, SENT, players
+local function makeFarm(id, name, color)
+    local farm = {farmId = id, name = name, color = color, players = {}, userIdToPlayer = {}, isSpectator = id == 0}
+    function farm:addUser(userId, uid, master)
+        local record
+        for _, p in ipairs(self.players) do if p.uniqueUserId == uid then record = p end end
+        if record == nil then
+            record = {uniqueUserId = uid, permissions = {}, isFarmManager = false}
+            table.insert(self.players, record)
+        end
+        if master then
+            record.isFarmManager = true
+            for _, r in ipairs(RIGHTS) do record.permissions[r] = true end
+        end
+        self.userIdToPlayer[userId] = record
+    end
+    function farm:removeUser(userId) self.userIdToPlayer[userId] = nil end
+    function farm:isUserFarmManager(userId) return self.userIdToPlayer[userId] ~= nil and self.userIdToPlayer[userId].isFarmManager == true end
+    farms[id] = farm
+    return farm
+end
+
+local CREATE_DIRECT = true
+g_farmManager = {
+    getFarms = function() local list = {} for i = 0, 15 do if farms[i] ~= nil then list[#list + 1] = farms[i] end end return list end,
+    getFarmById = function(_, id) return farms[id] end,
+    getFarmByUserId = function(_, userId)
+        for i = 1, 15 do if farms[i] ~= nil and farms[i].userIdToPlayer[userId] ~= nil then return farms[i] end end
+        return farms[0]
+    end,
+    createFarm = function(_, name, color, password, farmId)
+        if not CREATE_DIRECT then return nil, "geht nicht" end
+        local farm = makeFarm(farmId, name, color)
+        farm.password = password
+        return farm
+    end,
+}
+
+local function user(id, nick, master)
+    local u = {id = id, uid = "uid" .. nick, nick = nick, master = master == true}
+    u.connection = {events = {}, sendEvent = function(self, e) table.insert(self.events, e) end, getIsServer = function() return false end}
+    u.getId = function() return u.id end
+    u.getUniqueUserId = function() return u.uid end
+    u.getNickname = function() return u.nick end
+    u.getConnection = function() return u.connection end
+    u.getIsMasterUser = function() return u.master end
+    u.setFinancesVersionCounter = function() end
+    return u
+end
+
+local userManager = {
+    getUsers = function() return USERS end,
+    getUserByConnection = function(_, c) for _, u in ipairs(USERS) do if u.connection == c then return u end end return nil end,
+    getUserByUserId = function(_, id) for _, u in ipairs(USERS) do if u.id == id then return u end end return nil end,
+}
+
+FarmCreateUpdateEvent = {new = function(name, color, password, farmId)
+    local e = {kind = "farm", name = name, color = color, password = password, farmId = farmId}
+    e.run = function(self, connection)
+        -- der Admin-Weg: ohne Admin passiert nichts
+        local u = g_currentMission.userManager:getUserByConnection(connection)
+        if u == nil or not u:getIsMasterUser() then return end
+        local id = 1
+        while farms[id] ~= nil do id = id + 1 end
+        makeFarm(id, self.name, self.color)
+        g_server:broadcastEvent(FarmCreateUpdateEvent.new(self.name, self.color, nil, id))
+    end
+    return e
+end}
+PlayerSetFarmEvent = {new = function(player, farmId, password)
+    return {run = function(_, connection)
+        assert(not connection:getIsServer())
+        local farm = farms[farmId]
+        local u = g_currentMission.userManager:getUserByUserId(player.userId)
+        if farm == nil or not (u:getIsMasterUser() or farm.password == nil or farm.password == password) then return end
+        local old = farms[player.farmId]
+        old:removeUser(u.id)
+        player.farmId = farmId
+        farm:addUser(u.id, u.uid, u:getIsMasterUser())
+        connection:sendEvent({kind = "answer", farmId = farmId})
+        g_server:broadcastEvent({kind = "switched", farmId = farmId, userId = u.id})
+    end}
+end}
+PlayerPermissionsEvent = {new = function(userId, permissions, manager)
+    local copy = {}
+    for k, v in pairs(permissions) do copy[k] = v end
+    return {kind = "perm", userId = userId, permissions = copy, manager = manager}
+end}
+
+local mission = {userManager = userManager, getServerUserId = function() return 1 end,
+    playerSystem = {getPlayerByUserId = function(_, id) return players[id] end},
+    missionInfo = {savegameDirectory = TMP .. "/savegame-members"}}
+createFolder(TMP .. "/savegame-members")
+createFolder(TMP .. "/savegame-members2")
+
+local function world(cfg)
+    farms, USERS, SENT, players = {}, {}, {}, {}
+    makeFarm(0, "Zuschauer", 0)
+    g_currentMission = mission
+    mission.missionInfo.savegameDirectory = TMP .. "/savegame-members"
+    removeFile(TMP .. "/savegame-members/serverRules-members.xml")
+    g_server = {broadcastEvent = function(_, e) table.insert(SENT, e) end}
+    ServerRules.settings = {members = cfg or {manager = true, rights = true, found = true, maxFarms = 6}}
+    CREATE_DIRECT = true
+    M.reset()
+    M.load()
+end
+local function online(u, farmId)
+    table.insert(USERS, u)
+    players[u.id] = {userId = u.id, farmId = 0}
+    if farmId ~= nil and farmId ~= 0 then
+        players[u.id].farmId = farmId
+        farms[farmId]:addUser(u.id, u.uid, u.master)
+    end
+    return u
+end
+local function move(u, farmId)
+    local old = players[u.id].farmId
+    farms[old]:removeUser(u.id)
+    players[u.id].farmId = farmId
+    if farmId ~= 0 then farms[farmId]:addUser(u.id, u.uid, u.master) end
+end
+local function leave(u)
+    farms[players[u.id].farmId]:removeUser(u.id)
+    for i, x in ipairs(USERS) do if x == u then table.remove(USERS, i) break end end
+end
+local function count(kind, list)
+    local n = 0
+    for _, e in ipairs(list or SENT) do if e.kind == kind then n = n + 1 end end
+    return n
+end
+local function record(farmId, u)
+    for _, p in ipairs(farms[farmId].players) do if p.uniqueUserId == u.uid then return p end end
+    return nil
+end
+local function allRights(r)
+    for _, right in ipairs(RIGHTS) do if r.permissions[right] ~= true then return false end end
+    return true
+end
+local function noRights(r)
+    for _, v in pairs(r.permissions) do if v == true then return false end end
+    return true
+end
+local function step(ms) M.update(ms or M.CHECK_MS) end
+
+-- Einstellungen -------------------------------------------------------------------------------------
+do
+    local dir = ServerRules.getSettingsDirectory()
+    createFolder(TMP .. "/modSettings/")
+    createFolder(dir)
+    local path = TMP .. "/members-settings.xml"
+    writeFile(path, "<serverRules version=\"1\"><members manager=\"true\" found=\"true\" maxFarms=\"4\"/></serverRules>")
+    local s = ServerRulesSettings.load(path)
+    check("Schalter gelesen", s.members.manager == true and s.members.found == true and s.members.rights == false and s.members.maxFarms == 4)
+    writeFile(path, "<serverRules version=\"1\"><members rights=\"true\"/></serverRules>")
+    local r = ServerRulesSettings.load(path)
+    check("Vorgabe maxFarms 6, Rest aus", r.members.maxFarms == 6 and r.members.manager == false and r.members.found == false and r.members.rights == true)
+    writeFile(path, "<serverRules version=\"1\"></serverRules>")
+    check("ohne Element nichts", ServerRulesSettings.load(path).members == nil)
+    local back = ServerRulesSettings.deserializeRules(ServerRulesSettings.serializeRules(s))
+    check("uebertragen", back.members ~= nil and back.members.manager and back.members.found and not back.members.rights and back.members.maxFarms == 4)
+    check("ohne Schalter nichts uebertragen", ServerRulesSettings.deserializeRules(ServerRulesSettings.serializeRules({})).members == nil)
+    local auto, manual = dir .. ServerRulesSettings.AUTO_FILENAME, dir .. ServerRules.SETTINGS_FILENAME
+    local oldAuto, oldManual = fileExists(auto), fileExists(manual)
+    if not oldAuto and not oldManual then
+        writeFile(auto, "<serverRules version=\"1\"><members manager=\"true\" rights=\"true\" found=\"true\"/></serverRules>")
+        writeFile(manual, "<serverRules version=\"1\"></serverRules>")
+        check("Auto-Datei gilt", ServerRulesSettings.loadAll(dir).members.found == true)
+        writeFile(manual, "<serverRules version=\"1\"><members manager=\"true\"/></serverRules>")
+        check("Handdatei gewinnt", ServerRulesSettings.loadAll(dir).members.found == false)
+        removeFile(auto)
+        removeFile(manual)
+    end
+end
+
+-- Ereignis: nur ein Byte, kein Hof und kein Name
+do
+    for _, action in ipairs({"ask", "found", "offer"}) do
+        local stream = {}
+        ServerRulesMembersEvent.new(action):writeStream(stream, nil)
+        check("Ereignis ein Wert " .. action, #stream == 1)
+        local got = ServerRulesMembersEvent.emptyNew()
+        got.run = function() end
+        got:readStream(stream, nil)
+        check("Ereignis " .. action, got.action == action)
+    end
+    local stream = {99}
+    local got = ServerRulesMembersEvent.emptyNew()
+    check("Unsinn wird nicht ausgefuehrt", pcall(got.readStream, got, stream, {getIsServer = function() return false end}) and got.action == nil)
+end
+
+-- R1 Hofleiter --------------------------------------------------------------------------------------
+do
+    world({manager = true, maxFarms = 6})
+    makeFarm(1, "Hof A", 1)
+    local ben = online(user(11, "Ben"), 1)
+    check("vorher kein Leiter, keine Rechte", not record(1, ben).isFarmManager and noRights(record(1, ben)))
+    step()
+    check("einziges Mitglied wird Hofleiter", record(1, ben).isFarmManager and allRights(record(1, ben)))
+    local e = SENT[#SENT]
+    local full = e ~= nil and e.kind == "perm" and e.userId == 11 and e.manager == true
+    for _, right in ipairs(RIGHTS) do full = full and e.permissions[right] == true end
+    check("Ereignis an alle, alle 17 Rechte", full)
+    local n = #SENT
+    step() step()
+    check("nur einmal", #SENT == n)
+    check("Merkliste ohne Rechte-Schalter leer", next(M.seen) == nil)
+
+    world({manager = false, rights = false, found = true, maxFarms = 6})
+    makeFarm(1, "Hof A", 1)
+    ben = online(user(11, "Ben"), 1)
+    step()
+    check("Schalter aus: kein Leiter", not record(1, ben).isFarmManager and #SENT == 0)
+
+    world()
+    ServerRules.settings = {}
+    makeFarm(1, "Hof A", 1)
+    ben = online(user(11, "Ben"), 1)
+    step()
+    check("ohne Element passiert nichts", noRights(record(1, ben)) and #SENT == 0)
+
+    -- mehrere ohne Leiter: wer am laengsten dabei ist und verbunden
+    world({manager = true, maxFarms = 6})
+    makeFarm(1, "Hof A", 1)
+    local alt = user(10, "Alt")
+    farms[1]:addUser(10, alt.uid, false)    -- gespeichert, aber nicht da
+    farms[1]:removeUser(10)
+    local erst = online(user(12, "Erst"), 1)
+    local dann = online(user(11, "Dann"), 1)
+    step()
+    check("am laengsten dabei und verbunden", record(1, erst).isFarmManager and not record(1, dann).isFarmManager and not record(1, alt).isFarmManager)
+
+    -- ein Leiter, der gerade nicht da ist, bleibt der Leiter
+    world({manager = true, maxFarms = 6})
+    makeFarm(1, "Hof A", 1)
+    farms[1]:addUser(10, "uidChef", false)
+    farms[1].players[1].isFarmManager = true
+    farms[1]:removeUser(10)
+    local ben2 = online(user(11, "Ben"), 1)
+    step()
+    check("abwesender Leiter zaehlt", not record(1, ben2).isFarmManager)
+
+    -- Admin nur kurz im Hof
+    world({manager = true, maxFarms = 6})
+    makeFarm(1, "Hof Admin", 1)
+    makeFarm(2, "Hof Neu", 2)
+    local chef = online(user(20, "Chef", true), 2)
+    local nina = online(user(21, "Nina"), 2)
+    step()
+    check("Admin auf dem Hof: nichts", not record(2, nina).isFarmManager)
+    move(chef, 1)
+    step()
+    check("Admin woanders: Nicht-Admin wird Leiter", record(2, nina).isFarmManager and allRights(record(2, nina)))
+    check("Admin behaelt sein Amt", record(2, chef).isFarmManager)
+
+    -- erst der Admin, dann geht er ganz; die Person kommt spaeter
+    world({manager = true, maxFarms = 6})
+    makeFarm(1, "Hof Admin", 1)
+    makeFarm(2, "Hof Neu", 2)
+    chef = online(user(20, "Chef", true), 2)
+    step()
+    move(chef, 1)
+    step()
+    leave(chef)
+    nina = online(user(21, "Nina"), 2)
+    step()
+    check("abgezogener Admin offline sperrt nicht", record(2, nina).isFarmManager)
+
+    -- der Admin ging auf seinem eigenen Hof offline: die neue Person wird nicht Leiter
+    world({manager = true, maxFarms = 6})
+    makeFarm(1, "Hof Admin", 1)
+    chef = online(user(20, "Chef", true), 1)
+    step()
+    leave(chef)
+    nina = online(user(21, "Nina"), 1)
+    step()
+    check("Admin-Hof bleibt beim Admin", not record(1, nina).isFarmManager)
+
+    -- zwei Admins als Mitglieder, keiner Leiter: auch ein Admin kann es werden
+    world({manager = true, maxFarms = 6})
+    makeFarm(1, "Hof A", 1)
+    local a = online(user(30, "Ada", true), 1)
+    record(1, a).isFarmManager, record(1, a).permissions = false, {}
+    step()
+    check("nur ein Admin da: wird Leiter", record(1, a).isFarmManager)
+
+    -- Hof ohne Namen und Zuschauer: nie
+    world({manager = true, rights = true, maxFarms = 6})
+    makeFarm(3, "", 3)
+    local geist = online(user(40, "Geist"), 3)
+    local gast = online(user(41, "Gast"), 0)
+    farms[0]:addUser(41, gast.uid, false)
+    step()
+    check("kein Geisterhof", noRights(record(3, geist)) and noRights(farms[0].userIdToPlayer[41]) and #SENT == 0)
+end
+
+-- Hofwechsel: erst die Ereignisse des Spiels, dann die Rechte
+do
+    world()
+    local handler
+    g_messageCenter = {subscribe = function(_, _, fn) handler = fn end, unsubscribeAll = function() end}
+    MessageType = {PLAYER_FARM_CHANGED = 7}
+    M.subscribe()
+    makeFarm(1, "Hof A", 1)
+    local ben = online(user(11, "Ben"), 1)
+    handler()
+    check("nicht sofort", #SENT == 0)
+    M.update(100)
+    check("nach 100 ms noch nicht", #SENT == 0)
+    M.update(M.AFTER_CHANGE_MS)
+    check("kurz danach", record(1, ben).isFarmManager)
+    M.unsubscribe()
+end
+
+-- R2 erste Rechte -----------------------------------------------------------------------------------
+do
+    world({rights = true, maxFarms = 6})
+    makeFarm(1, "Hof A", 1)
+    local chef = online(user(20, "Chef", true), 1)
+    local ben = online(user(11, "Ben"), 1)
+    step()
+    local r = record(1, ben)
+    check("erster Beitritt: alle Rechte, nicht Leiter", allRights(r) and r.isFarmManager == false)
+    check("Ereignis ohne Leiter", SENT[#SENT].kind == "perm" and SENT[#SENT].userId == 11 and SENT[#SENT].manager == false)
+    check("Admin gemerkt ohne Ereignis", M.seen[1][chef.uid] == true and count("perm") == 1)
+    -- der Hofleiter nimmt Rechte weg
+    r.permissions = {}
+    step()
+    move(ben, 0)
+    move(ben, 1)
+    step()
+    check("weggenommen bleibt weg", noRights(r))
+    -- ueber Speichern und Laden
+    M.save()
+    M.reset()
+    M.load()
+    step()
+    check("auch nach dem Laden", noRights(r) and M.seen[1][ben.uid] == true)
+    check("Admin mit gespeichert", M.admins[chef.uid] == 1)
+
+    -- schon eingestellte Rechte werden nicht ueberschrieben
+    world({rights = true, maxFarms = 6})
+    makeFarm(1, "Hof A", 1)
+    ben = online(user(11, "Ben"), 1)
+    record(1, ben).permissions = {sleep = true}
+    step()
+    check("vorhandene Einstellung bleibt", record(1, ben).permissions.buyVehicle == nil and #SENT == 0 and M.seen[1][ben.uid] == true)
+
+    -- je Hof einmal
+    world({rights = true, maxFarms = 6})
+    makeFarm(1, "Hof A", 1)
+    makeFarm(2, "Hof B", 2)
+    farms[2].password = "geheim"
+    ben = online(user(11, "Ben"), 1)
+    step()
+    move(ben, 2)
+    step()
+    check("zweiter Hof (mit Passwort) ebenso", allRights(record(2, ben)) and count("perm") == 2)
+
+    -- Hof geloescht: die Nummer faengt neu an
+    move(ben, 0)
+    farms[2] = nil
+    step()
+    check("geloeschter Hof vergessen", M.seen[2] == nil)
+
+    -- unlesbare Merkdatei: keine ersten Rechte, Datei wird mitgenommen
+    world({rights = true, maxFarms = 6})
+    local path = TMP .. "/savegame-members/serverRules-members.xml"
+    writeFile(path, "<kaputt")
+    M.reset()
+    M.load()
+    makeFarm(1, "Hof A", 1)
+    ben = online(user(11, "Ben"), 1)
+    step()
+    check("unlesbar: nichts vergeben", noRights(record(1, ben)) and not M.loaded)
+    mission.missionInfo.savegameDirectory = TMP .. "/savegame-members2"
+    M.save()
+    check("unlesbare Datei mitgenommen", fileExists(TMP .. "/savegame-members2/serverRules-members.xml"))
+    removeFile(TMP .. "/savegame-members2/serverRules-members.xml")
+    removeFile(path)
+
+    -- ohne eindeutige Kennung wird nichts gespeichert
+    world({rights = true, maxFarms = 6})
+    makeFarm(1, "Hof A", 1)
+    local anon = user(12, "Anon")
+    anon.uid = ""
+    online(anon, 1)
+    step()
+    M.save()
+    check("Sitzungskennung nicht gespeichert", not fileExists(path))
+end
+
+-- R3 eigener Hof ------------------------------------------------------------------------------------
+do
+    world()
+    makeFarm(1, "Hof Ben", 1)
+    local ben = online(user(11, "Ben"), 1)
+    local nina = online(user(21, "Nina"), 0)
+    step()
+    SENT = {}
+    g_time = g_time + 100000
+    M.handle(nina.connection, "ask")
+    check("Zuschauer darf: Angebot", count("offer", nina.connection.events) == 0 and #nina.connection.events == 1 and nina.connection.events[1].action == "offer")
+    M.handle(ben.connection, "ask")
+    check("mit Hof kein Angebot", #ben.connection.events == 0)
+    nina.connection.events = {}
+    M.handle(nina.connection, "ask")
+    check("Anfragen begrenzt", #nina.connection.events == 0)
+    M.handle({getIsServer = function() return true end}, "found")
+    M.handle(nina.connection, "offer")
+    check("nur Spieler duerfen anfragen", farms[2] == nil)
+
+    M.handle(nina.connection, "found")
+    local farm = farms[2]
+    check("Hof angelegt, freie Nummer und Farbe", farm ~= nil and farm.name == "Hof Nina" and farm.color == 2)
+    check("Mitglied, Hofleiter, alle Rechte", farm ~= nil and record(2, nina) ~= nil and record(2, nina).isFarmManager and allRights(record(2, nina)))
+    local order = {}
+    for _, e in ipairs(SENT) do order[#order + 1] = e.kind end
+    check("Reihenfolge Hof, Wechsel, Rechte: " .. table.concat(order, ","), order[1] == "farm" and order[2] == "switched" and order[3] == "perm")
+    check("Hof-Ereignis mit Nummer", SENT[1].farmId == 2 and SENT[1].name == "Hof Nina")
+    local function notified(u, key)
+        for _, e in ipairs(u.connection.events) do if e.key == key then return true end end
+        return false
+    end
+    check("Gruenderin und andere Bescheid", notified(nina, "memFounded") and notified(ben, "memFoundedOther") and not notified(nina, "memFoundedOther"))
+
+    g_time = g_time + 100000
+    M.handle(nina.connection, "found")
+    check("zweites Mal abgelehnt", farms[3] == nil and notified(nina, "memHasFarm"))
+    -- Zuschauer, aber der eigene Hof besteht
+    move(nina, 0)
+    nina.connection.events = {}
+    g_time = g_time + 100000
+    M.handle(nina.connection, "found")
+    check("eigener Hof besteht: kein zweiter", farms[3] == nil and notified(nina, "memHasFarm"))
+    -- auch nach dem Laden
+    M.save()
+    M.reset()
+    M.load()
+    check("Gruendung gespeichert", M.founded[nina.uid] == 2)
+    -- Hof geloescht: wieder moeglich
+    farms[2] = nil
+    step()
+    g_time = g_time + 100000
+    M.handle(nina.connection, "found")
+    check("nach dem Loeschen wieder moeglich", farms[2] ~= nil and record(2, nina).isFarmManager)
+
+    -- Hofleiter eines Hofs (ohne Gruendung) bekommt keinen zweiten
+    world()
+    makeFarm(1, "Hof Ben", 1)
+    ben = online(user(11, "Ben"), 1)
+    step()
+    move(ben, 0)
+    g_time = g_time + 100000
+    M.handle(ben.connection, "found")
+    check("Leiter eines Hofs: kein zweiter", farms[2] == nil)
+
+    -- Obergrenze
+    world({found = true, maxFarms = 2})
+    makeFarm(1, "A", 1)
+    makeFarm(2, "B", 2)
+    nina = online(user(21, "Nina"), 0)
+    g_time = g_time + 100000
+    M.handle(nina.connection, "ask")
+    check("voll: kein Angebot", #nina.connection.events == 0)
+    g_time = g_time + 100000
+    M.handle(nina.connection, "found")
+    check("voll: kein Hof", farms[3] == nil and nina.connection.events[1].key == "memMaxFarms")
+
+    world({manager = true, rights = true, maxFarms = 6})
+    nina = online(user(21, "Nina"), 0)
+    g_time = g_time + 100000
+    M.handle(nina.connection, "found")
+    check("Schalter aus: kein Hof", farms[1] == nil and nina.connection.events[1].key == "memFoundOff")
+
+    -- Name doppelt, Umlaute nicht zerschnitten
+    world()
+    makeFarm(1, "Hof Nina", 1)
+    check("Name doppelt bekommt Zahl", M.farmName("Nina") == "Hof Nina 2")
+    check("lange Namen ganz am Umlaut", M.farmName(string.rep("\195\164", 40)) == "Hof " .. string.rep("\195\164", M.NAME_CHARS))
+
+    -- Weg 2, wenn das direkte Anlegen scheitert
+    world()
+    makeFarm(1, "Hof Ben", 1)
+    nina = online(user(21, "Nina"), 0)
+    CREATE_DIRECT = false
+    local get = userManager.getUserByConnection
+    g_time = g_time + 100000
+    M.handle(nina.connection, "found")
+    check("Rueckfall ueber das Admin-Ereignis", farms[2] ~= nil and farms[2].name == "Hof Nina" and record(2, nina) ~= nil and record(2, nina).isFarmManager)
+    check("Benutzerverwaltung wieder wie vorher", userManager.getUserByConnection == get)
+    check("Nina ist dadurch kein Admin", not nina:getIsMasterUser() and M.admins[nina.uid] == nil)
+
+    -- beide Wege scheitern: nichts halbes
+    world()
+    nina = online(user(21, "Nina"), 0)
+    CREATE_DIRECT = false
+    local event = FarmCreateUpdateEvent
+    FarmCreateUpdateEvent = nil
+    g_time = g_time + 100000
+    M.handle(nina.connection, "found")
+    check("kein Weg: Meldung, kein Hof", farms[1] == nil and nina.connection.events[1].key == "memFoundFailed" and M.founded[nina.uid] == nil)
+    FarmCreateUpdateEvent = event
+end
+
+-- Spieler-PC: Fenster nach dem Laden ------------------------------------------------------------------
+do
+    local sent, dialogs, answer, visible, farmId = {}, {}, nil, true, 0
+    g_server, g_dedicatedServer = nil, nil
+    g_client = {getServerConnection = function() return {sendEvent = function(_, e) table.insert(sent, e) end} end}
+    g_currentMission = {getFarmId = function() return farmId end}
+    g_gui = {getIsGuiVisible = function() return visible end}
+    YesNoDialog = {show = function(fn, _, text) table.insert(dialogs, text) answer = fn end}
+    ServerRulesRoles.dialogQueue = {}
+    ServerRules.client.rules = {members = {found = true}}
+    M.reset()
+    M.updateClient(M.ASK_DELAY_MS - 1)
+    check("nicht sofort nach dem Laden", #sent == 0)
+    M.updateClient(10)
+    check("einmal gefragt", #sent == 1 and sent[1].action == "ask")
+    M.updateClient(1000)
+    check("nicht zweimal", #sent == 1 and #dialogs == 0)
+    M.onOffer()
+    M.updateClient(100)
+    check("nie ueber einem Fenster", #dialogs == 0)
+    visible = false
+    M.updateClient(100)
+    M.updateClient(100)
+    check("ein Fenster", #dialogs == 1 and dialogs[1] == ServerRulesRoles.text("memAsk"))
+    answer(false)
+    check("Nein schickt nichts", #sent == 1)
+    answer(true)
+    check("Ja schickt das Ereignis", #sent == 2 and sent[2].action == "found")
+
+    M.reset()
+    farmId = 1
+    M.updateClient(M.ASK_DELAY_MS)
+    farmId = 0
+    M.updateClient(M.ASK_DELAY_MS)
+    check("mit Hof geladen: nie fragen", #sent == 2)
+    M.reset()
+    ServerRules.client.rules = {members = {manager = true, found = false}}
+    M.updateClient(M.ASK_DELAY_MS)
+    check("Schalter aus: nie fragen", #sent == 2 and not M.canOfferFound())
+    M.reset()
+    ServerRules.client.rules = nil
+    M.updateClient(M.ASK_DELAY_MS * 2)
+    check("ohne Regeln warten", M.client.waited == 0)
+
+    -- Schalter fuer den Knopf auf der Seite "Unser Hof" (die Seite selbst: tests/board_members.lua)
+    ServerRules.client.rules = {members = {found = true}}
+    check("Hoflose duerfen den Knopf sehen", M.canOfferFound())
+    farmId = 1
+    check("mit Hof kein Knopf", not M.canOfferFound())
+    farmId = 0
+    local asked = #dialogs
+    M.confirmFound()
+    check("Knopf fragt nach", #dialogs == asked + 1 and dialogs[#dialogs] == ServerRulesRoles.text("memConfirm"))
+
+    for _, key in ipairs({"memAsk", "memConfirm", "memFounded", "memFoundedOther", "memHasFarm", "memMaxFarms", "memFoundOff", "memFoundFailed", "memJoinByHand"}) do
+        check("Text " .. key, ServerRulesRoles.TEXTS.de[key] ~= nil and ServerRulesRoles.TEXTS.en[key] ~= nil)
+    end
+end
+
+for _, n in ipairs(globals) do _G[n] = saved[n] end
+ServerRules.settings, ServerRulesRoles.dialogQueue, ServerRulesSave.admins, ServerRules.client.rules = oldSettings, oldQueue, oldDirAdmins, oldClientRules
+M.reset()

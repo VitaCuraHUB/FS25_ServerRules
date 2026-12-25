@@ -33,6 +33,15 @@ ServerRulesRoles.TEXTS = {
         saveInvalid = "Speichern nicht m\195\182glich: kein g\195\188ltiger Spielstand.",
         noLevelArea = "keine Planierfl\195\164che",
         adminWhat = "Was m\195\182chtest du tun?",
+        memAsk = "Ihr habt noch keinen Hof. Eigenen Hof gr\195\188nden?\n(Sonst im Mehrspieler-Men\195\188 einem Hof beitreten.)",
+        memConfirm = "Jetzt einen eigenen Hof gr\195\188nden?",
+        memFounded = "%s ist gegr\195\188ndet. Ihr seid Hofleiter.",
+        memFoundedOther = "%s hat einen eigenen Hof gegr\195\188ndet: %s",
+        memHasFarm = "Ihr habt schon einen Hof. Tretet ihm im Mehrspieler-Men\195\188 bei.",
+        memMaxFarms = "Mehr H\195\182fe l\195\164sst der Server nicht zu. Tretet im Mehrspieler-Men\195\188 einem Hof bei.",
+        memFoundOff = "Selbst einen Hof gr\195\188nden geht auf diesem Server nicht.",
+        memFoundFailed = "Der Hof konnte nicht gegr\195\188ndet werden. Bitte dem Admin Bescheid geben.",
+        memJoinByHand = "Der Hof ist angelegt. Bitte tretet ihm im Mehrspieler-Men\195\188 bei.",
         reloadFailed = "Einstellungsdatei fehlerhaft - es bleiben die bisherigen Werte (siehe Server-Log).",
         saveBusy = "Es wird gerade gespeichert - bitte gleich noch einmal versuchen.",
         levelUndoPartly = "%s: %s Punkte konnten nicht zur\195\188ckgesetzt werden - bitte noch einmal versuchen.",
@@ -93,6 +102,15 @@ ServerRulesRoles.TEXTS = {
         saveInvalid = "Saving not possible: no valid savegame.",
         noLevelArea = "no leveling area",
         adminWhat = "What do you want to do?",
+        memAsk = "You do not have a farm yet. Found your own farm?\n(Or join a farm in the multiplayer menu.)",
+        memConfirm = "Found your own farm now?",
+        memFounded = "%s has been founded. You are the farm manager.",
+        memFoundedOther = "%s founded a new farm: %s",
+        memHasFarm = "You already have a farm. Join it in the multiplayer menu.",
+        memMaxFarms = "The server does not allow more farms. Join a farm in the multiplayer menu.",
+        memFoundOff = "Founding your own farm is not possible on this server.",
+        memFoundFailed = "The farm could not be founded. Please tell the admin.",
+        memJoinByHand = "The farm has been created. Please join it in the multiplayer menu.",
         reloadFailed = "Settings file has errors - the previous values stay (see server log).",
         saveBusy = "The game is being saved - please try again in a moment.",
         levelUndoPartly = "%s: %s points could not be restored - please try again.",
@@ -535,7 +553,8 @@ end
 
 ServerRulesRoles.DIALOG_KEYS = {buyDenied = true, hiddenDenied = true, missionDenied = true, sellDenied = true, freeDenied = true, notAdmin = true,
     levelOff = true, levelNoBuilding = true, levelNoFloor = true, levelVehicles = true, levelFailed = true, levelDone = true,
-    levelPartly = true, levelNothing = true, levelNoUndo = true, levelUndone = true, levelUndoPartly = true, reloadFailed = true}
+    levelPartly = true, levelNothing = true, levelNoUndo = true, levelUndone = true, levelUndoPartly = true, reloadFailed = true,
+    memFounded = true, memHasFarm = true, memMaxFarms = true, memFoundOff = true, memFoundFailed = true, memJoinByHand = true}
 ServerRulesRoles.dialogQueue = {}
 
 function ServerRulesRoles.showNotification(key, args)
