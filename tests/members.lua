@@ -40,7 +40,12 @@ local function makeFarm(id, name, color)
         end
         self.userIdToPlayer[userId] = record
     end
-    function farm:removeUser(userId) self.userIdToPlayer[userId] = nil end
+    -- gemessen 25.12.2026 (Befehl 705): wer den Hof wechselt, verliert dort seine Rechte
+    function farm:removeUser(userId)
+        local record = self.userIdToPlayer[userId]
+        self.userIdToPlayer[userId] = nil
+        if record ~= nil then record.permissions = {} end
+    end
     function farm:isUserFarmManager(userId) return self.userIdToPlayer[userId] ~= nil and self.userIdToPlayer[userId].isFarmManager == true end
     farms[id] = farm
     return farm
@@ -348,7 +353,7 @@ do
     local r = record(1, ben)
     check("erster Beitritt: alle Rechte, nicht Leiter", allRights(r) and r.isFarmManager == false)
     check("Ereignis ohne Leiter", SENT[#SENT].kind == "perm" and SENT[#SENT].userId == 11 and SENT[#SENT].manager == false)
-    check("Admin gemerkt ohne Ereignis", M.seen[1][chef.uid] == true and count("perm") == 1)
+    check("Admin gemerkt ohne Ereignis", M.seen[1][chef.uid] ~= nil and count("perm") == 1)
     -- der Hofleiter nimmt Rechte weg
     r.permissions = {}
     step()
@@ -361,7 +366,7 @@ do
     M.reset()
     M.load()
     step()
-    check("auch nach dem Laden", noRights(r) and M.seen[1][ben.uid] == true)
+    check("auch nach dem Laden", noRights(r) and M.seen[1][ben.uid] ~= nil)
     check("Admin mit gespeichert", M.admins[chef.uid] == 1)
 
     -- schon eingestellte Rechte werden nicht ueberschrieben
@@ -370,7 +375,7 @@ do
     ben = online(user(11, "Ben"), 1)
     record(1, ben).permissions = {sleep = true}
     step()
-    check("vorhandene Einstellung bleibt", record(1, ben).permissions.buyVehicle == nil and #SENT == 0 and M.seen[1][ben.uid] == true)
+    check("vorhandene Einstellung bleibt", record(1, ben).permissions.buyVehicle == nil and #SENT == 0 and M.seen[1][ben.uid] == "sleep")
 
     -- je Hof einmal
     world({rights = true, maxFarms = 6})
@@ -388,6 +393,30 @@ do
     farms[2] = nil
     step()
     check("geloeschter Hof vergessen", M.seen[2] == nil)
+
+    -- wer den Hof wechselt und zurueckkommt, hat wieder genau die Rechte von vorher (das Spiel loescht sie beim Wechsel)
+    world({rights = true, maxFarms = 6})
+    makeFarm(1, "Hof A", 1)
+    ben = online(user(11, "Ben"), 1)
+    step()
+    record(1, ben).permissions.sellVehicle = nil
+    step()
+    move(ben, 0)
+    check("das Spiel nimmt beim Wechsel alles weg", noRights(record(1, ben) or {permissions = {}}))
+    step()
+    move(ben, 1)
+    step()
+    r = record(1, ben)
+    check("zurueck: Rechte wieder da", r.permissions.buyVehicle == true and r.permissions.sleep == true)
+    check("zurueck: weggenommenes bleibt weg", not r.permissions.sellVehicle and not r.isFarmManager)
+    -- dasselbe ueber einen Neustart des Servers
+    move(ben, 0)
+    step()
+    M.save(); M.reset(); M.load()
+    move(ben, 1)
+    step()
+    r = record(1, ben)
+    check("nach Neustart zurueck: Rechte wieder da", r.permissions.buyVehicle == true and not r.permissions.sellVehicle)
 
     -- unlesbare Merkdatei: keine ersten Rechte, Datei wird mitgenommen
     world({rights = true, maxFarms = 6})

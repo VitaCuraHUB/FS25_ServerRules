@@ -35,7 +35,8 @@ local function log(fmt, ...)
 end
 
 function M.reset()
-    M.seen = {}          -- farmId -> { uid = true }: erster Beitritt erledigt (gespeichert)
+    M.seen = {}          -- farmId -> { uid = true | "recht,recht" }: erster Beitritt erledigt, zuletzt gesehene Rechte (gespeichert)
+    M.present = {}       -- farmId -> { uid = true }: war bei der letzten Pruefung da (nur diese Sitzung)
     M.founded = {}       -- uid -> farmId: selbst gegruendet (gespeichert)
     M.admins = {}        -- uid -> letzter echter Hof (0 = keiner): wer als Admin gesehen wurde (gespeichert)
     M.loaded = false
@@ -372,6 +373,52 @@ function M.firstJoin(farm, user)
     M.seen[farmId][user.uid] = true
 end
 
+---Zuletzt gesehene Rechte eines Mitglieds als Text ("*" = Hofleiter)
+local function rightsText(record)
+    local list = {}
+    if record.isFarmManager == true then
+        list[1] = "*"
+    end
+    for _, right in ipairs(M.rights()) do
+        if type(record.permissions) == "table" and record.permissions[right] == true then
+            list[#list + 1] = right
+        end
+    end
+    return table.concat(list, ",")
+end
+
+---Wer den Hof verlaesst, verliert im Spiel seine Rechte (gemessen 25.12.2026). Kommt die Person zurueck, gilt wieder,
+---was der Hofleiter zuletzt eingestellt hatte - nicht mehr und nicht weniger.
+function M.restore(farm, user, text)
+    local record = recordOf(farm, user.id)
+    if record == nil or text == "" or hasAnyRight(record) or record.isFarmManager == true then
+        return false
+    end
+    local ok, err = pcall(function()
+        if type(record.permissions) ~= "table" then
+            record.permissions = {}
+        end
+        local known = {}
+        for _, right in ipairs(M.rights()) do
+            known[right] = true
+        end
+        for right in string.gmatch(text, "[^,]+") do
+            if right == "*" then
+                record.isFarmManager = true
+            elseif known[right] then
+                record.permissions[right] = true
+            end
+        end
+        M.sendPermissions(user.id, record.permissions, record.isFarmManager == true)
+    end)
+    if not ok then
+        logOnce("restore", "FEHLER: Rechte nicht wiederhergestellt: %s", tostring(err))
+        return false
+    end
+    log("Wieder da: %s hat auf Hof %d (%s) die Rechte von vorher", user.name, farm.farmId, tostring(farm.name))
+    return true
+end
+
 function M.checkFarm(farm, users, cfg)
     local farmId = farm.farmId
     local here = {}
@@ -389,10 +436,20 @@ function M.checkFarm(farm, users, cfg)
     -- ohne lesbare Merkdatei weiss niemand, wer schon einmal dabei war
     if cfg.rights and M.loaded then
         M.seen[farmId] = M.seen[farmId] or {}
+        local before = (M.presentBefore or {})[farmId] or {}
+        M.present[farmId] = {}
         for _, u in ipairs(here) do
-            if not M.seen[farmId][u.uid] then
+            local memo = M.seen[farmId][u.uid]
+            if not memo then
                 M.firstJoin(farm, u)
+            elseif type(memo) == "string" and not before[u.uid] then
+                M.restore(farm, u, memo)
             end
+            local record = recordOf(farm, u.id)
+            if record ~= nil and M.seen[farmId][u.uid] then
+                M.seen[farmId][u.uid] = rightsText(record)
+            end
+            M.present[farmId][u.uid] = true
         end
     end
 end
@@ -430,6 +487,7 @@ function M.check()
     M.scanAdmins(users)
     prune()
     local done = {}
+    M.presentBefore, M.present = M.present or {}, {}
     for _, u in ipairs(users) do
         if u.farm ~= nil and not done[u.farmId] and isRealFarm(u.farm) then
             done[u.farmId] = true
@@ -687,6 +745,9 @@ function M.found(user)
     end
     local m = g_currentMission
     local player = m.playerSystem ~= nil and m.playerSystem.getPlayerByUserId ~= nil and m.playerSystem:getPlayerByUserId(user.id) or nil
+    if player == nil and user.connection ~= nil and m.connectionsToPlayer ~= nil then
+        player = m.connectionsToPlayer[user.connection]
+    end
     if player == nil or PlayerSetFarmEvent == nil or PlayerSetFarmEvent.new == nil then
         log("FEHLER: Gruenden: Spielfigur oder PlayerSetFarmEvent fehlt (%s)", user.name)
         tell(user, "memFoundFailed")
@@ -884,10 +945,10 @@ function M.load()
             i = i + 1
         end
     end
-    each("member", function(_, uid, farmId)
+    each("member", function(key, uid, farmId)
         if uid ~= nil and farmId ~= nil then
             M.seen[farmId] = M.seen[farmId] or {}
-            M.seen[farmId][uid] = true
+            M.seen[farmId][uid] = getXMLString(xml, key .. "#rights") or true
         end
     end)
     each("founded", function(_, uid, farmId)
@@ -926,8 +987,8 @@ function M.save()
     end
     local entries = {}
     for farmId, uids in pairs(M.seen) do
-        for uid in pairs(uids) do
-            entries[#entries + 1] = {"member", uid, farmId}
+        for uid, memo in pairs(uids) do
+            entries[#entries + 1] = {"member", uid, farmId, type(memo) == "string" and memo or nil}
         end
     end
     for uid, farmId in pairs(M.founded) do
@@ -951,6 +1012,9 @@ function M.save()
             local key = string.format("serverRulesMembers.%s(%d)", e[1], count[e[1]])
             setXMLString(xml, key .. "#uid", e[2])
             setXMLInt(xml, key .. "#farmId", e[3])
+            if e[4] ~= nil then
+                setXMLString(xml, key .. "#rights", e[4])
+            end
             count[e[1]] = count[e[1]] + 1
         end
     end
