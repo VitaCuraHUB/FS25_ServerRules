@@ -461,18 +461,22 @@ do
     nina.connection.events = {}
     M.handle(nina.connection, "ask")
     check("Anfragen begrenzt", #nina.connection.events == 0)
-    M.handle({getIsServer = function() return true end}, "found")
+    M.handle({getIsServer = function() return true end}, "found"); M.clock = M.clock + M.JOIN_DELAY_MS; M.updatePending()
     M.handle(nina.connection, "offer")
     check("nur Spieler duerfen anfragen", farms[2] == nil)
 
     M.handle(nina.connection, "found")
+    check("erst nur der Hof, das Spiel verteilt ihn selbst", farms[2] ~= nil and record(2, nina) == nil and #SENT == 0)
+    M.handle(nina.connection, "found")
+    check("kein zweiter Hof in der Wartezeit", farms[3] == nil)
+    M.clock = M.clock + M.JOIN_DELAY_MS
+    M.updatePending()
     local farm = farms[2]
     check("Hof angelegt, freie Nummer und Farbe", farm ~= nil and farm.name == "Hof Nina" and farm.color == 2)
     check("Mitglied, Hofleiter, alle Rechte", farm ~= nil and record(2, nina) ~= nil and record(2, nina).isFarmManager and allRights(record(2, nina)))
     local order = {}
     for _, e in ipairs(SENT) do order[#order + 1] = e.kind end
-    check("Reihenfolge Hof, Wechsel, Rechte: " .. table.concat(order, ","), order[1] == "farm" and order[2] == "switched" and order[3] == "perm")
-    check("Hof-Ereignis mit Nummer", SENT[1].farmId == 2 and SENT[1].name == "Hof Nina")
+    check("Reihenfolge Wechsel, Rechte: " .. table.concat(order, ","), order[1] == "switched" and order[2] == "perm")
     local function notified(u, key)
         for _, e in ipairs(u.connection.events) do if e.key == key then return true end end
         return false
@@ -480,13 +484,13 @@ do
     check("Gruenderin und andere Bescheid", notified(nina, "memFounded") and notified(ben, "memFoundedOther") and not notified(nina, "memFoundedOther"))
 
     g_time = g_time + 100000
-    M.handle(nina.connection, "found")
+    M.handle(nina.connection, "found"); M.clock = M.clock + M.JOIN_DELAY_MS; M.updatePending()
     check("zweites Mal abgelehnt", farms[3] == nil and notified(nina, "memHasFarm"))
     -- Zuschauer, aber der eigene Hof besteht
     move(nina, 0)
     nina.connection.events = {}
     g_time = g_time + 100000
-    M.handle(nina.connection, "found")
+    M.handle(nina.connection, "found"); M.clock = M.clock + M.JOIN_DELAY_MS; M.updatePending()
     check("eigener Hof besteht: kein zweiter", farms[3] == nil and notified(nina, "memHasFarm"))
     -- auch nach dem Laden
     M.save()
@@ -497,7 +501,7 @@ do
     farms[2] = nil
     step()
     g_time = g_time + 100000
-    M.handle(nina.connection, "found")
+    M.handle(nina.connection, "found"); M.clock = M.clock + M.JOIN_DELAY_MS; M.updatePending()
     check("nach dem Loeschen wieder moeglich", farms[2] ~= nil and record(2, nina).isFarmManager)
 
     -- Hofleiter eines Hofs (ohne Gruendung) bekommt keinen zweiten
@@ -507,7 +511,7 @@ do
     step()
     move(ben, 0)
     g_time = g_time + 100000
-    M.handle(ben.connection, "found")
+    M.handle(ben.connection, "found"); M.clock = M.clock + M.JOIN_DELAY_MS; M.updatePending()
     check("Leiter eines Hofs: kein zweiter", farms[2] == nil)
 
     -- Obergrenze
@@ -519,13 +523,13 @@ do
     M.handle(nina.connection, "ask")
     check("voll: kein Angebot", #nina.connection.events == 0)
     g_time = g_time + 100000
-    M.handle(nina.connection, "found")
+    M.handle(nina.connection, "found"); M.clock = M.clock + M.JOIN_DELAY_MS; M.updatePending()
     check("voll: kein Hof", farms[3] == nil and nina.connection.events[1].key == "memMaxFarms")
 
     world({manager = true, rights = true, maxFarms = 6})
     nina = online(user(21, "Nina"), 0)
     g_time = g_time + 100000
-    M.handle(nina.connection, "found")
+    M.handle(nina.connection, "found"); M.clock = M.clock + M.JOIN_DELAY_MS; M.updatePending()
     check("Schalter aus: kein Hof", farms[1] == nil and nina.connection.events[1].key == "memFoundOff")
 
     -- Name doppelt, Umlaute nicht zerschnitten
@@ -541,7 +545,7 @@ do
     CREATE_DIRECT = false
     local get = userManager.getUserByConnection
     g_time = g_time + 100000
-    M.handle(nina.connection, "found")
+    M.handle(nina.connection, "found"); M.clock = M.clock + M.JOIN_DELAY_MS; M.updatePending()
     check("Rueckfall ueber das Admin-Ereignis", farms[2] ~= nil and farms[2].name == "Hof Nina" and record(2, nina) ~= nil and record(2, nina).isFarmManager)
     check("Benutzerverwaltung wieder wie vorher", userManager.getUserByConnection == get)
     check("Nina ist dadurch kein Admin", not nina:getIsMasterUser() and M.admins[nina.uid] == nil)
@@ -553,7 +557,7 @@ do
     local event = FarmCreateUpdateEvent
     FarmCreateUpdateEvent = nil
     g_time = g_time + 100000
-    M.handle(nina.connection, "found")
+    M.handle(nina.connection, "found"); M.clock = M.clock + M.JOIN_DELAY_MS; M.updatePending()
     check("kein Weg: Meldung, kein Hof", farms[1] == nil and nina.connection.events[1].key == "memFoundFailed" and M.founded[nina.uid] == nil)
     FarmCreateUpdateEvent = event
 end

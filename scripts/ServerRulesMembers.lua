@@ -19,6 +19,7 @@ ServerRulesMembers = {
     FILE = "serverRules-members.xml",
     CHECK_MS = 3000,          -- Pruefung der Hoefe
     AFTER_CHANGE_MS = 500,    -- nach einem Hofwechsel: erst die Ereignisse des Spiels
+    JOIN_DELAY_MS = 2000,     -- nach dem Anlegen eines Hofs: erst das Netz, dann der Beitritt
     RETRY_MS = 30000,         -- derselbe Hofleiter-Fall fruehestens wieder
     ASK_DELAY_MS = 8000,      -- Spieler-PC: nach dem Ladebildschirm
     ASK_LIMIT_MS = 5000,      -- je Spieler zwischen zwei Anfragen
@@ -36,6 +37,7 @@ end
 
 function M.reset()
     M.seen = {}          -- farmId -> { uid = true | "recht,recht" }: erster Beitritt erledigt, zuletzt gesehene Rechte (gespeichert)
+    M.pending = {}       -- angelegte Hoefe, deren Gruender gleich beitritt
     M.present = {}       -- farmId -> { uid = true }: war bei der letzten Pruefung da (nur diese Sitzung)
     M.founded = {}       -- uid -> farmId: selbst gegruendet (gespeichert)
     M.admins = {}        -- uid -> letzter echter Hof (0 = keiner): wer als Admin gesehen wurde (gespeichert)
@@ -510,6 +512,7 @@ function M.update(dt)
     end
     M.clock = M.clock + (dt or 0)
     M.timer = M.timer + (dt or 0)
+    M.updatePending()
     if M.timer < M.CHECK_MS and (M.due == nil or M.clock < M.due) then
         return
     end
@@ -647,20 +650,13 @@ end
 
 M.WAYS = {}
 
----Weg 1 (gemessen): direkt anlegen, dann mit dem Ereignis des Spiels an alle melden
+---Weg 1: direkt anlegen. Gemessen (Befehl 706, 25.12.2026): Farm ist ein Netz-Objekt, createFarm meldet es an, das Spiel verteilt
+---den Hof selbst an alle. FarmCreateUpdateEvent mit Hofnummer waere eine AENDERUNG eines Hofs, den die Spieler-PCs noch nicht kennen.
 function M.WAYS.direct(name, color, farmId)
     assert(g_farmManager.createFarm ~= nil, "createFarm fehlt")
-    assert(FarmCreateUpdateEvent ~= nil and FarmCreateUpdateEvent.new ~= nil, "FarmCreateUpdateEvent fehlt")
     local farm, err = g_farmManager:createFarm(name, color, nil, farmId)
     if farm == nil then
         error("createFarm: " .. tostring(err))
-    end
-    -- ab hier kein Fehler mehr: sonst legte Weg 2 einen zweiten Hof an
-    local ok, problem = pcall(function()
-        g_server:broadcastEvent(FarmCreateUpdateEvent.new(farm.name, farm.color, farm.password, farm.farmId))
-    end)
-    if not ok then
-        log("FEHLER: neuen Hof nicht an die Spieler gemeldet (%s) - sie sehen ihn erst nach neuem Beitritt", tostring(problem))
     end
     return farm
 end
@@ -734,6 +730,16 @@ local function tell(user, key, ...)
     ServerRulesRoles.notify(user.connection, key, ...)
 end
 
+---Spielfigur einer Person (ueber das Spielersystem, sonst ueber die Verbindung)
+function M.playerOf(user)
+    local m = g_currentMission
+    local player = m.playerSystem ~= nil and m.playerSystem.getPlayerByUserId ~= nil and m.playerSystem:getPlayerByUserId(user.id) or nil
+    if player == nil and user.connection ~= nil and m.connectionsToPlayer ~= nil then
+        player = m.connectionsToPlayer[user.connection]
+    end
+    return player
+end
+
 ---Server: eigenen Hof gruenden. Alles ausser "wer fragt" bestimmt der Server.
 function M.found(user)
     local cfg = M.getConfig()
@@ -743,11 +749,7 @@ function M.found(user)
         tell(user, block)
         return false, block
     end
-    local m = g_currentMission
-    local player = m.playerSystem ~= nil and m.playerSystem.getPlayerByUserId ~= nil and m.playerSystem:getPlayerByUserId(user.id) or nil
-    if player == nil and user.connection ~= nil and m.connectionsToPlayer ~= nil then
-        player = m.connectionsToPlayer[user.connection]
-    end
+    local player = M.playerOf(user)
     if player == nil or PlayerSetFarmEvent == nil or PlayerSetFarmEvent.new == nil then
         log("FEHLER: Gruenden: Spielfigur oder PlayerSetFarmEvent fehlt (%s)", user.name)
         tell(user, "memFoundFailed")
@@ -760,6 +762,29 @@ function M.found(user)
     end
     M.founded[user.uid] = farm.farmId
     M.seen[farm.farmId] = {}
+    -- erst muessen alle Spieler-PCs den neuen Hof kennen (naechste Netz-Runden), dann folgt der Beitritt
+    M.pending[#M.pending + 1] = {uid = user.uid, farmId = farm.farmId, at = M.clock + M.JOIN_DELAY_MS}
+    return true
+end
+
+---Server: zweiter Teil des Gruendens, kurz nach dem Anlegen
+function M.finishFound(p)
+    local farm = g_farmManager:getFarmById(p.farmId)
+    local user = nil
+    for _, u in ipairs(M.users()) do
+        if u.uid == p.uid then
+            user = u
+        end
+    end
+    if farm == nil or user == nil then
+        log("Gruenden: %s, Hof %d bleibt ohne Mitglied", farm == nil and "Hof verschwunden" or "Person nicht mehr verbunden", p.farmId)
+        return false
+    end
+    if not isSpectatorId(user.farmId) and not (user.farm ~= nil and user.farm.isSpectator) then
+        log("Gruenden: %s ist inzwischen auf Hof %s", user.name, tostring(user.farmId))
+        return false
+    end
+    local player = M.playerOf(user)
     -- derselbe Weg wie "Hof beitreten" im Spiel, mit der echten Verbindung der Person
     local connection = user.connection or {getIsServer = function() return false end, sendEvent = function() end}
     local ok, err = pcall(function()
@@ -771,6 +796,7 @@ function M.found(user)
         return false, "memJoinByHand"
     end
     M.setRights(farm, user, true)
+    M.seen[farm.farmId] = M.seen[farm.farmId] or {}
     M.seen[farm.farmId][user.uid] = true
     log("Hof gegruendet: %s ist Hofleiter von Hof %d (%s)", user.name, farm.farmId, tostring(farm.name))
     tell(user, "memFounded", farm.name)
@@ -783,6 +809,19 @@ function M.found(user)
         ServerRules.board("sendState", user.connection)
     end
     return true
+end
+
+function M.updatePending()
+    for i = #M.pending, 1, -1 do
+        local p = M.pending[i]
+        if M.clock >= p.at then
+            table.remove(M.pending, i)
+            local ok, err = pcall(M.finishFound, p)
+            if not ok then
+                log("FEHLER: Gruenden abschliessen: %s", tostring(err))
+            end
+        end
+    end
 end
 
 ---------------------------------------------------------------------------------------------------
