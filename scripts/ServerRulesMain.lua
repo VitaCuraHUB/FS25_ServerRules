@@ -528,6 +528,7 @@ function listener:deleteMap()
     pcall(ServerRulesMembers.reset)
     pcall(ServerRulesUsedMarket.reset)
     pcall(ServerRulesMapIcons.reset)
+    pcall(ServerRulesOwners.reset)
     pcall(ServerRulesHandCarry.reset)
     pcall(ServerRulesNpcs.reset)
     pcall(ServerRulesPallets.reset)
@@ -609,6 +610,7 @@ function listener:update(dt)
             ServerRulesMapIcons.updateWarned = true
             ServerRules.log("Warnung: Kartensymbole: %s", tostring(errI))
         end
+        pcall(ServerRulesOwners.update, dt)
     end
     if not okF and not ServerRulesFarms.warned then
         ServerRulesFarms.warned = true
