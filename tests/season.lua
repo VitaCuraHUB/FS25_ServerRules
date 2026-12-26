@@ -16,7 +16,7 @@ for curve, names in pairs(S.GOODS) do
     check(S.CURVES[curve] ~= nil, "curve " .. curve)
     for name in string.gmatch(names, "%S+") do check(not seen[name], name .. " only once"); seen[name] = true; count = count + 1 end
 end
-check(count == 94, "94 goods, found " .. count)
+check(count == 99, "99 goods, found " .. count)
 local function good(name, price, factors, stored)
     local ft = {name = name, pricePerLiter = price, economy = {factors = {}, history = {}}}
     for i = 1, 12 do ft.economy.factors[i] = factors and factors[i] or 1; ft.economy.history[i] = (stored or factors and factors[i] or 1) * price end
