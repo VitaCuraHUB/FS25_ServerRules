@@ -434,7 +434,7 @@
         <text name="sr_have_group" text="Mit dem, was ihr habt"/>
         <text name="sr_have_more" text="Weitere Rezepte"/>
         <text name="sr_goal_stone" text="%s l Steine verkaufen"/>
-        <text name="sr_goal_garden" text="%s l Gemüse und Beeren verkaufen"/>
+        <text name="sr_goal_garden" text="%s l Frisches aus Gewächshaus und Garten verkaufen"/>
         <text name="sr_goal_honey" text="%s l Honig verkaufen"/>
         <text name="sr_goal_fish" text="%s l Fisch verkaufen"/>
         <text name="sr_goal_help_stone" text="So fangt ihr an: Steine mit einem Steinsammler vom Feld holen und zu einer Verkaufsstelle für Steine fahren."/>
@@ -446,6 +446,8 @@
         <text name="sr_guide_nt_what" text="Aus eurer Ernte und eurer Stallware könnt ihr jetzt viele neue Hofprodukte machen. Gebäude mit neuen Rezepten erkennt ihr im Baumenü am Zusatz +Rezepte oder am Zeichen Hofmarke. Nichts davon ist Pflicht."/>
         <text name="sr_guide_n_where" text="Wo finde ich die neuen Rezepte?"/>
         <text name="sr_guide_nt_where" text="Im Baumenü unter Produktion gibt es den Reiter Hofmarke. Im Gebäude selbst beginnen die neuen Rezepte mit einem Plus. In Unser Hof, Reiter Betriebe, findet ihr den Eintrag Ware suchen."/>
+        <text name="sr_guide_n_inside" text="Warum kommt meine Ware nicht heraus?"/>
+        <text name="sr_guide_nt_inside" text="Manche Ware macht ein Gebäude selbst und braucht sie auch, zum Beispiel Mehl in der Hofküche. Sie bleibt im Haus, bis ihr sie abholen wollt. Dafür schaltet nur das Rezept ein, das sie macht, und die anderen aus."/>
         <text name="sr_guide_n_kiosk" text="Der Kiosk ist euer erster Laden"/>
         <text name="sr_guide_nt_kiosk" text="Den kleinen Bauernkiosk findet ihr im Baumenü bei den Verkaufsstellen. Er kostet viel weniger als ein Hofladen und nimmt viele eurer Hofprodukte an. Stellt die Palette einfach davor ab."/>
         <text name="sr_guide_n_hofkueche" text="Hofküche"/>

@@ -434,7 +434,7 @@
         <text name="sr_have_group" text="With what you have"/>
         <text name="sr_have_more" text="More recipes"/>
         <text name="sr_goal_stone" text="Sell %s l of stones"/>
-        <text name="sr_goal_garden" text="Sell %s l of vegetables and berries"/>
+        <text name="sr_goal_garden" text="Sell %s l of fresh goods from greenhouse and garden"/>
         <text name="sr_goal_honey" text="Sell %s l of honey"/>
         <text name="sr_goal_fish" text="Sell %s l of fish"/>
         <text name="sr_goal_help_stone" text="How to start: pick up the stones on a field with a stone picker and take them to a place that buys stones."/>
@@ -446,6 +446,8 @@
         <text name="sr_guide_nt_what" text="You can now turn your harvest and animal goods into many new farm products. In the build menu, buildings with new recipes carry +Recipes or the Hofmarke sign. None of it is a must."/>
         <text name="sr_guide_n_where" text="Where do I find the new recipes?"/>
         <text name="sr_guide_nt_where" text="In the build menu, under Production, there is the tab Hofmarke. In the building itself the new recipes start with a plus. In Our Farm, tab Factories, you find the entry Search a good."/>
+        <text name="sr_guide_n_inside" text="Why do my goods not come out?"/>
+        <text name="sr_guide_nt_inside" text="Some goods a building makes and also needs itself, like flour in the farm kitchen. They stay inside until you want to take them away. For that, switch on only the recipe that makes them and switch the others off."/>
         <text name="sr_guide_n_kiosk" text="The kiosk is your first shop"/>
         <text name="sr_guide_nt_kiosk" text="You find the small farm kiosk in the build menu among the selling points. It costs much less than a farm shop and takes many of your farm products. Just put the pallet down there."/>
         <text name="sr_guide_n_hofkueche" text="Farm kitchen"/>

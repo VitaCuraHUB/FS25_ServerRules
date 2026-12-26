@@ -36,7 +36,7 @@ H.QUESTIONS = {
 }
 -- New on the farm: left sr_guide_n_<id>, right sr_guide_nt_<id>; the buildings only with FS25_Hofmarke
 H.NEW = {
-    { id = "what" }, { id = "where" }, { id = "kiosk" },
+    { id = "what" }, { id = "where" }, { id = "inside" }, { id = "kiosk" },
     { id = "hofkueche", needs = "hm" }, { id = "gartenkueche", needs = "hm" }, { id = "packstube", needs = "hm" },
     { id = "webstube", needs = "hm" }, { id = "reifekeller", needs = "hm" }, { id = "futterkueche", needs = "hm" },
     { id = "hofbrauerei", needs = "hm" }, { id = "hofladen", needs = "hm" },
