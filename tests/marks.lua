@@ -78,13 +78,13 @@ end
 local before = snapshot()
 M.apply()
 check(saw.name == "Sägewerk +Rezepte" and saw.brandIndex == 4, "building without a maker: brand and suffix, " .. tostring(saw.name))
-check(saw.functions[1] == "Neu hier: Bretter vom Hof, Holzkohle vom Hof (und 1 weitere)" and saw.functions[2] == "Sägt Bretter." and #OLD_FUNCTIONS == 1,
+check(saw.functions[1] == "Neu hier: Bretter vom Hof, Holzkohle vom Hof (und 1 weitere)." and saw.functions[2] == "Sägt Bretter." and #OLD_FUNCTIONS == 1,
     "first line new, the game's table untouched: " .. tostring(saw.functions[1]))
-check(carp.name == "Schreinerei +Rezepte" and carp.brandIndex == 3 and carp.functions[1] == "Neu hier: Tisch mit Steinplatte", "the maker stays")
+check(carp.name == "Schreinerei +Rezepte" and carp.brandIndex == 3 and carp.functions[1] == "Neu hier: Tisch mit Steinplatte.", "the maker stays")
 check(nothing.name == "Leer" and nothing.brandIndex == 2 and nothing.functions == nil, "goods of a missing mod: not marked")
 check(refused.name == "Abgelehnt" and refused.functions == nil, "left out recipe: not marked")
 check(oil.name == "Ölmühle mit einem richtig langen Namen +" and oil.brandIndex == 4, "long name only gets +: " .. oil.name)
-check(oil.functions[1] == "Neu hier: Ein sehr langer Rezeptname mit ganz vielen Zeichen Nummer eins (und 1 weitere)", "too long for two names: " .. oil.functions[1])
+check(oil.functions[1] == "Neu hier: Ein sehr langer Rezeptname mit ganz vielen Zeichen Nummer eins (und 1 weitere).", "too long for two names: " .. oil.functions[1])
 check(kitchen.name == "Hofküche" and kitchen.brandIndex == 4 and kitchen.functions == nil, "own building: brand only")
 check(shop.name == "Hofladen" and shop.brandIndex == 4, "own shop without recipes: brand")
 check(pallet.brandIndex == 2 and plain.name == "Scheune" and plain.brandIndex == 2, "pallets and other buildings stay")

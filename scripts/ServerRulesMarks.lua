@@ -97,7 +97,7 @@ local function markText(recipes)
         if #names > shown then
             text = text .. " " .. string.format(g_i18n:getText("sr_mark_more"), #names - shown)
         end
-        return text
+        return text .. "."         -- the game writes the building's own text right behind it
     end
     local text = build(math.min(2, #names))
     if length(text) > M.TEXT_MAX then
@@ -175,7 +175,7 @@ function M.ensureTab()
     end
 end
 
----Puts the tiles of our own buildings and of those with new recipes into the extra tab, cheapest first
+---Puts the tiles of our own buildings and of those with new recipes into the extra tab: our own first, then cheapest first
 function M.fillTab(screen)
     local sm = g_storeManager
     if sm == nil or sm.getConstructionCategoryByName == nil then
@@ -203,6 +203,10 @@ function M.fillTab(screen)
         end
     end
     table.sort(mine, function(a, b)
+        local oa, ob = M.isOwn(a.storeItem), M.isOwn(b.storeItem)
+        if oa ~= ob then
+            return oa
+        end
         local pa, pb = a.storeItem.price or 0, b.storeItem.price or 0
         if pa ~= pb then
             return pa < pb
