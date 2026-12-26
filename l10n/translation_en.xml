@@ -367,6 +367,11 @@
         <text name="sr_guide_a_make" text="Our Farm, tab Factories. Under Where is it? you can search for a good."/>
         <text name="sr_guide_q_market" text="What pays well right now?"/>
         <text name="sr_guide_a_market" text="Our Farm, tab Market. The fixed prices are there, too."/>
+        <text name="sr_guide_q_solar" text="Does a solar roof earn money?"/>
+        <text name="sr_guide_a_solar" text="Yes. Some stables and halls are available with a solar roof, you choose it when building. It brings in a little money every hour, all by itself."/>
+        <text name="sr_guide_q_miss" text="I cannot finish a contract. What happens?"/>
+        <text name="sr_guide_a_miss" text="There is no fine, and work already paid stays paid. With contracts you lose the bonus, though, and your reputation with the customer may drop a little."/>
+        <text name="sr_guide_a_missSpecial" text="Deliveries under Special may simply run out, that costs nothing. Before you cancel, the Contract Book tells you what it costs."/>
         <text name="sr_guide_w_month" text="Month and sleeping"/>
         <text name="sr_guide_t_month" text="One game day is one month. When you sleep, the next one starts, for everybody on the server."/>
         <text name="sr_guide_w_paper" text="Paperwork (RedTape)"/>
@@ -425,11 +430,11 @@
         <text name="sr_where_search" text="Search a good"/>
         <text name="sr_where_button" text="Search"/>
         <text name="sr_where_prompt" text="Which good? (for example wool)"/>
-        <text name="sr_where_help" text="Shows what a good can become, in which building and what it costs."/>
+        <text name="sr_where_help" text="Shows what a good can become, in which building and what it costs. A plus means new."/>
         <text name="sr_where_make" text="What can it become?"/>
         <text name="sr_where_get" text="How do I get this?"/>
         <text name="sr_where_also" text="You also need"/>
-        <text name="sr_where_or" text="or with"/>
+        <text name="sr_where_or" text="or instead"/>
         <text name="sr_where_none" text="No building makes anything of it right now."/>
         <text name="sr_where_have" text="you have it"/>
         <text name="sr_where_moreBuildings" text="and %d more buildings"/>
@@ -452,27 +457,27 @@
         <text name="sr_goal_help_fish" text="How to start: take fish from your fish farm, or smoked fish, to a selling station."/>
         <text name="sr_guide_group_new" text="New on the farm"/>
         <text name="sr_guide_n_what" text="Hofmarke: what is new?"/>
-        <text name="sr_guide_nt_what" text="You can now turn your harvest and animal goods into many new farm products. In the build menu, buildings with new recipes carry +Recipes or the Hofmarke sign. None of it is a must."/>
+        <text name="sr_guide_nt_what" text="You can now make many new farm products from crops and animal goods. In the build menu, a plus after the name or the Hofmarke sign shows where something is new. None of it is required."/>
         <text name="sr_guide_n_where" text="Where do I find the new recipes?"/>
-        <text name="sr_guide_nt_where" text="In the build menu, under Production, there is the tab Hofmarke. In the building itself the new recipes start with a plus. In Our Farm, tab Factories, you find the entry Search a good."/>
+        <text name="sr_guide_nt_where" text="In the build menu under Production, tab Hofmarke. A plus at a name or before a recipe means new. To see what your goods can become: Our Farm, Factories, Search a good."/>
         <text name="sr_guide_n_inside" text="Why do my goods not come out?"/>
-        <text name="sr_guide_nt_inside" text="Some goods a building makes and also needs itself, like flour in the farm kitchen. They stay inside until you want to take them away. For that, switch on only the recipe that makes them and switch the others off."/>
+        <text name="sr_guide_nt_inside" text="Some goods are used up again inside the building, such as flour in the farm kitchen. Want the flour? Then leave only the flour recipe on and switch the others off."/>
         <text name="sr_guide_n_kiosk" text="The kiosk is your first shop"/>
         <text name="sr_guide_nt_kiosk" text="You find the small farm kiosk in the build menu among the selling points. It costs much less than a farm shop and takes many of your farm products. Just put the pallet down there."/>
         <text name="sr_guide_n_hofkueche" text="Farm kitchen"/>
-        <text name="sr_guide_nt_hofkueche" text="Flour, eggs, butter, cheese and vegetables become cakes, soups and breads here. You do not need a mill: the small hand mill inside turns wheat into flour. Switch on in the building what you want to make."/>
+        <text name="sr_guide_nt_hofkueche" text="Cakes, soups, noodles, sandwiches and snacks are made here. You do not need a mill: the small hand mill inside turns wheat into flour. Most recipes need several ingredients, the building shows which."/>
         <text name="sr_guide_n_gartenkueche" text="Garden kitchen"/>
-        <text name="sr_guide_nt_gartenkueche" text="Vegetables become salads, soups and other ready meals here. Deliver the vegetables, then switch on a recipe. Collect the finished pallets at the building."/>
+        <text name="sr_guide_nt_gartenkueche" text="Vegetables become salads, soups and other ready meals here. Many recipes need something extra, such as oil, eggs or cheese. The building shows what each recipe needs."/>
         <text name="sr_guide_n_packstube" text="Packing room"/>
         <text name="sr_guide_nt_packstube" text="Here you pack several farm products into nice baskets for giving and selling. A basket always needs several things together. Worth it once you already make a few things."/>
         <text name="sr_guide_n_webstube" text="Weaving room"/>
-        <text name="sr_guide_nt_webstube" text="Wool becomes blankets, knitwear and other gifts here. Straw can be worked with wool too. Deliver the wool and switch on a recipe."/>
+        <text name="sr_guide_nt_webstube" text="Wool alone makes wool pellets (fertiliser), wool and straw make rope. Blankets and knitwear also need fabric. The building shows what each recipe needs."/>
         <text name="sr_guide_n_reifekeller" text="Ripening cellar"/>
-        <text name="sr_guide_nt_reifekeller" text="Cheese ripens, fish is smoked and farm wine is made here. It takes a bit longer, but the goods are worth more. Deliver cheese, fish or juice and switch on a recipe."/>
+        <text name="sr_guide_nt_reifekeller" text="Cheese ripens, fish is smoked and farm wine is made here. It takes a bit longer, but the goods are worth more. Smoking also needs wood chips and salt, wine needs barrels."/>
         <text name="sr_guide_n_futterkueche" text="Feed kitchen"/>
-        <text name="sr_guide_nt_futterkueche" text="Here you mix feed for your animals from your own grain and leftovers. So you buy less. You collect the finished feed or load it loose into a trailer."/>
+        <text name="sr_guide_nt_futterkueche" text="Here you mix pig feed and mineral feed from your own grain and leftovers, press oil and make seeds, so you buy less. The building shows what each recipe needs. Loose goods can be loaded into a trailer."/>
         <text name="sr_guide_n_hofbrauerei" text="Farm brewery and distillery"/>
-        <text name="sr_guide_nt_hofbrauerei" text="Barley and wood chips become brewing malt here, then farm beer and farm spirit. It is the biggest of the new buildings. Start with the malt."/>
+        <text name="sr_guide_nt_hofbrauerei" text="Barley and wood chips become brewing malt here, which with water becomes farm beer. Farm spirit can also be made from grain, potatoes, beets or fruit. It is the biggest of the new buildings, so start with the malt."/>
         <text name="sr_guide_n_hofladen" text="Farm shop"/>
         <text name="sr_guide_nt_hofladen" text="Your own shop: put pallets of farm products into the unloading point and the money is on your account. For your farm products it pays more than the traders on the map. It takes firewood and fish too."/>
     </texts>

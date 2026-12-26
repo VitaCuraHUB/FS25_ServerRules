@@ -1,9 +1,12 @@
 -- FS25_ServerRules - "Unser Hof": which buildings have the new recipes and what can be made where (players' PCs,
 -- display only). The recipes of the list and the own buildings of FS25_Hofmarke (ServerRulesRecipes.OWN) are shown,
--- the search also reads the productions of the buildings in the shop. Kept in memory, nothing is sent or saved.
+-- the search also reads the productions of the buildings in the shop, a few files per frame (only on players' PCs).
+-- Kept in memory, nothing is sent or saved.
 
 ServerRulesBoardRecipes = {
     CACHE_MS = 60000,
+    PER_FRAME = 25,     -- building files of the shop read in one frame
+    START_MS = 10000,   -- reading starts this long after the start of the game, or when somebody asks before
     HAVE_MIN = 50,      -- litres of a good in store that count as "you have it"
     MAX_HAVE = 3,       -- buildings under "with what you have"
     MAX_WARES = 6,      -- goods of the own store shown under "where is it"
@@ -91,15 +94,43 @@ function N.isLeftOut(x)
     return not x.own and R.skipped[x.recipe.id] ~= nil and R.added[x.recipe.id] == nil
 end
 
----Buildings on the map: recipe file -> { name, owned, ids of own buildings }
+local function storeItems() return g_storeManager ~= nil and g_storeManager:getItems() or {} end
+
+---Which recipes belong to a building file, worked out once per file (again when the lists change)
+local function matches()
+    local R, m = ServerRulesRecipes, N.matched
+    local count = #(R.LIST or {}) + #(R.OWN or {})
+    if m == nil or m.list ~= R.LIST or m.own ~= R.OWN or m.count ~= count then
+        m = { list = R.LIST, own = R.OWN, count = count, files = {} }
+        N.matched = m
+    end
+    return m
+end
+
+local function recipesAt(fileName)
+    local files, key = matches().files, fileName or ""
+    local found = files[key]
+    if found == nil then
+        found = N.recipesOf(fileName)
+        files[key] = found
+    end
+    return found
+end
+
+local function isBuilding(item)
+    return StoreSpecies == nil or item.species == nil or item.species == StoreSpecies.PLACEABLE
+end
+
+---Buildings on the map: recipe file -> { name, owned, ids of own buildings }; second: the files the farm owns
 local function placed(farmId)
-    local found = {}
+    local found, ownedFiles = {}, {}
     local m = g_currentMission
     for _, placeable in pairs(m ~= nil and m.placeableSystem ~= nil and m.placeableSystem.placeables or {}) do
         pcall(function()
-            local recipes = N.recipesOf(placeable.configFileName)
-            if #recipes == 0 then return end
             local owner = placeable.getOwnerFarmId ~= nil and placeable:getOwnerFarmId() or placeable.ownerFarmId
+            if owner == farmId and farmId ~= 0 then ownedFiles[cleanPath(placeable.configFileName)] = true end
+            local recipes = recipesAt(placeable.configFileName)
+            if #recipes == 0 then return end
             local id = placeable.getUniqueId ~= nil and placeable:getUniqueId() or placeable.uniqueId
             for _, recipe in ipairs(recipes) do
                 local e = found[recipe.file] or { ids = {} }
@@ -112,19 +143,24 @@ local function placed(farmId)
             end
         end)
     end
-    return found
+    return found, ownedFiles
 end
 
----Store items of the buildings: recipe file -> item
+---Store items of the buildings: recipe file -> item. Worked out once, vehicles are skipped.
 local function shopItems()
+    local items, m, shop = storeItems(), matches(), N.shop
+    if shop ~= nil and shop.items == items and shop.count == #items and shop.matched == m then return shop.found end
     local found = {}
-    for _, item in ipairs(g_storeManager ~= nil and g_storeManager:getItems() or {}) do
-        pcall(function()
-            for _, recipe in ipairs(N.recipesOf(item.xmlFilename)) do
-                found[recipe.file] = found[recipe.file] or item
-            end
-        end)
+    for _, item in ipairs(items) do
+        if isBuilding(item) then
+            pcall(function()
+                for _, recipe in ipairs(recipesAt(item.xmlFilename)) do
+                    found[recipe.file] = found[recipe.file] or item
+                end
+            end)
+        end
     end
+    N.shop = { items = items, count = #items, matched = m, found = found }
     return found
 end
 
@@ -370,10 +406,6 @@ local function fromFile(item, out)
     xml:delete()
 end
 
-local function isBuilding(item)
-    return StoreSpecies == nil or item.species == nil or item.species == StoreSpecies.PLACEABLE
-end
-
 local function sorted(list)
     local out = {}
     for _, name in ipairs(list) do out[#out + 1] = name end
@@ -391,19 +423,67 @@ local function addOnce(out, seen, e)
     out[#out + 1] = e
 end
 
----All recipes that can be built or stand on the map: { item?, name?, file, id?, inputs, outputs, new }
--- The files of the shop are read once; only what is on the map is looked at again (once a minute).
-function N.allRecipes(farmId)
-    local c, time = N.uses, g_time or 0
-    if c ~= nil and c.farmId == farmId and time >= c.time and time - c.time < N.CACHE_MS then return c.list end
-    if N.fileRecipes == nil then
-        local read = {}
-        for _, item in ipairs(g_storeManager ~= nil and g_storeManager:getItems() or {}) do
-            if item.showInStore ~= false and isBuilding(item) then pcall(fromFile, item, read) end
+---------------------------------------------------------------------------------------------------
+-- the building files of the shop, read once, a few per frame
+
+---Forgets everything that was read or worked out
+function N.reset()
+    N.cache, N.uses, N.shop, N.matched = nil, nil, nil, nil
+    N.reading, N.fileRecipes, N.producers, N.wanted, N.waited = nil, nil, nil, nil, nil
+end
+
+---Reads the next files (at most PER_FRAME). Buildings without a production are never looked at again.
+-- @return true while files are left
+function N.step()
+    if N.fileRecipes ~= nil then return false end
+    local r = N.reading
+    if r == nil then
+        r = { items = {}, at = 1, recipes = {}, producers = {} }
+        for _, item in ipairs(storeItems()) do
+            if item.showInStore ~= false and isBuilding(item) then r.items[#r.items + 1] = item end
         end
-        N.fileRecipes = read
+        N.reading = r
     end
-    local onMap, items, out, seen = placed(farmId), shopItems(), {}, {}
+    local last = math.min(#r.items, r.at + N.PER_FRAME - 1)
+    for i = r.at, last do
+        local before = #r.recipes
+        pcall(fromFile, r.items[i], r.recipes)
+        if #r.recipes > before then r.producers[#r.producers + 1] = r.items[i] end
+    end
+    r.at = last + 1
+    if r.at <= #r.items then return true end
+    N.fileRecipes, N.producers, N.reading = r.recipes, r.producers, nil
+    return false
+end
+
+---Every frame of a player's game (never the dedicated server). Draws the page again if it was shown without the files.
+function N.update(dt)
+    if g_dedicatedServer ~= nil or N.fileRecipes ~= nil then return end
+    if not N.wanted then
+        N.waited = (N.waited or 0) + (dt or 0)
+        if N.waited < N.START_MS then return end
+    end
+    if not N.step() and N.wanted and ServerRulesBoard.onClientState ~= nil then ServerRulesBoard.onClientState() end
+end
+
+---------------------------------------------------------------------------------------------------
+-- all recipes
+
+---Everything on the map and in the shop that can change the recipes, as one text
+local function worldState(onMap, owned, items)
+    local parts = {}
+    for file, e in pairs(onMap) do parts[#parts + 1] = "m" .. file .. (e.owned and "+" or "-") .. tostring(e.name) end
+    for file in pairs(owned) do parts[#parts + 1] = "o" .. file end
+    for file, item in pairs(items) do parts[#parts + 1] = "s" .. file .. (forSale(item) and "+" or "-") end
+    for i, item in ipairs(N.producers or {}) do
+        if forSale(item) then parts[#parts + 1] = "p" .. i end
+    end
+    table.sort(parts)
+    return table.concat(parts, "|")
+end
+
+local function gather(onMap, owned, items)
+    local out, seen = {}, {}
     for _, x in ipairs(N.listed()) do
         local recipe = x.recipe
         local here, item = onMap[recipe.file], items[recipe.file]
@@ -416,18 +496,32 @@ function N.allRecipes(farmId)
             addOnce(out, seen, e)
         end
     end
-    local owned = {}
-    for _, p in pairs(g_currentMission ~= nil and g_currentMission.placeableSystem ~= nil and g_currentMission.placeableSystem.placeables or {}) do
-        pcall(function()
-            if farmId ~= 0 and p:getOwnerFarmId() == farmId then owned[cleanPath(p.configFileName)] = true end
-        end)
-    end
     -- what the server hides now is not offered; its own buildings the farm still sees
-    for _, e in ipairs(N.fileRecipes) do
+    for _, e in ipairs(N.fileRecipes or {}) do
         e.owned = owned[e.file] == true
         if e.owned or forSale(e.item) then addOnce(out, seen, e) end
     end
-    N.uses = { farmId = farmId, time = time, list = out }
+    return out
+end
+
+---All recipes that can be built or stand on the map: { item?, name?, file, id?, inputs, outputs, new }
+-- Until the files of the shop are read it holds only our own recipes. Looked at once a minute; the same list is returned
+-- as long as nothing changed.
+function N.allRecipes(farmId)
+    local time, read = g_time or 0, N.fileRecipes ~= nil
+    if not read then N.wanted = true end
+    local c = N.uses
+    if c ~= nil and (c.farmId ~= farmId or c.read ~= read) then c = nil end
+    if c ~= nil and time >= c.time and time - c.time < N.CACHE_MS then return c.list end
+    local onMap, owned = placed(farmId)
+    local items = shopItems()
+    local state = worldState(onMap, owned, items)
+    if c ~= nil and c.state == state then
+        c.time = time
+        return c.list
+    end
+    local out = gather(onMap, owned, items)
+    N.uses = { farmId = farmId, time = time, read = read, state = state, list = out }
     return out
 end
 

@@ -539,6 +539,7 @@ function listener:deleteMap()
     pcall(ServerRulesOwners.reset)
     pcall(ServerRulesHandCarry.reset)
     pcall(ServerRulesNpcs.reset)
+    if ServerRulesBoardRecipes ~= nil then pcall(ServerRulesBoardRecipes.reset) end
     pcall(ServerRulesPallets.reset)
     pcall(ServerRulesHidden.reset)
     pcall(ServerRulesPlaced.reset)
@@ -577,6 +578,13 @@ function listener:update(dt)
     if ServerRules.isGameRunning() then
         ServerRulesVehicles.update(dt)
         ServerRules.board("update", dt)
+        if g_client ~= nil and ServerRulesBoardRecipes ~= nil then
+            local okB, errB = pcall(ServerRulesBoardRecipes.update, dt)
+            if not okB and not ServerRulesBoardRecipes.updateWarned then
+                ServerRulesBoardRecipes.updateWarned = true
+                ServerRules.log("Warnung: Rezepte lesen: %s", tostring(errB))
+            end
+        end
         -- the player's game: offer to found a farm (never while loading or over another window).
         -- gameStarted and not isGameRunning: a hosting player counts as "running" while still loading
         if g_client ~= nil and ServerRules.gameStarted then

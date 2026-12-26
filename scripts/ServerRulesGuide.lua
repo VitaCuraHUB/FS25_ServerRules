@@ -25,6 +25,7 @@ H.QUESTIONS = {
     { id = "todo", lines = { { "todo" } } },
     { id = "offers", lines = { { "offersAk", needs = "ak" }, { "offersGame", without = "ak" } } },
     { id = "running", lines = { { "runningAk", needs = "ak" }, { "runningGame", without = "ak" } } },
+    { id = "miss", needs = "ak", lines = { { "miss" }, { "missSpecial" } } },
     { id = "machine", needs = "hw", lines = { { "machine" } } },
     { id = "build", needs = "hw", lines = { { "build" } } },
     { id = "culture", needs = "hw", lines = { { "culture" } } },
@@ -33,6 +34,7 @@ H.QUESTIONS = {
     { id = "change", needs = "hw", lines = { { "change" } } },
     { id = "make", lines = { { "make" } } },
     { id = "market", needs = "ak", lines = { { "market" } } },
+    { id = "solar", lines = { { "solar" } } },
 }
 -- New on the farm: left sr_guide_n_<id>, right sr_guide_nt_<id>; the buildings only with FS25_Hofmarke
 H.NEW = {

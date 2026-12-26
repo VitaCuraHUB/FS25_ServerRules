@@ -165,8 +165,20 @@ local function entry(ladder)
     return { key = "chain:" .. ladder.start, title = names[1] .. " > " .. names[2], status = "", rows = rows }
 end
 
+---The ladders of a farm. Kept until the recipes change, or the goods of the farm do (looked at once a minute).
 local function ladders(farmId, fields)
-    return C.build(N.allRecipes(farmId), N.stock(farmId), N.has(farmId, fields))
+    local recipes, time = N.allRecipes(farmId), g_time or 0
+    local k = C.cache
+    if k ~= nil and (k.farmId ~= farmId or k.recipes ~= recipes) then k = nil end
+    if k ~= nil and time >= k.time and time - k.time < N.CACHE_MS then return k.list end
+    local stock, has = N.stock(farmId), N.has(farmId, fields)
+    local goods = table.concat(C.starts(stock, has), " ")
+    if k == nil or k.goods ~= goods then
+        k = { farmId = farmId, recipes = recipes, goods = goods, list = C.build(recipes, stock, has) }
+        C.cache = k
+    end
+    k.time = time
+    return k.list
 end
 
 ---Entries of the group "next steps" (empty on the dedicated server, without a farm and on any error)

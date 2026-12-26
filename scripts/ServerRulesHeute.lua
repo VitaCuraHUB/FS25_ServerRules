@@ -32,7 +32,7 @@ function H.list(farmId)
         for what in string.gmatch(s.missing or "", "%a+") do lacking[s.name .. "\0" .. what] = true end
     end
     local stables = {}
-    for _, e in ipairs(U.entries("todo", model)) do
+    for _, e in ipairs(U.entries("todo", model, true)) do
         local t = e.task
         if t ~= nil and t.key == "field" and not t.own then
             add(e.title, e.status)

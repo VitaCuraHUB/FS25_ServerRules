@@ -367,6 +367,11 @@
         <text name="sr_guide_a_make" text="Unser Hof, Reiter Betriebe. Unter Wo gibt es das? sucht ihr nach einer Ware."/>
         <text name="sr_guide_q_market" text="Was bringt gerade gutes Geld?"/>
         <text name="sr_guide_a_market" text="Unser Hof, Reiter Markt. Dort gibt es auch die Festpreise."/>
+        <text name="sr_guide_q_solar" text="Bringt ein Solardach Geld?"/>
+        <text name="sr_guide_a_solar" text="Ja. Manche Ställe und Hallen gibt es mit Solardach, das wählt ihr beim Bauen aus. Es bringt jede Stunde ein bisschen Geld, ganz von selbst."/>
+        <text name="sr_guide_q_miss" text="Ich schaffe einen Auftrag nicht. Was passiert?"/>
+        <text name="sr_guide_a_miss" text="Eine Strafe gibt es nicht, und bezahlte Arbeit bleibt bezahlt. Bei Verträgen entfällt aber der Bonus, und euer Ruf beim Kunden kann etwas sinken."/>
+        <text name="sr_guide_a_missSpecial" text="Lieferungen unter Besonderes dürft ihr einfach ablaufen lassen, das kostet nichts. Vor dem Kündigen sagt das Auftragsbuch, was es kostet."/>
         <text name="sr_guide_w_month" text="Monat und Schlafen"/>
         <text name="sr_guide_t_month" text="Ein Spieltag ist ein Monat. Schlaft ihr, beginnt der nächste, und zwar für alle auf dem Server."/>
         <text name="sr_guide_w_paper" text="Papierkram (RedTape)"/>
@@ -425,11 +430,11 @@
         <text name="sr_where_search" text="Ware suchen"/>
         <text name="sr_where_button" text="Suchen"/>
         <text name="sr_where_prompt" text="Welche Ware? (zum Beispiel Wolle)"/>
-        <text name="sr_where_help" text="Zeigt, was man aus einer Ware machen kann, in welchem Gebäude und was es kostet."/>
+        <text name="sr_where_help" text="Zeigt, was aus einer Ware wird, in welchem Gebäude und was das kostet. Ein Plus heißt: neu."/>
         <text name="sr_where_make" text="Was geht daraus?"/>
         <text name="sr_where_get" text="Wie bekomme ich das?"/>
         <text name="sr_where_also" text="Dazu braucht ihr"/>
-        <text name="sr_where_or" text="oder dazu"/>
+        <text name="sr_where_or" text="oder stattdessen"/>
         <text name="sr_where_none" text="Daraus macht zurzeit kein Gebäude etwas."/>
         <text name="sr_where_have" text="habt ihr"/>
         <text name="sr_where_moreBuildings" text="und %d weitere Gebäude"/>
@@ -452,27 +457,27 @@
         <text name="sr_goal_help_fish" text="So fangt ihr an: Fisch aus eurer Fischzucht oder geräucherten Fisch an eine Verkaufsstelle bringen."/>
         <text name="sr_guide_group_new" text="Neu auf dem Hof"/>
         <text name="sr_guide_n_what" text="Hofmarke: Was ist neu?"/>
-        <text name="sr_guide_nt_what" text="Aus eurer Ernte und eurer Stallware könnt ihr jetzt viele neue Hofprodukte machen. Gebäude mit neuen Rezepten erkennt ihr im Baumenü am Zusatz +Rezepte oder am Zeichen Hofmarke. Nichts davon ist Pflicht."/>
+        <text name="sr_guide_nt_what" text="Aus Ernte und Stallware macht ihr jetzt viele neue Hofprodukte. Im Baumenü zeigt ein Plus hinter dem Namen oder das Zeichen Hofmarke, wo es Neues gibt. Nichts davon ist Pflicht."/>
         <text name="sr_guide_n_where" text="Wo finde ich die neuen Rezepte?"/>
-        <text name="sr_guide_nt_where" text="Im Baumenü unter Produktion gibt es den Reiter Hofmarke. Im Gebäude selbst beginnen die neuen Rezepte mit einem Plus. In Unser Hof, Reiter Betriebe, findet ihr den Eintrag Ware suchen."/>
+        <text name="sr_guide_nt_where" text="Im Baumenü unter Produktion, Reiter Hofmarke. Ein Plus am Namen oder vor einem Rezept heißt: neu. Was aus eurer Ware wird: Unser Hof, Betriebe, Ware suchen."/>
         <text name="sr_guide_n_inside" text="Warum kommt meine Ware nicht heraus?"/>
-        <text name="sr_guide_nt_inside" text="Manche Ware macht ein Gebäude selbst und braucht sie auch, zum Beispiel Mehl in der Hofküche. Sie bleibt im Haus, bis ihr sie abholen wollt. Dafür schaltet nur das Rezept ein, das sie macht, und die anderen aus."/>
+        <text name="sr_guide_nt_inside" text="Manche Ware verbraucht das Gebäude selbst weiter, zum Beispiel die Hofküche ihr Mehl. Wollt ihr das Mehl haben? Dann lasst nur das Mehl-Rezept an und schaltet die anderen aus."/>
         <text name="sr_guide_n_kiosk" text="Der Kiosk ist euer erster Laden"/>
         <text name="sr_guide_nt_kiosk" text="Den kleinen Bauernkiosk findet ihr im Baumenü bei den Verkaufsstellen. Er kostet viel weniger als ein Hofladen und nimmt viele eurer Hofprodukte an. Stellt die Palette einfach davor ab."/>
         <text name="sr_guide_n_hofkueche" text="Hofküche"/>
-        <text name="sr_guide_nt_hofkueche" text="Hier werden aus Mehl, Eiern, Butter, Käse und Gemüse Kuchen, Suppen und Brote. Ihr braucht dafür keine Mühle: Die kleine Handmühle im Haus macht aus Weizen Mehl. Schaltet im Gebäude ein, was ihr machen wollt."/>
+        <text name="sr_guide_nt_hofkueche" text="Hier werden Kuchen, Suppen, Nudeln, belegte Brote und Knabberzeug gemacht. Eine Mühle braucht ihr nicht: Die kleine Handmühle im Haus macht aus Weizen Mehl. Die meisten Rezepte brauchen mehrere Zutaten, im Gebäude steht welche."/>
         <text name="sr_guide_n_gartenkueche" text="Gartenküche"/>
-        <text name="sr_guide_nt_gartenkueche" text="Hier wird Gemüse zu Salaten, Suppen und anderen fertigen Gerichten. Liefert das Gemüse an, dann schaltet ein Rezept ein. Die fertigen Paletten holt ihr am Gebäude ab."/>
+        <text name="sr_guide_nt_gartenkueche" text="Hier wird Gemüse zu Salaten, Suppen und anderen fertigen Gerichten. Für viele Rezepte braucht ihr noch etwas dazu, zum Beispiel Öl, Eier oder Käse. Im Gebäude steht, was jedes Rezept braucht."/>
         <text name="sr_guide_n_packstube" text="Packstube"/>
         <text name="sr_guide_nt_packstube" text="Hier packt ihr aus mehreren Hofprodukten schöne Körbe zum Verschenken und Verkaufen. Ein Korb braucht immer mehrere Sachen zusammen. Das lohnt sich, wenn ihr schon einiges herstellt."/>
         <text name="sr_guide_n_webstube" text="Webstube"/>
-        <text name="sr_guide_nt_webstube" text="Hier werden aus Wolle Decken, Strickwaren und andere Dinge zum Verschenken. Auch Stroh lässt sich mit Wolle verarbeiten. Liefert die Wolle an und schaltet ein Rezept ein."/>
+        <text name="sr_guide_nt_webstube" text="Nur mit Wolle macht ihr Wollpellets (Dünger), mit Stroh dazu ein Seil. Für Decken und Strickwaren braucht ihr zusätzlich Stoff. Im Gebäude steht, was jedes Rezept braucht."/>
         <text name="sr_guide_n_reifekeller" text="Reifekeller"/>
-        <text name="sr_guide_nt_reifekeller" text="Hier reift Käse, wird Fisch geräuchert und Hofwein gemacht. Das dauert etwas länger, dafür ist die Ware mehr wert. Liefert Käse, Fisch oder Saft an und schaltet ein Rezept ein."/>
+        <text name="sr_guide_nt_reifekeller" text="Hier reift Käse, wird Fisch geräuchert und Hofwein gemacht. Das dauert etwas länger, dafür ist die Ware mehr wert. Zum Räuchern braucht ihr auch Hackschnitzel und Salz, für Wein Fässer."/>
         <text name="sr_guide_n_futterkueche" text="Futterküche"/>
-        <text name="sr_guide_nt_futterkueche" text="Hier mischt ihr Futter für eure Tiere aus eigenem Korn und Ernteresten. So kauft ihr weniger ein. Das fertige Futter könnt ihr abholen oder lose in einen Anhänger laden."/>
+        <text name="sr_guide_nt_futterkueche" text="Hier mischt ihr Schweinefutter und Mineralfutter aus eigenem Korn und Ernteresten, presst Öl und macht Saatgut, so kauft ihr weniger ein. Im Gebäude steht, was jedes Rezept braucht. Loses könnt ihr in einen Anhänger laden."/>
         <text name="sr_guide_n_hofbrauerei" text="Hofbrauerei und Brennerei"/>
-        <text name="sr_guide_nt_hofbrauerei" text="Aus Gerste und Hackschnitzeln wird hier Braumalz, daraus Hofbier und Hofbrand. Es ist das größte der neuen Gebäude. Fangt mit dem Malz an."/>
+        <text name="sr_guide_nt_hofbrauerei" text="Aus Gerste und Hackschnitzeln wird hier Braumalz, daraus mit Wasser Hofbier. Hofbrand geht auch aus Korn, Kartoffeln, Rüben oder Obst. Es ist das größte der neuen Gebäude, fangt mit dem Malz an."/>
         <text name="sr_guide_n_hofladen" text="Hofladen"/>
         <text name="sr_guide_nt_hofladen" text="Euer eigener Laden: Stellt Paletten mit Hofprodukten in die Abladestelle und das Geld ist auf eurem Konto. Für eure Hofprodukte zahlt er mehr als die Händler auf der Karte. Auch Brennholz und Fisch nimmt er an."/>
     </texts>

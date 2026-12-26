@@ -248,7 +248,8 @@ function U.extraTab(farmId)
 end
 
 ---Entries of the left list for a tab; each has title, status, color, rows = { {type, c1, c2, c3, color} }
-function U.entries(tab, model)
+-- tasksOnly (for other mods) leaves out the lines "what next" of the tab "to do" and their ladders
+function U.entries(tab, model, tasksOnly)
     local list = {}
     local function group(title) list[#list + 1] = { header = true, title = title } end
     local function entry(e) e.rows = e.rows or {}; list[#list + 1] = e; return e end
@@ -264,7 +265,7 @@ function U.entries(tab, model)
     end
     if tab == "todo" then
         local ownId = g_currentMission ~= nil and g_currentMission.getFarmId ~= nil and g_currentMission:getFarmId() or nil
-        local nextLines = ServerRulesBoardChains ~= nil and ServerRulesBoardChains.nextLines(model, ownId) or {}
+        local nextLines = not tasksOnly and ServerRulesBoardChains ~= nil and ServerRulesBoardChains.nextLines(model, ownId) or {}
         if #nextLines > 0 then
             group(T("sr_next_group"))
             for _, e in ipairs(nextLines) do entry(e) end

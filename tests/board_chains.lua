@@ -72,10 +72,14 @@ local function silo(levels)
     for n, l in pairs(levels) do fill[ids[n]] = l end
     return { spec_silo = { storages = { { fillLevels = fill } } }, getOwnerFarmId = function() return 1 end, configFileName = "C:/x/silo.xml" }
 end
+local function readAll()
+    while N.step() do end
+end
 local function world(levels, pallets)
     g_currentMission.placeableSystem.placeables = { silo(levels) }
     g_currentMission.vehicleSystem.vehicles = pallets or {}
-    N.uses, N.fileRecipes = nil, nil
+    N.reset()
+    readAll()
 end
 g_time = 900000
 
@@ -143,7 +147,9 @@ check("no farm: nothing", #N.whereEntries(0) == 0)
 -- files of the shop are read once
 ServerRulesRecipes.LIST = { recipe("srx_1", "w/web.xml", "Decken", { "WOOL" }, "CLOTHES") }
 world({ WHEAT = 900 })
+N.reset()
 reads = 0
+readAll()
 N.whereEntries(1); N.whereEntries(1); g_time = g_time + 120000; N.whereEntries(1)
 check("shop files read once", reads == 2)
 
@@ -226,10 +232,10 @@ check("stable that needs something, with the place", three[2].status == "Kuhstal
 check("no goal: take a contract together", three[3].status == "sr_next_offers")
 local goal = U.model({ { "Z", "missions", "3", "1", "4500", "0", "0", "0" } })
 check("goal of the farm together", C.nextLines(goal, 1)[3].status == "sr_goal_missions")
-world({})
 ServerRulesRecipes.LIST = {}
 ServerRulesRecipes.OWN = {}
 files = {}
+world({})
 local quiet = C.nextLines(U.model({ { "F", "1", "7", "1.00", "3", "grow", "100", "0", "2", "", "" } }), 1)
 check("growing field: wait", quiet[1].status == "sr_next_wait" and quiet[2].status == "sr_next_animals")
 local top = U.entries("todo", model)
@@ -283,7 +289,8 @@ local function shop(list)
     for i = #items, 1, -1 do items[i] = nil end
     for i, it in ipairs(list) do items[i] = it end
     g_currentMission.placeableSystem.placeables = {}
-    N.uses, N.fileRecipes, N.cache = nil, nil, nil
+    N.reset()
+    readAll()
 end
 local function owns(path, name)
     local list = g_currentMission.placeableSystem.placeables
@@ -320,11 +327,11 @@ check("one block per result, three buildings: " .. make, make == "# Mehl; M\195\
 local get = uses("FLOUR", "get")
 check("how to get it: six buildings by building: " .. get, get == "# Mehl; M\195\188hle4|habt ihr; Dazu braucht ihr|Weizen; "
     .. "Hofk\195\188che|450000 EUR; Dazu braucht ihr|Weizen; M\195\188hle3|25000 EUR; Dazu braucht ihr|Weizen; "
-    .. "M\195\188hle2|36000 EUR; Dazu braucht ihr|Weizen, Wasser; oder dazu|Weizen, Eier; und 1 weiteres Rezept; M\195\188hle1|50000 EUR; Dazu braucht ihr|Weizen; "
+    .. "M\195\188hle2|36000 EUR; Dazu braucht ihr|Weizen, Wasser; oder stattdessen|Weizen, Eier; und 1 weiteres Rezept; M\195\188hle1|50000 EUR; Dazu braucht ihr|Weizen; "
     .. "M\195\188hle7|60000 EUR; Dazu braucht ihr|Weizen; und 3 weitere")
 shop({ mills[2] })
 make = uses("WHEAT", "make")
-check("two ways per building at most: " .. make, make == "# Mehl; M\195\188hle2|36000 EUR; Dazu braucht ihr|Wasser; oder dazu|Eier; und 1 weiteres Rezept")
+check("two ways per building at most: " .. make, make == "# Mehl; M\195\188hle2|36000 EUR; Dazu braucht ihr|Wasser; oder stattdessen|Eier; und 1 weiteres Rezept")
 shop({ mills[1], mills[3], mills[5], mills[6] })
 make = uses("WHEAT", "make")
 check("one more building: said in the singular: " .. make, string.find(make, "und 1 weiteres Geb\195\164ude", 1, true) ~= nil)
@@ -416,5 +423,6 @@ shop(oldItems)
 g_fillTypeManager, g_storeManager, g_fruitTypeManager, g_dedicatedServer = old.fills, old.store, old.fruits, old.ded
 g_currentMission.placeableSystem.placeables, g_currentMission.vehicleSystem.vehicles, g_currentMission.getFarmId = old.placeables, old.vehicles, old.farm
 ServerRulesRecipes.LIST, ServerRulesRecipes.OWN, XMLFile, StoreSpecies, TextInputDialog = old.list, old.own, old.xml, old.species, old.dialog
-g_time, g_languageShort, g_i18n, N.query, N.cache, N.uses, N.fileRecipes = old.time, old.lang, old.i18n, nil, nil, nil, nil
+g_time, g_languageShort, g_i18n, N.query = old.time, old.lang, old.i18n, nil
+N.reset()
 ServerRules.log = oldLog
