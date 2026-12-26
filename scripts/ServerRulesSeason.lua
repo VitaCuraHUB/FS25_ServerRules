@@ -66,6 +66,10 @@ S.GOODS = {
     seedlings = "RICESAPLINGS"
 }
 
+-- goods somebody buys, but the game or their mod keeps them out of the price list
+S.SHOW = "PIGFOOD CHAFF ORGANICWASTE COMPOST_BOXED OILFACTORY_2 TEASEED CO2"
+S.shown = {}            -- fill types we have put into the price list
+
 local function copy(list)
     local new = {}
     for i = 1, 12 do
@@ -119,6 +123,20 @@ function S.apply()
     return changed
 end
 
+---Puts hidden goods that can be sold into the price list. Returns their number
+function S.show()
+    local n = 0
+    for name in string.gmatch(S.SHOW, "%S+") do
+        local fillType = g_fillTypeManager ~= nil and g_fillTypeManager:getFillTypeByName(name) or nil
+        if fillType ~= nil and not fillType.showOnPriceTable then
+            fillType.showOnPriceTable = true
+            S.shown[fillType] = true
+            n = n + 1
+        end
+    end
+    return n
+end
+
 ---Puts the stored lines of our goods on their curve (the savegame may still hold the old flat line). Returns the number of goods
 function S.repair()
     local repaired = 0
@@ -150,7 +168,8 @@ function S.repair()
 end
 
 function S.onMissionLoaded()
-    ServerRules.log("Saisonkurven: %d Waren", S.apply())
+    local curves, shown = S.apply(), S.show()
+    ServerRules.log("Saisonkurven: %d Waren, %d Waren neu in der Preisliste", curves, shown)
 end
 
 function S.onAllLoaded()
@@ -167,4 +186,8 @@ function S.reset()
         end
     end
     S.originals = {}
+    for fillType in pairs(S.shown) do
+        fillType.showOnPriceTable = false
+    end
+    S.shown = {}
 end

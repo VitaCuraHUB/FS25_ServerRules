@@ -39,7 +39,11 @@ check(math.abs(salad.economy.history[1] - 0.92 * 2.28) < 1e-9 and math.abs(chees
 check(S.repair() == 0, "nothing left to repair")
 salad.economy.history[7] = salad.economy.history[7] * 1.01
 check(S.repair() == 0, "real prices of a month stay")
+local chaff = {name = "CHAFF", showOnPriceTable = false}
+table.insert(list, chaff)
+check(S.show() == 1 and chaff.showOnPriceTable == true and S.show() == 0, "chaff is in the price list now")
 S.reset()
+check(chaff.showOnPriceTable == false, "and out again")
 check(salad.economy.factors[5] == 1 and salad.economy.history[5] == 2.28, "back to the old values")
 g_fillTypeManager = nil
 check(S.apply() == 0 and S.repair() == 0, "without fill types")
