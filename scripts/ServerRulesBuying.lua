@@ -13,7 +13,7 @@
 --   * the price right now (season, great demand), and
 --   * the price in the best month of the year (goods can be stored), for field crops times marketMax: the market report
 --     of FS25_Auftragsketten makes a crop up to 15 % dearer in a good year, and its lots pay up to 20 % above the best month.
--- Both with what the unloading point of the station adds: a farm shop pays 1.2 times its price list (0.24.0).
+-- Both with what the unloading point of a shop owned by a farm adds: a farm shop pays 1.2 times its price list (0.24.0).
 -- Server and players calculate the same way: selling prices are synchronized by the game.
 --
 -- Big bags, pallets and bales that the shop sells by the piece follow the same rule (0.18.2). The extra price for more
@@ -69,8 +69,14 @@ function B.getScale(station, fillTypeIndex)
     return 1
 end
 
----What the unloading points of a station pay on top of its price list: a farm shop pays 1.2 times the list for pallets
+---What the unloading points of a shop that belongs to a farm pay on top of its price list: a farm shop pays 1.2 times the
+-- list. Stations of the map do not count here, so buying costs the same as before until somebody builds such a shop.
 function B.getTriggerScale(station, fillTypeIndex)
+    local owner = station.owningPlaceable
+    local farmId = owner ~= nil and owner.getOwnerFarmId ~= nil and owner:getOwnerFarmId() or 0
+    if g_farmManager == nil or farmId < 1 or g_farmManager:getFarmById(farmId) == nil then
+        return 1
+    end
     local best = 1
     for _, trigger in pairs(type(station.unloadTriggers) == "table" and station.unloadTriggers or {}) do
         local extra = type(trigger) == "table" and trigger.extraAttributes or nil
