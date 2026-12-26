@@ -205,3 +205,13 @@ env.currentPeriod = 4
 G.farms[1].month = 64
 G.onMoney({ farmId = 1 }, 30000, { statistic = "harvestIncome" })
 check("harvest after buying animals counts in full", G.farms[1].sales == 30000 and G.farms[1].progress == 30000)
+
+-- review: the help must not name goods a building does not take
+do
+    local de, en = L10N.de, L10N.en
+    local function says(t, word) return string.find(t, word, 1, true) ~= nil end
+    local ok = not says(de.sr_guide_nt_hofkueche, "Milch") and not says(en.sr_guide_nt_hofkueche, "milk")
+        and not says(de.sr_guide_nt_reifekeller, "Milch") and not says(en.sr_guide_nt_reifekeller, "milk")
+        and says(de.sr_guide_nt_hofbrauerei, "Hackschnitzel") and says(en.sr_guide_nt_hofbrauerei, "wood chips")
+    if ok then RESULT_OK = RESULT_OK + 1 else RESULT_FAILED = RESULT_FAILED + 1; table.insert(FAILS, "guide: goods of the buildings") end
+end

@@ -429,6 +429,7 @@
         <text name="sr_where_make" text="Was geht daraus?"/>
         <text name="sr_where_get" text="Wie bekomme ich das?"/>
         <text name="sr_where_also" text="Dazu braucht ihr"/>
+        <text name="sr_where_or" text="oder dazu"/>
         <text name="sr_where_none" text="Daraus macht zurzeit kein Gebäude etwas."/>
         <text name="sr_have_group" text="Mit dem, was ihr habt"/>
         <text name="sr_have_more" text="Weitere Rezepte"/>
@@ -448,19 +449,19 @@
         <text name="sr_guide_n_kiosk" text="Der Kiosk ist euer erster Laden"/>
         <text name="sr_guide_nt_kiosk" text="Den kleinen Bauernkiosk findet ihr im Baumenü bei den Verkaufsstellen. Er kostet viel weniger als ein Hofladen und nimmt viele eurer Hofprodukte an. Stellt die Palette einfach davor ab."/>
         <text name="sr_guide_n_hofkueche" text="Hofküche"/>
-        <text name="sr_guide_nt_hofkueche" text="Hier werden aus Korn, Mehl, Eiern, Milch und Gemüse Kuchen, Suppen und Brote. Ihr braucht dafür keine Mühle: Die kleine Handmühle im Haus macht aus Weizen Mehl. Schaltet im Gebäude ein, was ihr machen wollt."/>
+        <text name="sr_guide_nt_hofkueche" text="Hier werden aus Mehl, Eiern, Butter, Käse und Gemüse Kuchen, Suppen und Brote. Ihr braucht dafür keine Mühle: Die kleine Handmühle im Haus macht aus Weizen Mehl. Schaltet im Gebäude ein, was ihr machen wollt."/>
         <text name="sr_guide_n_gartenkueche" text="Gartenküche"/>
         <text name="sr_guide_nt_gartenkueche" text="Hier wird Gemüse zu Salaten, Suppen und anderen fertigen Gerichten. Liefert das Gemüse an, dann schaltet ein Rezept ein. Die fertigen Paletten holt ihr am Gebäude ab."/>
         <text name="sr_guide_n_packstube" text="Packstube"/>
-        <text name="sr_guide_nt_packstube" text="Hier packt ihr aus mehreren Hofprodukten schöne Körbe zum Verschenken und Verkaufen. Ein Korb braucht Sachen aus verschiedenen Gebäuden. Das lohnt sich, wenn ihr schon einiges herstellt."/>
+        <text name="sr_guide_nt_packstube" text="Hier packt ihr aus mehreren Hofprodukten schöne Körbe zum Verschenken und Verkaufen. Ein Korb braucht immer mehrere Sachen zusammen. Das lohnt sich, wenn ihr schon einiges herstellt."/>
         <text name="sr_guide_n_webstube" text="Webstube"/>
         <text name="sr_guide_nt_webstube" text="Hier werden aus Wolle Decken, Strickwaren und andere Dinge zum Verschenken. Auch Stroh lässt sich mit Wolle verarbeiten. Liefert die Wolle an und schaltet ein Rezept ein."/>
         <text name="sr_guide_n_reifekeller" text="Reifekeller"/>
-        <text name="sr_guide_nt_reifekeller" text="Hier reift Käse, wird Fisch geräuchert und Hofwein gemacht. Das dauert etwas länger, dafür ist die Ware mehr wert. Liefert Milch, Fisch oder Obst an und schaltet ein Rezept ein."/>
+        <text name="sr_guide_nt_reifekeller" text="Hier reift Käse, wird Fisch geräuchert und Hofwein gemacht. Das dauert etwas länger, dafür ist die Ware mehr wert. Liefert Käse, Fisch oder Saft an und schaltet ein Rezept ein."/>
         <text name="sr_guide_n_futterkueche" text="Futterküche"/>
         <text name="sr_guide_nt_futterkueche" text="Hier mischt ihr Futter für eure Tiere aus eigenem Korn und Ernteresten. So kauft ihr weniger ein. Das fertige Futter könnt ihr abholen oder lose in einen Anhänger laden."/>
         <text name="sr_guide_n_hofbrauerei" text="Hofbrauerei und Brennerei"/>
-        <text name="sr_guide_nt_hofbrauerei" text="Aus Gerste wird hier Braumalz, daraus Hofbier und Hofbrand. Es ist das größte der neuen Gebäude. Fangt mit dem Malz an."/>
+        <text name="sr_guide_nt_hofbrauerei" text="Aus Gerste und Hackschnitzeln wird hier Braumalz, daraus Hofbier und Hofbrand. Es ist das größte der neuen Gebäude. Fangt mit dem Malz an."/>
         <text name="sr_guide_n_hofladen" text="Hofladen"/>
         <text name="sr_guide_nt_hofladen" text="Euer eigener Laden: Stellt Paletten mit Hofprodukten in die Abladestelle und das Geld ist auf eurem Konto. Für eure Hofprodukte zahlt er mehr als die Händler auf der Karte. Auch Brennholz und Fisch nimmt er an."/>
     </texts>

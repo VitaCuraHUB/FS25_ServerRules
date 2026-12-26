@@ -233,6 +233,43 @@ local map = false
 for _, b in ipairs(U.buttons("todo", top[2], false, model)) do map = map or b.id == "map" end
 check("line can be shown on the map", map)
 
+-- review: blanks around the search word, several ways to the same good, buildings the server hides
+g_dedicatedServer = nil
+files = {}
+ServerRulesRecipes.OWN = {}
+ServerRulesRecipes.LIST = { recipe("srx_1", "w/web.xml", "A", { "WHEAT", "EGG" }, "BREAD"),
+    recipe("srx_2", "w/web.xml", "B", { "WHEAT", "MILK" }, "BREAD"), recipe("srx_3", "w/web.xml", "C", { "WHEAT", "EGG" }, "BREAD") }
+world({})
+TextInputDialog = { show = function() end }
+N.search("  Weizen ")
+check("search word without the blanks around it", N.query == "Weizen")
+N.search("   ")
+check("only blanks: no search", N.query == nil)
+local bread = N.usesRows(N.allRecipes(1), "WHEAT", "make")
+local ways = {}
+for _, r in ipairs(bread or {}) do
+    if r[2] == "sr_where_also" or r[2] == "sr_where_or" then ways[#ways + 1] = r[2] .. "=" .. r[3] end
+end
+check("every way to the same good is shown once: " .. table.concat(ways, ";"), table.concat(ways, ";") == "sr_where_also=Eier;sr_where_or=Milch")
+ServerRulesRecipes.LIST[4] = recipe("srx_4", "w/web.xml", "D", { "WHEAT" }, "BREAD")
+N.uses = nil
+local free = false
+for _, r in ipairs(N.usesRows(N.allRecipes(1), "WHEAT", "make")) do free = free or r[2] == "sr_where_also" or r[2] == "sr_where_or" end
+check("a way without anything else: nothing else is needed", not free)
+ServerRulesRecipes.LIST = {}
+files = { ["mill.xml"] = { { "WHEAT", "FLOUR" } } }
+local oldHidden, shut = ServerRulesHidden, true
+ServerRulesHidden = { isHidden = function(it) return shut and it == items[1] end }
+world({})
+local function mill() return N.usesRows(N.allRecipes(1), "WHEAT", "make") end
+check("hidden building is not offered", mill() == nil)
+shut, N.uses = false, nil
+check("offered again when the server allows it, without reading anew", mill() ~= nil)
+shut, N.uses = true, nil
+g_currentMission.placeableSystem.placeables[2] = { configFileName = "C:\\mods\\m/mill.xml", getOwnerFarmId = function() return 1 end }
+check("hidden building the farm owns is shown", mill() ~= nil)
+ServerRulesHidden = oldHidden
+
 g_fillTypeManager, g_storeManager, g_fruitTypeManager, g_dedicatedServer = old.fills, old.store, old.fruits, old.ded
 g_currentMission.placeableSystem.placeables, g_currentMission.vehicleSystem.vehicles, g_currentMission.getFarmId = old.placeables, old.vehicles, old.farm
 ServerRulesRecipes.LIST, ServerRulesRecipes.OWN, XMLFile, StoreSpecies, TextInputDialog = old.list, old.own, old.xml, old.species, old.dialog

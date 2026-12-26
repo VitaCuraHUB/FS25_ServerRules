@@ -365,7 +365,8 @@ example bought processed ingredients (0.24.0, also without a general `minFactor`
     <good fillType="FLOUR" minFactor="1.3"/>
 </buying>
 ```
- Only goods that some selling station
+
+Only goods that some selling station
 on the map takes are touched; seeds, lime or diesel keep their price unless somebody builds a station that buys them.
 
 Since 0.18.2 the shop follows the same rule for goods it sells by the piece (big bags, pallets, bales of the game and of mods),

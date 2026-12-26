@@ -429,6 +429,7 @@
         <text name="sr_where_make" text="What can it become?"/>
         <text name="sr_where_get" text="How do I get this?"/>
         <text name="sr_where_also" text="You also need"/>
+        <text name="sr_where_or" text="or with"/>
         <text name="sr_where_none" text="No building makes anything of it right now."/>
         <text name="sr_have_group" text="With what you have"/>
         <text name="sr_have_more" text="More recipes"/>
@@ -448,19 +449,19 @@
         <text name="sr_guide_n_kiosk" text="The kiosk is your first shop"/>
         <text name="sr_guide_nt_kiosk" text="You find the small farm kiosk in the build menu among the selling points. It costs much less than a farm shop and takes many of your farm products. Just put the pallet down there."/>
         <text name="sr_guide_n_hofkueche" text="Farm kitchen"/>
-        <text name="sr_guide_nt_hofkueche" text="Grain, flour, eggs, milk and vegetables become cakes, soups and breads here. You do not need a mill: the small hand mill inside turns wheat into flour. Switch on in the building what you want to make."/>
+        <text name="sr_guide_nt_hofkueche" text="Flour, eggs, butter, cheese and vegetables become cakes, soups and breads here. You do not need a mill: the small hand mill inside turns wheat into flour. Switch on in the building what you want to make."/>
         <text name="sr_guide_n_gartenkueche" text="Garden kitchen"/>
         <text name="sr_guide_nt_gartenkueche" text="Vegetables become salads, soups and other ready meals here. Deliver the vegetables, then switch on a recipe. Collect the finished pallets at the building."/>
         <text name="sr_guide_n_packstube" text="Packing room"/>
-        <text name="sr_guide_nt_packstube" text="Here you pack several farm products into nice baskets for giving and selling. A basket needs things from different buildings. Worth it once you already make a few things."/>
+        <text name="sr_guide_nt_packstube" text="Here you pack several farm products into nice baskets for giving and selling. A basket always needs several things together. Worth it once you already make a few things."/>
         <text name="sr_guide_n_webstube" text="Weaving room"/>
         <text name="sr_guide_nt_webstube" text="Wool becomes blankets, knitwear and other gifts here. Straw can be worked with wool too. Deliver the wool and switch on a recipe."/>
         <text name="sr_guide_n_reifekeller" text="Ripening cellar"/>
-        <text name="sr_guide_nt_reifekeller" text="Cheese ripens, fish is smoked and farm wine is made here. It takes a bit longer, but the goods are worth more. Deliver milk, fish or fruit and switch on a recipe."/>
+        <text name="sr_guide_nt_reifekeller" text="Cheese ripens, fish is smoked and farm wine is made here. It takes a bit longer, but the goods are worth more. Deliver cheese, fish or juice and switch on a recipe."/>
         <text name="sr_guide_n_futterkueche" text="Feed kitchen"/>
         <text name="sr_guide_nt_futterkueche" text="Here you mix feed for your animals from your own grain and leftovers. So you buy less. You collect the finished feed or load it loose into a trailer."/>
         <text name="sr_guide_n_hofbrauerei" text="Farm brewery and distillery"/>
-        <text name="sr_guide_nt_hofbrauerei" text="Barley becomes brewing malt here, then farm beer and farm spirit. It is the biggest of the new buildings. Start with the malt."/>
+        <text name="sr_guide_nt_hofbrauerei" text="Barley and wood chips become brewing malt here, then farm beer and farm spirit. It is the biggest of the new buildings. Start with the malt."/>
         <text name="sr_guide_n_hofladen" text="Farm shop"/>
         <text name="sr_guide_nt_hofladen" text="Your own shop: put pallets of farm products into the unloading point and the money is on your account. For your farm products it pays more than the traders on the map. It takes firewood and fish too."/>
     </texts>

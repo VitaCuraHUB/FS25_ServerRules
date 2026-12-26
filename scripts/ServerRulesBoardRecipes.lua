@@ -8,6 +8,7 @@ ServerRulesBoardRecipes = {
     MAX_HAVE = 3,       -- buildings under "with what you have"
     MAX_WARES = 6,      -- goods of the own store shown under "where is it"
     MAX_HITS = 5,       -- goods a search shows per direction
+    MAX_WAYS = 3,       -- different ingredient lists shown for one result
 }
 local N = ServerRulesBoardRecipes
 
@@ -361,7 +362,7 @@ function N.allRecipes(farmId)
     if N.fileRecipes == nil then
         local read = {}
         for _, item in ipairs(g_storeManager ~= nil and g_storeManager:getItems() or {}) do
-            if forSale(item) and isBuilding(item) then pcall(fromFile, item, read) end
+            if item.showInStore ~= false and isBuilding(item) then pcall(fromFile, item, read) end
         end
         N.fileRecipes = read
     end
@@ -385,9 +386,10 @@ function N.allRecipes(farmId)
             if farmId ~= 0 and p:getOwnerFarmId() == farmId then owned[cleanPath(p.configFileName)] = true end
         end)
     end
+    -- what the server hides now is not offered; its own buildings the farm still sees
     for _, e in ipairs(N.fileRecipes) do
         e.owned = owned[e.file] == true
-        out[#out + 1] = e
+        if e.owned or forSale(e.item) then out[#out + 1] = e end
     end
     N.uses = { farmId = farmId, time = time, list = out }
     return out
@@ -420,24 +422,39 @@ function N.buildingRows(rows, e, others)
 end
 
 ---Rows for one good. how: "make" = what takes it, "get" = what gives it. nil = nothing
+-- Several recipes of a building with the same result are one block with each list of other goods once.
 function N.usesRows(recipes, name, how)
-    local rows, seen = {}, {}
+    local blocks, byKey = {}, {}
     for _, e in ipairs(recipes) do
-        local list = how == "make" and e.inputs or e.outputs
         local found = false
-        for _, n in ipairs(list) do found = found or n == name end
+        for _, n in ipairs(how == "make" and e.inputs or e.outputs) do found = found or n == name end
         if found then
             local outs = N.titlesOf(e.outputs)
             local others = N.titlesOf(e.inputs, how == "make" and name or nil)
             if outs ~= nil and others ~= nil then
                 local title = how == "get" and e.name or table.concat(outs, ", ")
                 local key = title .. e.file
-                if not seen[key] then
-                    seen[key] = true
-                    rows[#rows + 1] = { "header", title, "", e.new and "+" or "" }
-                    N.buildingRows(rows, e, others)
+                local block = byKey[key]
+                if block == nil then
+                    block = { e = e, title = title, ways = {}, seen = {} }
+                    byKey[key], blocks[#blocks + 1] = block, block
+                end
+                local way = table.concat(others, ", ")
+                if way == "" then
+                    block.alone = true
+                elseif not block.seen[way] then
+                    block.seen[way] = true
+                    block.ways[#block.ways + 1] = way
                 end
             end
+        end
+    end
+    local rows = {}
+    for _, block in ipairs(blocks) do
+        rows[#rows + 1] = { "header", block.title, "", block.e.new and "+" or "" }
+        N.buildingRows(rows, block.e, {})
+        for i = 1, block.alone and 0 or math.min(#block.ways, N.MAX_WAYS) do
+            rows[#rows + 1] = { "row", T(i == 1 and "sr_where_also" or "sr_where_or"), block.ways[i] }
         end
     end
     return #rows > 0 and rows or nil
@@ -474,7 +491,8 @@ function N.hits(recipes, query, how)
 end
 
 function N.search(text)
-    N.query = text ~= nil and text ~= "" and text or nil
+    text = string.match(text or "", "^%s*(.-)%s*$")
+    N.query = text ~= "" and text or nil
     if ServerRulesBoard.onClientState ~= nil then ServerRulesBoard.onClientState() end
 end
 
