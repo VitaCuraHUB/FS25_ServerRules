@@ -364,7 +364,7 @@
         <text name="sr_guide_q_change" text="Change insurance or adviser?"/>
         <text name="sr_guide_a_change" text="Farm Economy, tab Farm management. You change insurance, tax adviser and loan machine there."/>
         <text name="sr_guide_q_make" text="What can we produce?"/>
-        <text name="sr_guide_a_make" text="Our Farm, tab Factories, further down under New recipes."/>
+        <text name="sr_guide_a_make" text="Our Farm, tab Factories. Under Where is it? you can search for a good."/>
         <text name="sr_guide_q_market" text="What pays well right now?"/>
         <text name="sr_guide_a_market" text="Our Farm, tab Market. The fixed prices are there, too."/>
         <text name="sr_guide_w_month" text="Month and sleeping"/>
@@ -405,5 +405,64 @@
         <text name="sr_goal_newManySpecial" text="%s new goals, with the special task of the winter. Our Farm, To do."/>
         <text name="sr_common_doneOthersShort" text="Common goal reached. Next month you can help and earn a part, too."/>
         <text name="sr_levelDoneShort" text="%s: ground matched. Edge %s cm, steepest %s %%, %s points left."/>
+        <text name="sr_mark_line" text="New here: %s"/>
+        <text name="sr_mark_more" text="(and %d more)"/>
+        <text name="sr_mark_tab" text="Hofmarke"/>
+        <text name="sr_mark_suffix" text=" +Recipes"/>
+        <text name="sr_next_group" text="What next"/>
+        <text name="sr_next_acker" text="Fields - what next"/>
+        <text name="sr_next_stall" text="Animals - what next"/>
+        <text name="sr_next_both" text="Together - what next"/>
+        <text name="sr_next_wait" text="All is growing. Time for contracts."/>
+        <text name="sr_next_field" text="Sow a field or take a contract"/>
+        <text name="sr_next_animals" text="Keep animals if you feel like it"/>
+        <text name="sr_next_offers" text="Take on a contract together"/>
+        <text name="sr_chain_group" text="Next steps"/>
+        <text name="sr_chain_have" text="You have: %s"/>
+        <text name="sr_chain_next" text="Next step: %s (%s), also needs %s"/>
+        <text name="sr_chain_nextOnly" text="Next step: %s (%s)"/>
+        <text name="sr_where_group" text="Where is it?"/>
+        <text name="sr_where_search" text="Search a good"/>
+        <text name="sr_where_button" text="Search"/>
+        <text name="sr_where_prompt" text="Which good? (for example wool)"/>
+        <text name="sr_where_help" text="Shows what a good can become, in which building and what it costs."/>
+        <text name="sr_where_make" text="What can it become?"/>
+        <text name="sr_where_get" text="How do I get this?"/>
+        <text name="sr_where_also" text="You also need"/>
+        <text name="sr_where_or" text="or with"/>
+        <text name="sr_where_none" text="No building makes anything of it right now."/>
+        <text name="sr_have_group" text="With what you have"/>
+        <text name="sr_have_more" text="More recipes"/>
+        <text name="sr_goal_stone" text="Sell %s l of stones"/>
+        <text name="sr_goal_garden" text="Sell %s l of vegetables and berries"/>
+        <text name="sr_goal_honey" text="Sell %s l of honey"/>
+        <text name="sr_goal_fish" text="Sell %s l of fish"/>
+        <text name="sr_goal_help_stone" text="How to start: pick up the stones on a field with a stone picker and take them to a place that buys stones."/>
+        <text name="sr_goal_help_garden" text="How to start: take vegetables from the greenhouse or garden to a selling station."/>
+        <text name="sr_goal_help_honey" text="How to start: collect the honey pallets of your beehives and take them to a selling station."/>
+        <text name="sr_goal_help_fish" text="How to start: take fish from your fish farm, or smoked fish, to a selling station."/>
+        <text name="sr_guide_group_new" text="New on the farm"/>
+        <text name="sr_guide_n_what" text="Hofmarke: what is new?"/>
+        <text name="sr_guide_nt_what" text="You can now turn your harvest and animal goods into many new farm products. In the build menu, buildings with new recipes carry +Recipes or the Hofmarke sign. None of it is a must."/>
+        <text name="sr_guide_n_where" text="Where do I find the new recipes?"/>
+        <text name="sr_guide_nt_where" text="In the build menu, under Production, there is the tab Hofmarke. In the building itself the new recipes start with a plus. In Our Farm, tab Factories, you find the entry Search a good."/>
+        <text name="sr_guide_n_kiosk" text="The kiosk is your first shop"/>
+        <text name="sr_guide_nt_kiosk" text="You find the small farm kiosk in the build menu among the selling points. It costs much less than a farm shop and takes many of your farm products. Just put the pallet down there."/>
+        <text name="sr_guide_n_hofkueche" text="Farm kitchen"/>
+        <text name="sr_guide_nt_hofkueche" text="Flour, eggs, butter, cheese and vegetables become cakes, soups and breads here. You do not need a mill: the small hand mill inside turns wheat into flour. Switch on in the building what you want to make."/>
+        <text name="sr_guide_n_gartenkueche" text="Garden kitchen"/>
+        <text name="sr_guide_nt_gartenkueche" text="Vegetables become salads, soups and other ready meals here. Deliver the vegetables, then switch on a recipe. Collect the finished pallets at the building."/>
+        <text name="sr_guide_n_packstube" text="Packing room"/>
+        <text name="sr_guide_nt_packstube" text="Here you pack several farm products into nice baskets for giving and selling. A basket always needs several things together. Worth it once you already make a few things."/>
+        <text name="sr_guide_n_webstube" text="Weaving room"/>
+        <text name="sr_guide_nt_webstube" text="Wool becomes blankets, knitwear and other gifts here. Straw can be worked with wool too. Deliver the wool and switch on a recipe."/>
+        <text name="sr_guide_n_reifekeller" text="Ripening cellar"/>
+        <text name="sr_guide_nt_reifekeller" text="Cheese ripens, fish is smoked and farm wine is made here. It takes a bit longer, but the goods are worth more. Deliver cheese, fish or juice and switch on a recipe."/>
+        <text name="sr_guide_n_futterkueche" text="Feed kitchen"/>
+        <text name="sr_guide_nt_futterkueche" text="Here you mix feed for your animals from your own grain and leftovers. So you buy less. You collect the finished feed or load it loose into a trailer."/>
+        <text name="sr_guide_n_hofbrauerei" text="Farm brewery and distillery"/>
+        <text name="sr_guide_nt_hofbrauerei" text="Barley and wood chips become brewing malt here, then farm beer and farm spirit. It is the biggest of the new buildings. Start with the malt."/>
+        <text name="sr_guide_n_hofladen" text="Farm shop"/>
+        <text name="sr_guide_nt_hofladen" text="Your own shop: put pallets of farm products into the unloading point and the money is on your account. For your farm products it pays more than the traders on the map. It takes firewood and fish too."/>
     </texts>
 </l10n>

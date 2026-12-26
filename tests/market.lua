@@ -110,6 +110,21 @@ mill.originalFillTypePrices, sellPrice = nil, 2
 g_time = g_time + 5000
 local text = ServerRulesSettings.serializeRules(ServerRules.settings)
 check("Spieler bekommen die Regel", ServerRulesSettings.deserializeRules(text).minBuyFactor == 1.1)
+-- own factor for one good (0.24.0): wins over the general one, also without a general rule
+g_fillTypeManager.getFillTypeByName = function() return nil end
+rules('<buying minFactor="1.1"><good fillType="wheat" minFactor="1.3"/></buying>')
+g_time = g_time + 5000
+check("Ware mit eigenem Faktor", near(price(901, 0.5), 2 * 1.3), price(901, 0.5))
+check("Spieler bekommen den Warenfaktor", ServerRulesSettings.deserializeRules(ServerRulesSettings.serializeRules(ServerRules.settings)).minBuyGoods.WHEAT == 1.3)
+rules('<buying><good fillType="WHEAT" minFactor="1.3"/></buying>')
+g_time = g_time + 5000
+check("Warenfaktor auch ohne allgemeine Regel", near(price(901, 0.5), 2.6) and price(902, 0.2) == 0.2, price(901, 0.5))
+local only = ServerRulesSettings.deserializeRules(ServerRulesSettings.serializeRules(ServerRules.settings))
+check("nur Warenfaktor uebertragen", only.minBuyFactor == nil and only.minBuyGoods.WHEAT == 1.3)
+rules('<buying minFactor="1.1"><good fillType="WHEAT"/></buying>')
+g_time = g_time + 5000
+check("kaputte Zeile zaehlt nicht", near(price(901, 0.5), 2.2) and ServerRules.settings.minBuyGoods == nil, price(901, 0.5))
+rules('<buying minFactor="1.1"/>')
 local shop = {spec_palletBuyingStation = {pallets = {{price = 300, fillTypeIndex = 901}, {price = 50, fillTypeIndex = 902}}}}
 B.updatePallets(shop)
 check("Palette kostet den Inhalt", shop.spec_palletBuyingStation.pallets[1].price == 2200 and shop.spec_palletBuyingStation.pallets[2].price == 50)

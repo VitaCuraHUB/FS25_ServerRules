@@ -23,11 +23,28 @@ G.SIDE = {
     pair = { target = 2, reward = 1500 },
     winterwood = { target = 12000, reward = 3000, money = true, special = true },
     winterjobs = { target = 3, reward = 3000, special = true },
+    -- litres sold at a selling station; only drawn when the farm has the good or a building that makes it
+    stone = { target = 5000, reward = 2000 },
+    garden = { target = 3000, reward = 2000 },
+    honey = { target = 300, reward = 2000 },
+    fish = { target = 1000, reward = 2000 },
 }
-local SIDE_ORDER = { "wood", "forest", "products", "animals", "bales", "variety", "pair" }
+local SIDE_ORDER = { "wood", "forest", "products", "animals", "bales", "variety", "pair", "stone", "garden", "honey", "fish" }
+
+local function set(words)
+    local out = {}
+    for word in string.gmatch(words, "%S+") do out[word] = true end
+    return out
+end
+G.GOODS = {
+    stone = set("STONE GRAVEL GRAVEL_FINE"),
+    garden = set("LETTUCE TOMATO STRAWBERRY SPINACH SPRING_ONION NAPACABBAGE CHILLI GARLIC CUCUMBER GREENPEPPER ENOKI OYSTER RASPBERRY RASPBERRY_PALLET"),
+    honey = set("HONEY"),
+    fish = set("FISH HM_SMOKEDFISH"),
+}
 local WINTER_FIRST = { wood = true, forest = true, products = true, winterwood = true }
 -- counted per month for the side goals
-local COUNTS = { "wood", "products", "milk", "stock", "bales", "jobs", "forest" }
+local COUNTS = { "wood", "products", "milk", "stock", "bales", "jobs", "forest", "stone", "garden", "honey", "fish" }
 
 function G.reset()
     -- farmId -> { month, kind, target, progress, reward, done, wins, streak, sales, salesMonth, prevSales, bought,
@@ -122,6 +139,42 @@ function G.forestOffered()
     return false
 end
 
+local function fillName(index)
+    local t = g_fillTypeManager ~= nil and g_fillTypeManager.getFillTypeByIndex ~= nil and g_fillTypeManager:getFillTypeByIndex(tonumber(index) or -1) or nil
+    return t ~= nil and t.name or nil
+end
+
+---Which of the groups of G.GOODS does the farm have: in store, made in an own building, on the fields or from hives
+function G.reachable(farmId, snap)
+    local names = {}
+    pcall(function()
+        for name in pairs(ServerRulesBoardRecipes.stock(farmId)) do names[name] = true end
+    end)
+    for _, p in ipairs(snap.productions or {}) do
+        for _, r in ipairs(p.recipes or {}) do
+            for _, o in ipairs(r.outputs or {}) do
+                local name = fillName(o.ft)
+                if name ~= nil then names[name] = true end
+            end
+        end
+    end
+    for _, f in ipairs(snap.fields or {}) do
+        if f.stones then names.STONE = true end
+    end
+    pcall(function()
+        for _, p in pairs(g_currentMission.placeableSystem.placeables) do
+            if p.spec_beehive ~= nil and p:getOwnerFarmId() == farmId then names.HONEY = true end
+        end
+    end)
+    local out = {}
+    for kind, goods in pairs(G.GOODS) do
+        for name in pairs(names) do
+            if goods[name] then out[kind] = true end
+        end
+    end
+    return out
+end
+
 ---Side goals the farm can reach this month
 function G.sideOptions(farmId, snap, period, mainKind)
     local free = G.contractsFree(farmId)
@@ -134,6 +187,7 @@ function G.sideOptions(farmId, snap, period, mainKind)
         variety = period <= 9 and free,
         pair = mainKind ~= "missions" and G.contractsAllowed(farmId),
     }
+    for kind, yes in pairs(G.reachable(farmId, snap)) do can[kind] = yes end
     local list = {}
     for _, kind in ipairs(SIDE_ORDER) do
         if can[kind] then list[#list + 1] = kind end
@@ -385,6 +439,29 @@ function G.onMoney(farm, amount, moneyType)
     ServerRulesBoardCommon.add(farmId, "sales", amount)
 end
 
+---Server: a selling station bought a good (stones, garden, honey, fish count in litres)
+function G.onSold(farmId, fillTypeIndex, liters)
+    if g_server == nil or not G.enabled() or type(liters) ~= "number" or liters <= 0 or not B.isRealFarm(farmId) then return end
+    local name = fillName(fillTypeIndex)
+    local g = nil
+    for kind, goods in pairs(G.GOODS) do
+        if name ~= nil and goods[name] then
+            g = g or tally(farmId)
+            g.count[kind] = g.count[kind] + liters
+        end
+    end
+    if g ~= nil then G.refresh(g) end
+end
+
+---The sale of the game first, its result is passed on unchanged
+function G.sellFillType(station, superFunc, farmId, liters, fillTypeIndex, ...)
+    local function after(...)
+        pcall(G.onSold, farmId, fillTypeIndex, liters)
+        return ...
+    end
+    return after(superFunc(station, farmId, liters, fillTypeIndex, ...))
+end
+
 ---Server: a contract is finished
 function G.onMissionFinished(mission, finishState)
     if g_server == nil or mission == nil or MissionFinishState == nil or finishState ~= MissionFinishState.SUCCESS then return end
@@ -423,6 +500,10 @@ end
 
 function G.uninstall()
     if g_messageCenter ~= nil then g_messageCenter:unsubscribeAll(G) end
+end
+
+if SellingStation ~= nil and SellingStation.sellFillType ~= nil and Utils ~= nil and Utils.overwrittenFunction ~= nil then
+    SellingStation.sellFillType = Utils.overwrittenFunction(SellingStation.sellFillType, G.sellFillType)
 end
 
 if Farm ~= nil and Farm.changeBalance ~= nil then

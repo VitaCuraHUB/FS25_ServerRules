@@ -14,7 +14,7 @@
 --   </prices>
 --   <silos><silo item="FS25_Example/silo.xml" maxCapacity="500000"/></silos>    (see ServerRulesPlaced.lua)
 --   <incomes><income item="FS25_Example/solar.xml" factor="0.5"/></incomes>     (see ServerRulesPlaced.lua)
---   <buying minFactor="1.1"/>                                                   (see ServerRulesBuying.lua)
+--   <buying minFactor="1.1"><good fillType="FLOUR" minFactor="1.3"/></buying>   (see ServerRulesBuying.lua)
 --   <courseplay moveInfoWindow="false"/>                                        (see ServerRulesCourseplay.lua)
 --   <members manager="true" rights="true" found="true" maxFarms="6"/>           (see ServerRulesMembers.lua)
 -- </serverRules>
@@ -182,6 +182,9 @@ function ServerRulesSettings.loadAll(dir)
         merged.minBuyFactor = auto.minBuyFactor
         merged.marketMax = merged.marketMax or auto.marketMax
     end
+    if merged.minBuyGoods == nil then
+        merged.minBuyGoods = auto.minBuyGoods
+    end
     if merged.moveCourseplayWindow == nil then
         merged.moveCourseplayWindow = auto.moveCourseplayWindow
     end
@@ -243,6 +246,22 @@ function ServerRulesSettings.load(path)
     -- marketMax="1.15": field crops may be worth up to that much more in a good year (market report of FS25_Auftragsketten)
     settings.minBuyFactor = getXMLFloat(xml, "serverRules.buying#minFactor")
     settings.marketMax = getXMLFloat(xml, "serverRules.buying#marketMax")
+    -- <good fillType="FLOUR" minFactor="1.3"/> in <buying>: own factor for one good
+    local j = 0
+    while true do
+        local key = string.format("serverRules.buying.good(%d)", j)
+        if not hasXMLProperty(xml, key) then
+            break
+        end
+        local name, factor = getXMLString(xml, key .. "#fillType"), getXMLFloat(xml, key .. "#minFactor")
+        if name == nil or factor == nil or factor <= 0 then
+            table.insert(warnings, string.format("buying: Ware %d ohne fillType oder minFactor", j + 1))
+        else
+            settings.minBuyGoods = settings.minBuyGoods or {}
+            settings.minBuyGoods[string.upper(name)] = math.min(factor, 10)
+        end
+        j = j + 1
+    end
     -- <courseplay moveInfoWindow="false"/>: leave Courseplay's info window where it is (players' games)
     settings.moveCourseplayWindow = getXMLBool(xml, "serverRules.courseplay#moveInfoWindow")
     -- <npcs hide="GRANDPA"/>: hide these map NPCs (server and players)
@@ -616,8 +635,8 @@ function ServerRulesSettings.serializeRules(settings)
     for _, key in ipairs(settings.hiddenKeys or {}) do
         table.insert(lines, table.concat({"X", enc(key)}, SEP))
     end
-    if settings.minBuyFactor ~= nil then
-        table.insert(lines, table.concat({"M", enc(settings.minBuyFactor), enc(settings.marketMax or 1)}, SEP))
+    if settings.minBuyFactor ~= nil or settings.minBuyGoods ~= nil then
+        table.insert(lines, table.concat({"M", enc(settings.minBuyFactor), enc(settings.marketMax or 1), encMap(settings.minBuyGoods)}, SEP))
     end
     if settings.moveCourseplayWindow == false then
         table.insert(lines, "C" .. SEP .. "0")
@@ -668,6 +687,8 @@ function ServerRulesSettings.deserializeRules(text)
         elseif f[1] == "M" then
             rules.minBuyFactor = decNum(f[2])
             rules.marketMax = decNum(f[3])
+            local goods = decMap(f[4])
+            rules.minBuyGoods = next(goods) ~= nil and goods or nil
         elseif f[1] == "C" then
             rules.moveCourseplayWindow = f[2] ~= "0"
         elseif f[1] == "H" then

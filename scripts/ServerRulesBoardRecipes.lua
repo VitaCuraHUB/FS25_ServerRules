@@ -1,13 +1,21 @@
--- FS25_ServerRules - "Unser Hof": which buildings have the new recipes (players' PCs only, display only).
--- Worked out only while the page is open and kept for a minute. Nothing is sent or saved.
+-- FS25_ServerRules - "Unser Hof": which buildings have the new recipes and what can be made where (players' PCs,
+-- display only). The recipes of the list and the own buildings of FS25_Hofmarke (ServerRulesRecipes.OWN) are shown,
+-- the search also reads the productions of the buildings in the shop. Kept in memory, nothing is sent or saved.
 
-ServerRulesBoardRecipes = { CACHE_MS = 60000 }
+ServerRulesBoardRecipes = {
+    CACHE_MS = 60000,
+    HAVE_MIN = 50,      -- litres of a good in store that count as "you have it"
+    MAX_HAVE = 3,       -- buildings under "with what you have"
+    MAX_WARES = 6,      -- goods of the own store shown under "where is it"
+    MAX_HITS = 5,       -- goods a search shows per direction
+    MAX_WAYS = 3,       -- different ingredient lists shown for one result
+}
 local N = ServerRulesBoardRecipes
 
 local function T(key, ...) return ServerRulesBoardData.text(key, ...) end
 
 local function money(value)
-    value = math.floor(value + 0.5)
+    value = math.floor((tonumber(value) or 0) + 0.5)
     if g_i18n ~= nil and g_i18n.formatMoney ~= nil then
         local ok, text = pcall(g_i18n.formatMoney, g_i18n, value, 0, true, true)
         if ok and type(text) == "string" then return text end
@@ -33,13 +41,43 @@ local function goods(list)
     return out
 end
 
+local function cleanPath(file) return string.lower((string.gsub(file or "", "\\", "/"))) end
+
+local function german() return (g_languageShort or g_languageShortName) == "de" end
+
+---Recipes for a building file: the added ones and those of the own buildings
+function N.recipesOf(fileName)
+    local R = ServerRulesRecipes
+    if R.getAllForFile ~= nil then return R.getAllForFile(fileName) end
+    local list, name = R.getForFile(fileName), cleanPath(fileName)
+    for _, recipe in ipairs(R.OWN or {}) do
+        if string.sub(name, -#recipe.file) == recipe.file then list[#list + 1] = recipe end
+    end
+    return list
+end
+
+---All recipes of the mod: the added ones first, then those of the own buildings
+function N.listed()
+    local R, out = ServerRulesRecipes, {}
+    for _, recipe in ipairs(R.LIST or {}) do out[#out + 1] = { recipe = recipe } end
+    for _, recipe in ipairs(R.OWN or {}) do out[#out + 1] = { recipe = recipe, own = true } end
+    return out
+end
+
+---Left out because a building cannot do it (own buildings are never left out)
+function N.isLeftOut(x)
+    local R = ServerRulesRecipes
+    if R.isLoaded ~= nil then return not R.isLoaded(x.recipe) end
+    return not x.own and R.skipped[x.recipe.id] ~= nil and R.added[x.recipe.id] == nil
+end
+
 ---Buildings on the map: recipe file -> { name, owned, ids of own buildings }
 local function placed(farmId)
     local found = {}
     local m = g_currentMission
     for _, placeable in pairs(m ~= nil and m.placeableSystem ~= nil and m.placeableSystem.placeables or {}) do
         pcall(function()
-            local recipes = ServerRulesRecipes.getForFile(placeable.configFileName)
+            local recipes = N.recipesOf(placeable.configFileName)
             if #recipes == 0 then return end
             local owner = placeable.getOwnerFarmId ~= nil and placeable:getOwnerFarmId() or placeable.ownerFarmId
             local id = placeable.getUniqueId ~= nil and placeable:getUniqueId() or placeable.uniqueId
@@ -62,7 +100,7 @@ local function shopItems()
     local found = {}
     for _, item in ipairs(g_storeManager ~= nil and g_storeManager:getItems() or {}) do
         pcall(function()
-            for _, recipe in ipairs(ServerRulesRecipes.getForFile(item.xmlFilename)) do
+            for _, recipe in ipairs(N.recipesOf(item.xmlFilename)) do
                 found[recipe.file] = found[recipe.file] or item
             end
         end)
@@ -73,6 +111,12 @@ end
 local function forSale(item)
     if item == nil or item.showInStore == false then return false end
     return not (ServerRulesHidden ~= nil and ServerRulesHidden.isHidden(item))
+end
+
+---Name of a store item without the mark "+Rezepte" of the build menu
+local function itemName(item)
+    local name = ServerRulesMarks ~= nil and ServerRulesMarks.originalName ~= nil and ServerRulesMarks.originalName(item) or item.name
+    return tostring(name)
 end
 
 local function stationName(station)
@@ -106,17 +150,17 @@ end
 
 local function build(farmId)
     local onMap, items = placed(farmId), shopItems()
-    local german = (g_languageShort or g_languageShortName) == "de"
+    local de = german()
     local byFile, list = {}, {}
-    for _, recipe in ipairs(ServerRulesRecipes.LIST or {}) do
+    for _, x in ipairs(N.listed()) do
+        local recipe = x.recipe
         local file = recipe.file
         local here, item = onMap[file], items[file]
-        local left = ServerRulesRecipes.skipped[recipe.id] ~= nil and ServerRulesRecipes.added[recipe.id] == nil
         local inputs, outputs = goods(recipe.inputs), goods(recipe.outputs)
-        if not left and inputs ~= nil and outputs ~= nil and (here ~= nil or forSale(item)) then
+        if not N.isLeftOut(x) and inputs ~= nil and outputs ~= nil and (here ~= nil or forSale(item)) then
             local e = byFile[file]
             if e == nil then
-                local name = item ~= nil and item.name ~= nil and tostring(item.name) or here ~= nil and here.name or nil
+                local name = item ~= nil and item.name ~= nil and itemName(item) or here ~= nil and here.name or nil
                 if name ~= nil then
                     e = { file = file, name = name, recipes = {}, ids = here ~= nil and here.ids or {},
                         rank = here == nil and 3 or here.owned and 1 or 2, price = item ~= nil and tonumber(item.price) or 0 }
@@ -125,7 +169,7 @@ local function build(farmId)
                 end
             end
             if e ~= nil then
-                e.recipes[#e.recipes + 1] = { name = german and recipe.de or recipe.en, inputs = inputs, outputs = outputs }
+                e.recipes[#e.recipes + 1] = { name = de and recipe.de or recipe.en, inputs = inputs, outputs = outputs }
             end
         end
     end
@@ -173,9 +217,12 @@ local function entries(list)
     end
     local out = {}
     for _, e in ipairs(list) do
-        local rows, names = {}, {}
+        local rows, names, needs = {}, {}, {}
         for _, r in ipairs(e.recipes) do
             names[#names + 1] = r.name
+            local need = {}
+            for _, g in ipairs(r.inputs) do need[#need + 1] = g.name end
+            needs[#needs + 1] = need
             rows[#rows + 1] = { "header", r.name, "", "" }
             rows[#rows + 1] = { "row", T("sr_recipe_in"), titles(r.inputs) }
             rows[#rows + 1] = { "row", T("sr_recipe_out"), titles(r.outputs) }
@@ -185,7 +232,7 @@ local function entries(list)
         if e.rank == 1 then status, c = T("sr_recipe_owned"), "good"
         elseif e.rank == 2 then status = T("sr_recipe_onMap") end
         out[#out + 1] = { key = "rz:" .. e.file, title = e.name, status = status, color = c, rows = rows, ids = e.ids,
-            recipeNames = table.concat(names, ", ") }
+            recipeNames = table.concat(names, ", "), needs = needs }
     end
     return out
 end
@@ -215,4 +262,287 @@ function N.namesFor(list, id)
         if e.ids[tostring(id)] then return e.recipeNames end
     end
     return nil
+end
+
+---------------------------------------------------------------------------------------------------
+-- what the farm has
+
+---Goods of the farm: name -> litres (silos, productions, stables and pallets)
+function N.stock(farmId)
+    local have, seen = {}, {}
+    local m = g_currentMission
+    local function add(index, level)
+        local t = type(level) == "number" and level > 0 and g_fillTypeManager ~= nil and g_fillTypeManager:getFillTypeByIndex(index) or nil
+        if t ~= nil and t.name ~= nil and t.name ~= "WATER" then have[t.name] = (have[t.name] or 0) + level end
+    end
+    local function store(storage)
+        if type(storage) ~= "table" or seen[storage] then return end
+        seen[storage] = true
+        local levels = storage.fillLevels
+        if levels == nil and storage.getFillLevels ~= nil then levels = storage:getFillLevels() end
+        for index, level in pairs(levels or {}) do add(index, level) end
+    end
+    local function owner(o) return o.getOwnerFarmId ~= nil and o:getOwnerFarmId() or o.ownerFarmId end
+    for _, p in pairs(m ~= nil and m.placeableSystem ~= nil and m.placeableSystem.placeables or {}) do
+        pcall(function()
+            if owner(p) ~= farmId then return end
+            for _, s in ipairs(p.spec_silo ~= nil and p.spec_silo.storages or {}) do store(s) end
+            store(p.spec_siloExtension ~= nil and p.spec_siloExtension.storage or nil)
+            local pp = p.spec_productionPoint ~= nil and p.spec_productionPoint.productionPoint or nil
+            store(pp ~= nil and pp.storage or nil)
+            store(p.spec_husbandry ~= nil and p.spec_husbandry.storage or nil)
+        end)
+    end
+    for _, v in pairs(m ~= nil and m.vehicleSystem ~= nil and m.vehicleSystem.vehicles or {}) do
+        pcall(function()
+            if v.spec_pallet == nil or owner(v) ~= farmId then return end
+            for _, unit in ipairs(v.spec_fillUnit ~= nil and v.spec_fillUnit.fillUnits or {}) do add(unit.fillType, unit.fillLevel) end
+        end)
+    end
+    return have
+end
+
+---What the farm can use right now: goods in store, crops on its fields and water. name -> true
+function N.has(farmId, fields)
+    local has = { WATER = true }
+    for name, level in pairs(N.stock(farmId)) do
+        if level >= N.HAVE_MIN then has[name] = true end
+    end
+    for _, f in ipairs(fields or {}) do
+        pcall(function()
+            if (tonumber(f.fruit) or 0) <= 0 then return end
+            local t = g_fruitTypeManager:getFillTypeByFruitTypeIndex(tonumber(f.fruit))
+            if t ~= nil and t.name ~= nil then has[t.name] = true end
+        end)
+    end
+    return has
+end
+
+---Splits the entries of the new recipes: those with a recipe whose goods are all there (at most MAX_HAVE), the rest
+function N.splitHave(list, has)
+    local ready, rest = {}, {}
+    for _, e in ipairs(list) do
+        local fits = false
+        for _, need in ipairs(e.needs or {}) do
+            local all = true
+            for _, name in ipairs(need) do all = all and has[name] == true end
+            fits = fits or all
+        end
+        local to = fits and #ready < N.MAX_HAVE and ready or rest
+        to[#to + 1] = e
+    end
+    return ready, rest
+end
+
+---------------------------------------------------------------------------------------------------
+-- where is it: all recipes, also those of the buildings of the game and other mods
+
+---Productions of one building file of the shop as { inputs = {names}, outputs = {names} }
+local function fromFile(item, out)
+    local xml = XMLFile ~= nil and XMLFile.loadIfExists("srUses", item.xmlFilename) or nil
+    if xml == nil then return end
+    xml:iterate("placeable.productionPoint.productions.production", function(_, key)
+        local e = { item = item, file = cleanPath(item.xmlFilename), inputs = {}, outputs = {} }
+        xml:iterate(key .. ".inputs.input", function(_, k) e.inputs[#e.inputs + 1] = string.upper(xml:getString(k .. "#fillType") or "") end)
+        xml:iterate(key .. ".outputs.output", function(_, k) e.outputs[#e.outputs + 1] = string.upper(xml:getString(k .. "#fillType") or "") end)
+        out[#out + 1] = e
+    end)
+    xml:delete()
+end
+
+local function isBuilding(item)
+    return StoreSpecies == nil or item.species == nil or item.species == StoreSpecies.PLACEABLE
+end
+
+---All recipes that can be built or stand on the map: { item?, name?, file, inputs, outputs, new }
+-- The files of the shop are read once; only what is on the map is looked at again (once a minute).
+function N.allRecipes(farmId)
+    local c, time = N.uses, g_time or 0
+    if c ~= nil and c.farmId == farmId and time >= c.time and time - c.time < N.CACHE_MS then return c.list end
+    if N.fileRecipes == nil then
+        local read = {}
+        for _, item in ipairs(g_storeManager ~= nil and g_storeManager:getItems() or {}) do
+            if item.showInStore ~= false and isBuilding(item) then pcall(fromFile, item, read) end
+        end
+        N.fileRecipes = read
+    end
+    local onMap, items, out = placed(farmId), shopItems(), {}
+    for _, x in ipairs(N.listed()) do
+        local recipe = x.recipe
+        local here, item = onMap[recipe.file], items[recipe.file]
+        if item ~= nil and not forSale(item) and here == nil then item = nil end
+        if not N.isLeftOut(x) and (item ~= nil or here ~= nil) then
+            local e = { item = item, file = recipe.file, inputs = {}, outputs = {}, new = true,
+                name = german() and recipe.de or recipe.en, building = here ~= nil and here.name or nil,
+                owned = here ~= nil and here.owned == true }
+            for _, i in ipairs(recipe.inputs) do e.inputs[#e.inputs + 1] = i[1] end
+            for _, o in ipairs(recipe.outputs) do e.outputs[#e.outputs + 1] = o[1] end
+            out[#out + 1] = e
+        end
+    end
+    local owned = {}
+    for _, p in pairs(g_currentMission ~= nil and g_currentMission.placeableSystem ~= nil and g_currentMission.placeableSystem.placeables or {}) do
+        pcall(function()
+            if farmId ~= 0 and p:getOwnerFarmId() == farmId then owned[cleanPath(p.configFileName)] = true end
+        end)
+    end
+    -- what the server hides now is not offered; its own buildings the farm still sees
+    for _, e in ipairs(N.fileRecipes) do
+        e.owned = owned[e.file] == true
+        if e.owned or forSale(e.item) then out[#out + 1] = e end
+    end
+    N.uses = { farmId = farmId, time = time, list = out }
+    return out
+end
+
+---Name and price of the building of a recipe
+function N.building(e)
+    local name = e.item ~= nil and e.item.name ~= nil and itemName(e.item) or e.building or "?"
+    return name, e.item ~= nil and tonumber(e.item.price) or 0
+end
+
+---Titles of goods; nil if the map does not know one of them
+function N.titlesOf(names, without)
+    local out = {}
+    for _, name in ipairs(names) do
+        if name ~= without then
+            local g = good(name)
+            if g == nil then return nil end
+            out[#out + 1] = g.title
+        end
+    end
+    return out
+end
+
+---The building lines of one recipe: name, price or "yours", what else it needs
+function N.buildingRows(rows, e, others)
+    local name, price = N.building(e)
+    rows[#rows + 1] = { "row", name, e.owned and T("sr_recipe_owned") or price > 0 and money(price) or T("sr_recipe_onMap") }
+    if #others > 0 then rows[#rows + 1] = { "row", T("sr_where_also"), table.concat(others, ", ") } end
+end
+
+---Rows for one good. how: "make" = what takes it, "get" = what gives it. nil = nothing
+-- Several recipes of a building with the same result are one block with each list of other goods once.
+function N.usesRows(recipes, name, how)
+    local blocks, byKey = {}, {}
+    for _, e in ipairs(recipes) do
+        local found = false
+        for _, n in ipairs(how == "make" and e.inputs or e.outputs) do found = found or n == name end
+        if found then
+            local outs = N.titlesOf(e.outputs)
+            local others = N.titlesOf(e.inputs, how == "make" and name or nil)
+            if outs ~= nil and others ~= nil then
+                local title = how == "get" and e.name or table.concat(outs, ", ")
+                local key = title .. e.file
+                local block = byKey[key]
+                if block == nil then
+                    block = { e = e, title = title, ways = {}, seen = {} }
+                    byKey[key], blocks[#blocks + 1] = block, block
+                end
+                local way = table.concat(others, ", ")
+                if way == "" then
+                    block.alone = true
+                elseif not block.seen[way] then
+                    block.seen[way] = true
+                    block.ways[#block.ways + 1] = way
+                end
+            end
+        end
+    end
+    local rows = {}
+    for _, block in ipairs(blocks) do
+        rows[#rows + 1] = { "header", block.title, "", block.e.new and "+" or "" }
+        N.buildingRows(rows, block.e, {})
+        for i = 1, block.alone and 0 or math.min(#block.ways, N.MAX_WAYS) do
+            rows[#rows + 1] = { "row", T(i == 1 and "sr_where_also" or "sr_where_or"), block.ways[i] }
+        end
+    end
+    return #rows > 0 and rows or nil
+end
+
+local FOLD = { ["\195\132"] = "\195\164", ["\195\150"] = "\195\182", ["\195\156"] = "\195\188" }
+
+---Lower case, umlauts included. Only ASCII letters go through string.lower: it may break the bytes of umlauts
+function N.fold(text)
+    local ascii = string.gsub(tostring(text or ""), "[A-Z]", string.lower)
+    return (string.gsub(ascii, "\195[\132\150\156]", FOLD))
+end
+
+---Goods the search text means: exact hits first, then by title; at most MAX_HITS
+function N.hits(recipes, query, how)
+    local q, found, list = N.fold(query), {}, {}
+    for _, e in ipairs(recipes) do
+        for _, name in ipairs(how == "make" and e.inputs or e.outputs) do
+            if not found[name] then
+                found[name] = true
+                local g = good(name)
+                if g ~= nil and string.find(N.fold(g.title), q, 1, true) ~= nil then
+                    list[#list + 1] = { name = name, title = g.title, exact = N.fold(g.title) == q }
+                end
+            end
+        end
+    end
+    table.sort(list, function(a, b)
+        if a.exact ~= b.exact then return a.exact end
+        return a.title < b.title
+    end)
+    while #list > N.MAX_HITS do table.remove(list) end
+    return list
+end
+
+function N.search(text)
+    text = string.match(text or "", "^%s*(.-)%s*$")
+    N.query = text ~= "" and text or nil
+    if ServerRulesBoard.onClientState ~= nil then ServerRulesBoard.onClientState() end
+end
+
+function N.ask()
+    if TextInputDialog == nil then return end
+    TextInputDialog.show(function(text, ok)
+        if ok then N.search(text) end
+    end, nil, "", T("sr_where_prompt"), T("sr_where_prompt"), 30, T("sr_where_button"))
+end
+
+local function whereList(farmId)
+    local recipes = N.allRecipes(farmId)
+    local search = { id = "where", text = T("sr_where_button"), run = N.ask }
+    local out = { { key = "wo:?", title = T("sr_where_search"), status = "", rows = { { "text", T("sr_where_help") } }, buttons = { search } } }
+    local done = {}
+    local function add(name, how, title)
+        local rows = not done[how .. name] and N.usesRows(recipes, name, how) or nil
+        if rows == nil then return false end
+        done[how .. name] = true
+        out[#out + 1] = { key = "wo:" .. how .. ":" .. name, title = title, status = T("sr_where_" .. how), rows = rows, buttons = { search } }
+        return true
+    end
+    if N.query ~= nil then
+        local found = false
+        for _, how in ipairs({ "make", "get" }) do
+            for _, hit in ipairs(N.hits(recipes, N.query, how)) do found = add(hit.name, how, hit.title) or found end
+        end
+        if not found then out[1].status = T("sr_where_none") end
+    end
+    local have, stocked = N.stock(farmId), {}
+    for name, level in pairs(have) do
+        if level >= N.HAVE_MIN and good(name) ~= nil then stocked[#stocked + 1] = name end
+    end
+    table.sort(stocked, function(a, b) if have[a] ~= have[b] then return have[a] > have[b] end return a < b end)
+    local shown = 0
+    for _, name in ipairs(stocked) do
+        if shown >= N.MAX_WARES then break end
+        if add(name, "make", good(name).title) then shown = shown + 1 end
+    end
+    return out
+end
+
+---Entries of the group "where is it" (empty on the dedicated server, without a farm and on any error)
+function N.whereEntries(farmId)
+    if g_dedicatedServer ~= nil or ServerRulesRecipes == nil or farmId == nil or farmId == 0 then return {} end
+    local ok, list = pcall(whereList, farmId)
+    if ok then return list end
+    if not N.warnedWhere then
+        N.warnedWhere = true
+        ServerRules.log("Unser Hof: Wo gibt es das: %s", tostring(list))
+    end
+    return {}
 end
