@@ -19,6 +19,8 @@ C.STALL = set("MILK GOATMILK BUFFALOMILK EGG WOOL HONEY MANURE LIQUIDMANURE BUTT
     .. "GORGONZOLA YOGHURT MILK_BOTTLED HM_CELLARCHEESE HM_FRESHWHEY")
 C.WOOD = set("WOOD WOODCHIPS FIREWOOD BOARDS PLANKS WOODBEAM")
 C.AREAS = { "acker", "stall", "wald" }
+-- animal feed is no next step: which animals a farm has cannot be told here, so it comes after everything else
+C.FEED = set("PIGFOOD FORAGE MINERAL_FEED")
 
 function C.area(name)
     if C.STALL[name] then return "stall" end
@@ -31,8 +33,18 @@ local function isStep(name)
     return name ~= "WATER" and string.find(name, "COIN", 1, true) == nil
 end
 
----The recipe that follows a good. Preference: it goes further, the farm owns it, the cheaper one, the name.
-local function choose(recipes, used, name, path)
+---How many goods of a recipe the farm does not have yet; what the ladder has made so far counts as there
+local function missing(e, have, path)
+    local count = 0
+    for _, name in ipairs(e.inputs) do
+        if name ~= "WATER" and not have[name] and not path[name] then count = count + 1 end
+    end
+    return count
+end
+
+---The recipe that follows a good. Preference: no animal feed, ours, the fewest missing goods, the farm owns the
+-- building, the cheaper one, it goes further, the name.
+local function choose(recipes, used, name, path, have)
     local best, bestKey = nil, nil
     for _, e in ipairs(recipes) do
         local takes = false
@@ -40,7 +52,8 @@ local function choose(recipes, used, name, path)
         local out = takes and e.outputs[1] or nil
         if out ~= nil and isStep(out) and not path[out] and N.titlesOf(e.inputs) ~= nil and N.titlesOf(e.outputs) ~= nil then
             local _, price = N.building(e)
-            local key = string.format("%d%d%012.0f%s", used[out] and 0 or 1, e.owned and 0 or 1, price, e.file .. out)
+            local key = string.format("%d%d%02d%d%012.0f%d%s", C.FEED[out] and 1 or 0, N.isOurs(e) and 0 or 1,
+                missing(e, have, path), e.owned and 0 or 1, price, used[out] and 0 or 1, e.file .. out)
             if bestKey == nil or key < bestKey then best, bestKey = e, key end
         end
     end
@@ -48,10 +61,10 @@ local function choose(recipes, used, name, path)
 end
 
 ---The ladder that starts with a good: { start, goods = {names}, steps = {recipes} }; nil without a step
-function C.ladder(recipes, used, start)
+function C.ladder(recipes, used, start, have)
     local goods, steps, path = { start }, {}, { [start] = true }
     while #steps < C.STEPS do
-        local e = choose(recipes, used, goods[#goods], path)
+        local e = choose(recipes, used, goods[#goods], path, have or {})
         if e == nil then break end
         steps[#steps + 1] = e
         goods[#goods + 1] = e.outputs[1]
@@ -75,18 +88,19 @@ function C.starts(stock, has)
     return list
 end
 
----At most MAX ladders, at least one for each side of the farm that has one
+---At most MAX ladders, at least one for each side of the farm that has one; those that start with feed come last
 function C.build(recipes, stock, has)
     local used = {}
     for _, e in ipairs(recipes) do
         for _, i in ipairs(e.inputs) do used[i] = true end
     end
-    local all = {}
+    local all, feed = {}, {}
     for _, name in ipairs(C.starts(stock, has)) do
-        local ladder = C.ladder(recipes, used, name)
+        local ladder = C.ladder(recipes, used, name, has)
         if ladder ~= nil then
             ladder.area = C.area(name)
-            all[#all + 1] = ladder
+            local to = C.FEED[ladder.goods[2]] and feed or all
+            to[#to + 1] = ladder
         end
     end
     local out, taken, ends = {}, {}, {}
@@ -97,12 +111,14 @@ function C.build(recipes, stock, has)
         out[#out + 1] = ladder
         return true
     end
-    for _, area in ipairs(C.AREAS) do
-        for _, ladder in ipairs(all) do
-            if ladder.area == area and take(ladder) then break end
+    for _, list in ipairs({ all, feed }) do
+        for _, area in ipairs(C.AREAS) do
+            for _, ladder in ipairs(list) do
+                if ladder.area == area and take(ladder) then break end
+            end
         end
+        for _, ladder in ipairs(list) do take(ladder) end
     end
-    for _, ladder in ipairs(all) do take(ladder) end
     return out
 end
 
@@ -245,7 +261,9 @@ function C.nextLines(model, farmId)
         for _, x in ipairs({ { "acker", fieldLine }, { "stall", stallLine }, { "both", bothLine } }) do
             local line = x[2](model, list)
             local rows = {}
-            for _, text in ipairs(line.more or { line.what }) do rows[#rows + 1] = { "text", text } end
+            for _, text in ipairs(line.more or { line.what }) do
+                if text ~= line.what then rows[#rows + 1] = { "text", text } end     -- the status says it already
+            end
             lines[#lines + 1] = { key = "next:" .. x[1], title = T("sr_next_" .. x[1]), status = line.what, rows = rows,
                 x = line.x, z = line.z, field = line.field }
         end

@@ -14,9 +14,9 @@ g_dedicatedServer, g_languageShort, g_i18n = nil, "de", nil
 g_currentMission.getFarmId = function() return 1 end
 
 local names = { "WOOL", "CLOTHES", "WHEAT", "FLOUR", "EGG", "BREAD", "MILK", "CHEESE", "WOOD", "PLANKS", "HM_FARMBASKET",
-    "HONEY", "WATER", "STONE", "OAT", "BARLEY", "SUPERMARKETCOIN", "APPLE" }
+    "HONEY", "WATER", "STONE", "OAT", "BARLEY", "SUPERMARKETCOIN", "APPLE", "MINERAL_FEED" }
 local titles = { "Wolle", "Kleidung", "Weizen", "Mehl", "Eier", "Brot", "Milch", "K\195\164se", "Holz", "Bretter", "Hofkorb",
-    "Honig", "Wasser", "Steine", "Hafer", "Gerste", "Taler", "\195\132pfel" }
+    "Honig", "Wasser", "Steine", "Hafer", "Gerste", "Taler", "\195\132pfel", "Mineralfutter" }
 local ids = {}
 for i, n in ipairs(names) do ids[n] = i end
 g_fillTypeManager = {
@@ -37,19 +37,23 @@ g_storeManager = { getItems = function() return items end }
 -- XML of the buildings of the game: only the mill and the saw make something
 local files = { ["mill.xml"] = { { "WHEAT", "FLOUR" } }, ["saw.xml"] = { { "WOOD", "PLANKS" } } }
 local reads = 0
+-- a production is { inputs, outputs, id = }; inputs and outputs are one name or a list
+local function listOf(v) return type(v) == "table" and v or { v } end
 XMLFile = { loadIfExists = function(_, path)
     local prods = files[string.match(path, "[^\\/]+$")]
     if prods == nil then return nil end
     reads = reads + 1
     return { iterate = function(_, key, fn)
-            local p = tonumber(string.match(key, "production%((%d+)%)")) or 0
-            if string.find(key, "%.inputs%.input$") then fn(1, "i" .. p)
-            elseif string.find(key, "%.outputs%.output$") then fn(1, "o" .. p)
-            else for n = 1, #prods do fn(n, "production(" .. n .. ")") end end
+            local p = tonumber(string.match(key, "production%((%d+)%)"))
+            local side = string.find(key, "%.inputs%.input$") and 1 or string.find(key, "%.outputs%.output$") and 2 or nil
+            if side == nil then for n = 1, #prods do fn(n, "production(" .. n .. ")") end
+            else for n = 1, #listOf(prods[p][side]) do fn(n, (side == 1 and "i" or "o") .. p .. "_" .. n) end end
         end,
         getString = function(_, k)
-            local kind, n = string.match(k, "^([io])(%d+)#")
-            return prods[tonumber(n)][kind == "i" and 1 or 2]
+            local p = string.match(k, "^production%((%d+)%)#id$")
+            if p ~= nil then return prods[tonumber(p)].id end
+            local kind, q, n = string.match(k, "^([io])(%d+)_(%d+)#")
+            return listOf(prods[tonumber(q)][kind == "i" and 1 or 2])[tonumber(n)]
         end,
         delete = function() end }
 end }
@@ -98,13 +102,13 @@ check("umlauts lower case", umlauts() == "\195\164pfel \195\182l \195\188ber")
 N.query = "Wolle"
 local list = N.whereEntries(1)
 local wool = find(list, "wo:make:WOOL")
-check("search wool: what it becomes", wool ~= nil and wool.rows[1][1] == "header" and wool.rows[1][2] == "Kleidung" and wool.rows[1][4] == "+")
+check("search wool: what it becomes", wool ~= nil and wool.rows[1][1] == "header" and wool.rows[1][2] == "+ Kleidung" and wool.rows[1][4] == "")
 check("search wool: building and price", wool ~= nil and row(wool, "Webstube") ~= nil and row(wool, "Webstube")[3]:find("40.000") ~= nil)
 check("search entry on top with button", list[1].key == "wo:?" and list[1].buttons[1].id == "where" and list[1].status == "")
 N.query = "hofkorb"
 list = N.whereEntries(1)
 local basket = find(list, "wo:get:HM_FARMBASKET")
-check("search basket: how to get it", basket ~= nil and row(basket, "Packstube") ~= nil and basket.rows[1][2] == "Hofkorb"
+check("search basket: how to get it", basket ~= nil and row(basket, "Packstube") ~= nil and basket.rows[1][2] == "+ Hofkorb"
     and row(basket, "sr_where_also")[3] == "Brot, Honig" and basket.status == "sr_where_get")
 N.query = "Weizen"
 list = N.whereEntries(1)
@@ -217,6 +221,7 @@ local model = U.model({
 local three = C.nextLines(model, 1)
 check("three lines: field, animals, together", #three == 3 and three[1].key == "next:acker" and three[2].key == "next:stall" and three[3].key == "next:both")
 check("field work first, with the map", three[1].status == "sr_board_fieldName: sr_board_job_harvest" and three[1].field == "7")
+check("the text line is left out when it only repeats the status", #three[1].rows == 0 and #three[2].rows == 0 and #three[3].rows == 0)
 check("stable that needs something, with the place", three[2].status == "Kuhstall: sr_board_lacks" and three[2].x == 100 and three[2].z == 200)
 check("no goal: take a contract together", three[3].status == "sr_next_offers")
 local goal = U.model({ { "Z", "missions", "3", "1", "4500", "0", "0", "0" } })
@@ -269,6 +274,144 @@ shut, N.uses = true, nil
 g_currentMission.placeableSystem.placeables[2] = { configFileName = "C:\\mods\\m/mill.xml", getOwnerFarmId = function() return 1 end }
 check("hidden building the farm owns is shown", mill() ~= nil)
 ServerRulesHidden = oldHidden
+
+-- "where is it" is short: one block per result, at most three buildings, no pass-through, nothing twice
+ServerRulesRecipes.LIST, ServerRulesRecipes.OWN = {}, {}
+local oldItems = {}
+for i, it in ipairs(items) do oldItems[i] = it end
+local function shop(list)
+    for i = #items, 1, -1 do items[i] = nil end
+    for i, it in ipairs(list) do items[i] = it end
+    g_currentMission.placeableSystem.placeables = {}
+    N.uses, N.fileRecipes, N.cache = nil, nil, nil
+end
+local function owns(path, name)
+    local list = g_currentMission.placeableSystem.placeables
+    list[#list + 1] = { configFileName = "C:\\mods\\" .. path, getOwnerFarmId = function() return 1 end, getName = function() return name end }
+    N.uses, N.cache = nil, nil
+end
+g_i18n = { hasText = function(_, k) return k:find("^sr_where_") ~= nil end,
+    getText = function(_, k) return L10N.de[k] end, formatMoney = function(_, v) return v .. " EUR" end }
+local function dump(rows)
+    local out = {}
+    for _, r in ipairs(rows or {}) do
+        if r[1] == "header" then out[#out + 1] = "# " .. r[2]
+        elseif r[1] == "text" then out[#out + 1] = r[2]
+        else out[#out + 1] = r[2] .. "|" .. r[3] end
+    end
+    return table.concat(out, "; ")
+end
+local function uses(name, how) return dump(N.usesRows(N.allRecipes(1), name, how)) end
+
+files = {}
+local mills = {}
+for i, price in ipairs({ 50000, 36000, 25000, 288000, 90000, 70000, 60000, 80000 }) do
+    mills[i] = item("g/mill" .. i .. ".xml", "M\195\188hle" .. i, price)
+    files["mill" .. i .. ".xml"] = { { "WHEAT", "FLOUR" } }
+end
+files["mill2.xml"] = { { { "WHEAT", "WATER" }, "FLOUR" }, { { "WHEAT", "EGG" }, "FLOUR" }, { { "WHEAT", "MILK" }, "FLOUR" } }
+mills[9] = item("fs25_hofmarke/placeables/hofkueche.xml", "Hofk\195\188che", 450000)
+files["hofkueche.xml"] = { { "WHEAT", "FLOUR" } }
+world({})
+shop(mills)
+owns("g/mill4.xml", "M\195\188hle4")
+local make = uses("WHEAT", "make")
+check("one block per result, three buildings: " .. make, make == "# Mehl; M\195\188hle4|habt ihr; Hofk\195\188che|450000 EUR; M\195\188hle3|25000 EUR; und 6 weitere Geb\195\164ude")
+local get = uses("FLOUR", "get")
+check("how to get it: six buildings by building: " .. get, get == "# Mehl; M\195\188hle4|habt ihr; Dazu braucht ihr|Weizen; "
+    .. "Hofk\195\188che|450000 EUR; Dazu braucht ihr|Weizen; M\195\188hle3|25000 EUR; Dazu braucht ihr|Weizen; "
+    .. "M\195\188hle2|36000 EUR; Dazu braucht ihr|Weizen, Wasser; oder dazu|Weizen, Eier; M\195\188hle1|50000 EUR; Dazu braucht ihr|Weizen; "
+    .. "M\195\188hle7|60000 EUR; Dazu braucht ihr|Weizen; und 3 weitere")
+shop({ mills[2] })
+make = uses("WHEAT", "make")
+check("two ways per building at most: " .. make, make == "# Mehl; M\195\188hle2|36000 EUR; Dazu braucht ihr|Wasser; oder dazu|Eier")
+shop({ mills[1], mills[3], mills[5], mills[6] })
+make = uses("WHEAT", "make")
+check("one more building: said in the singular: " .. make, string.find(make, "und 1 weiteres Geb\195\164ude", 1, true) ~= nil)
+
+-- pass-through
+files = { ["dist.xml"] = { { "WHEAT", "WHEAT" }, { { "WHEAT", "OAT" }, "OAT" }, { { "WOOL", "EGG" }, { "EGG", "WOOL" } } },
+    ["mill1.xml"] = { { "WHEAT", "FLOUR" } } }
+local dist = item("g/dist.xml", "Verteiler", 100)
+shop({ dist, mills[1] })
+check("pass-through is no recipe", #N.allRecipes(1) == 1)
+check("no block for the good itself", uses("WHEAT", "make") == "# Mehl; M\195\188hle1|50000 EUR")
+check("no way to get it by passing it through", uses("OAT", "get") == "" and uses("WHEAT", "get") == "")
+owns("g/dist.xml", "Verteiler")
+local steps = C.build(N.allRecipes(1), {}, { WHEAT = true })
+check("ladder without pass-through buildings", #steps == 1 and table.concat(steps[1].goods, ",") == "WHEAT,FLOUR")
+world({ WHEAT = 900 })
+shop({ dist })
+check("only pass-through: nowhere", #N.whereEntries(1) == 1 and #C.entries(1, U.model({})) == 0)
+ServerRulesRecipes.LIST = { recipe("srx_9", "g/dist.xml", "Durch", { "WHEAT" }, "WHEAT") }
+N.uses, N.cache = nil, nil
+check("also not among the new recipes", #N.entries(1) == 0 and #N.allRecipes(1) == 0)
+
+-- nothing twice
+ServerRulesRecipes.LIST = {}
+ServerRulesRecipes.OWN = { recipe("srx_hm_a", "fs25_hofmarke/placeables/hofkueche.xml", "Kuchen", { "FLOUR", "EGG" }, "BREAD") }
+files = { ["hofkueche.xml"] = { { { "FLOUR", "MILK" }, "BREAD", id = "srx_hm_a" }, { { "EGG", "FLOUR" }, "BREAD", id = "other" },
+    { "OAT", "BREAD", id = "x" }, { "BARLEY", "BREAD", id = "x" }, { "APPLE", "BREAD" }, { "APPLE", "BREAD" } } }
+world({})
+shop({ mills[9], mills[9] })
+local all = N.allRecipes(1)
+check("same file and id, or same file and goods, once: " .. #all, #all == 3)
+make = uses("FLOUR", "make")
+check("the own recipe wins: " .. make, make == "# + Brot; Hofk\195\188che|450000 EUR; Dazu braucht ihr|Eier")
+
+-- at most eight results: own first, then the cheapest building
+ServerRulesRecipes.OWN = {}
+local results = { "FLOUR", "BREAD", "MILK", "CHEESE", "WOOD", "PLANKS", "HONEY", "STONE", "OAT", "BARLEY" }
+local many = {}
+files = {}
+for i, out in ipairs(results) do
+    many[i] = item("g/r" .. i .. ".xml", "Haus" .. i, 1000 * (20 - i))
+    files["r" .. i .. ".xml"] = { { "WOOL", out } }
+end
+ServerRulesRecipes.LIST = { recipe("srx_1", "g/r1.xml", "A", { "WOOL" }, "CLOTHES") }
+world({})
+shop(many)
+local rows = N.usesRows(N.allRecipes(1), "WOOL", "make")
+local heads = {}
+for _, r in ipairs(rows) do if r[1] == "header" then heads[#heads + 1] = r[2] end end
+check("eight results, own building first, then cheapest: " .. table.concat(heads, ","),
+    table.concat(heads, ",") == "+ Kleidung,Gerste,Hafer,Steine,Honig,Bretter,Holz,K\195\164se")
+check("the rest is counted", rows[#rows][1] == "text" and rows[#rows][2] == "und 3 weitere Waren")
+N.query = "Wolle"
+local one = find(N.whereEntries(1), "wo:make:WOOL")
+check("entry: the good left, the status right", one.title == "Wolle" and one.status == L10N.de.sr_where_make)
+for _, k in ipairs({ "sr_where_have", "sr_where_moreBuildingsOne", "sr_where_moreOne", "sr_where_moreGoodsOne", "sr_where_more" }) do
+    check("text in both languages " .. k, L10N.de[k] ~= nil and L10N.en[k] ~= nil)
+end
+N.query, g_i18n = nil, nil
+
+-- the ladder: our recipes first, fewest missing goods, then the cheapest building; animal feed last
+local function ladderOf(listed, itemsList, has)
+    ServerRulesRecipes.LIST, ServerRulesRecipes.OWN = listed, {}
+    world({})
+    shop(itemsList)
+    local found = C.build(N.allRecipes(1), {}, has or { WHEAT = true })
+    return found[1] and table.concat(found[1].goods, ",") or "-"
+end
+local a, b, c = item("g/a.xml", "A", 90000), item("g/b.xml", "B", 1000), item("g/c.xml", "C", 50000)
+files = { ["b.xml"] = { { "WHEAT", "FLOUR" } } }
+local got = ladderOf({ recipe("srx_f", "g/a.xml", "F", { "WHEAT" }, "MINERAL_FEED") }, { item("g/a.xml", "A", 500), b })
+check("not animal feed when there is something else: " .. got, got == "WHEAT,FLOUR")
+got = ladderOf({ recipe("srx_f", "g/a.xml", "F", { "WHEAT" }, "MINERAL_FEED") }, { a })
+check("feed only if there is nothing else: " .. got, got == "WHEAT,MINERAL_FEED")
+got = ladderOf({ recipe("srx_1", "g/a.xml", "Brot", { "WHEAT" }, "BREAD") }, { a, b })
+check("our recipe before a cheaper other one: " .. got, got == "WHEAT,BREAD")
+got = ladderOf({ recipe("srx_1", "g/a.xml", "Brot", { "WHEAT" }, "BREAD"), recipe("srx_2", "g/c.xml", "K", { "WHEAT", "MILK" }, "CHEESE") }, { a, c })
+check("fewest missing goods before the price: " .. got, got == "WHEAT,BREAD")
+got = ladderOf({ recipe("srx_1", "g/a.xml", "Brot", { "WHEAT" }, "BREAD"), recipe("srx_2", "g/c.xml", "K", { "WHEAT" }, "CHEESE") }, { a, c })
+check("then the cheapest building: " .. got, got == "WHEAT,CHEESE")
+files = {}
+ServerRulesRecipes.LIST = { recipe("srx_f", "g/a.xml", "F", { "WHEAT" }, "MINERAL_FEED"), recipe("srx_1", "g/c.xml", "Brot", { "OAT" }, "BREAD") }
+world({})
+shop({ a, c })
+local both = C.build(N.allRecipes(1), { WHEAT = 900, OAT = 60 }, { WHEAT = true, OAT = true })
+check("a ladder that is not feed comes first", both[1].start == "OAT" and both[2].start == "WHEAT")
+shop(oldItems)
 
 g_fillTypeManager, g_storeManager, g_fruitTypeManager, g_dedicatedServer = old.fills, old.store, old.fruits, old.ded
 g_currentMission.placeableSystem.placeables, g_currentMission.vehicleSystem.vehicles, g_currentMission.getFarmId = old.placeables, old.vehicles, old.farm

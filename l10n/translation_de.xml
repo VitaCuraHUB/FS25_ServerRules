@@ -431,6 +431,13 @@
         <text name="sr_where_also" text="Dazu braucht ihr"/>
         <text name="sr_where_or" text="oder dazu"/>
         <text name="sr_where_none" text="Daraus macht zurzeit kein Gebäude etwas."/>
+        <text name="sr_where_have" text="habt ihr"/>
+        <text name="sr_where_moreBuildings" text="und %d weitere Gebäude"/>
+        <text name="sr_where_moreBuildingsOne" text="und 1 weiteres Gebäude"/>
+        <text name="sr_where_more" text="und %d weitere"/>
+        <text name="sr_where_moreOne" text="und 1 weiteres"/>
+        <text name="sr_where_moreGoods" text="und %d weitere Waren"/>
+        <text name="sr_where_moreGoodsOne" text="und 1 weitere Ware"/>
         <text name="sr_have_group" text="Mit dem, was ihr habt"/>
         <text name="sr_have_more" text="Weitere Rezepte"/>
         <text name="sr_goal_stone" text="%s l Steine verkaufen"/>

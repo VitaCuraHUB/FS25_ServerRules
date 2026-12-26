@@ -8,7 +8,10 @@ ServerRulesBoardRecipes = {
     MAX_HAVE = 3,       -- buildings under "with what you have"
     MAX_WARES = 6,      -- goods of the own store shown under "where is it"
     MAX_HITS = 5,       -- goods a search shows per direction
-    MAX_WAYS = 3,       -- different ingredient lists shown for one result
+    MAX_WAYS = 2,       -- different ingredient lists shown for one building
+    MAX_RESULTS = 8,    -- results shown for "what can it become"
+    MAX_MAKERS = 3,     -- buildings of one result
+    MAX_GETTERS = 6,    -- buildings under "how do I get this"
 }
 local N = ServerRulesBoardRecipes
 
@@ -64,9 +67,26 @@ function N.listed()
     return out
 end
 
----Left out because a building cannot do it (own buildings are never left out)
+---A recipe that only passes goods on (nothing comes out that did not go in) is none: distributors, pallet spawners
+function N.passesThrough(inputs, outputs)
+    local goesIn = {}
+    for _, name in ipairs(inputs) do goesIn[name] = true end
+    for _, name in ipairs(outputs) do
+        if not goesIn[name] then return false end
+    end
+    return #outputs > 0
+end
+
+local function firsts(list)
+    local out = {}
+    for _, entry in ipairs(list) do out[#out + 1] = entry[1] end
+    return out
+end
+
+---Left out because it only passes goods on, or a building cannot do it (own buildings are never left out for that)
 function N.isLeftOut(x)
     local R = ServerRulesRecipes
+    if N.passesThrough(firsts(x.recipe.inputs), firsts(x.recipe.outputs)) then return true end
     if R.isLoaded ~= nil then return not R.isLoaded(x.recipe) end
     return not x.own and R.skipped[x.recipe.id] ~= nil and R.added[x.recipe.id] == nil
 end
@@ -342,10 +362,10 @@ local function fromFile(item, out)
     local xml = XMLFile ~= nil and XMLFile.loadIfExists("srUses", item.xmlFilename) or nil
     if xml == nil then return end
     xml:iterate("placeable.productionPoint.productions.production", function(_, key)
-        local e = { item = item, file = cleanPath(item.xmlFilename), inputs = {}, outputs = {} }
+        local e = { item = item, file = cleanPath(item.xmlFilename), id = xml:getString(key .. "#id"), inputs = {}, outputs = {} }
         xml:iterate(key .. ".inputs.input", function(_, k) e.inputs[#e.inputs + 1] = string.upper(xml:getString(k .. "#fillType") or "") end)
         xml:iterate(key .. ".outputs.output", function(_, k) e.outputs[#e.outputs + 1] = string.upper(xml:getString(k .. "#fillType") or "") end)
-        out[#out + 1] = e
+        if not N.passesThrough(e.inputs, e.outputs) then out[#out + 1] = e end
     end)
     xml:delete()
 end
@@ -354,7 +374,24 @@ local function isBuilding(item)
     return StoreSpecies == nil or item.species == nil or item.species == StoreSpecies.PLACEABLE
 end
 
----All recipes that can be built or stand on the map: { item?, name?, file, inputs, outputs, new }
+local function sorted(list)
+    local out = {}
+    for _, name in ipairs(list) do out[#out + 1] = name end
+    table.sort(out)
+    return table.concat(out, ",")
+end
+
+---Adds a recipe unless its building file has one with this id or with the same goods in and out
+local function addOnce(out, seen, e)
+    local file = e.item ~= nil and cleanPath(e.item.xmlFilename) or e.file
+    local byGoods = file .. "|" .. sorted(e.inputs) .. ">" .. sorted(e.outputs)
+    local byId = e.id ~= nil and e.id ~= "" and file .. "#" .. e.id or byGoods
+    if seen[byGoods] or seen[byId] then return end
+    seen[byGoods], seen[byId] = true, true
+    out[#out + 1] = e
+end
+
+---All recipes that can be built or stand on the map: { item?, name?, file, id?, inputs, outputs, new }
 -- The files of the shop are read once; only what is on the map is looked at again (once a minute).
 function N.allRecipes(farmId)
     local c, time = N.uses, g_time or 0
@@ -366,18 +403,17 @@ function N.allRecipes(farmId)
         end
         N.fileRecipes = read
     end
-    local onMap, items, out = placed(farmId), shopItems(), {}
+    local onMap, items, out, seen = placed(farmId), shopItems(), {}, {}
     for _, x in ipairs(N.listed()) do
         local recipe = x.recipe
         local here, item = onMap[recipe.file], items[recipe.file]
         if item ~= nil and not forSale(item) and here == nil then item = nil end
         if not N.isLeftOut(x) and (item ~= nil or here ~= nil) then
-            local e = { item = item, file = recipe.file, inputs = {}, outputs = {}, new = true,
+            local e = { item = item, file = recipe.file, id = recipe.id, inputs = {}, outputs = {}, new = true,
                 name = german() and recipe.de or recipe.en, building = here ~= nil and here.name or nil,
                 owned = here ~= nil and here.owned == true }
-            for _, i in ipairs(recipe.inputs) do e.inputs[#e.inputs + 1] = i[1] end
-            for _, o in ipairs(recipe.outputs) do e.outputs[#e.outputs + 1] = o[1] end
-            out[#out + 1] = e
+            e.inputs, e.outputs = firsts(recipe.inputs), firsts(recipe.outputs)
+            addOnce(out, seen, e)
         end
     end
     local owned = {}
@@ -389,7 +425,7 @@ function N.allRecipes(farmId)
     -- what the server hides now is not offered; its own buildings the farm still sees
     for _, e in ipairs(N.fileRecipes) do
         e.owned = owned[e.file] == true
-        if e.owned or forSale(e.item) then out[#out + 1] = e end
+        if e.owned or forSale(e.item) then addOnce(out, seen, e) end
     end
     N.uses = { farmId = farmId, time = time, list = out }
     return out
@@ -421,42 +457,120 @@ function N.buildingRows(rows, e, others)
     if #others > 0 then rows[#rows + 1] = { "row", T("sr_where_also"), table.concat(others, ", ") } end
 end
 
----Rows for one good. how: "make" = what takes it, "get" = what gives it. nil = nothing
--- Several recipes of a building with the same result are one block with each list of other goods once.
-function N.usesRows(recipes, name, how)
-    local blocks, byKey = {}, {}
+---Is this one of the buildings of FS25_Hofmarke or one of our recipes?
+function N.isOurs(e)
+    return e.new == true or string.sub(tostring(e.id or ""), 1, 4) == "srx_" or string.find(e.file, "fs25_hofmarke/", 1, true) ~= nil
+end
+
+---"and %d more ...": one more has its own text
+local function moreRow(rows, key, count)
+    if count > 0 then rows[#rows + 1] = { "text", count == 1 and T(key .. "One") or T(key, count) } end
+end
+
+local function has(list, name)
+    for _, n in ipairs(list) do
+        if n == name then return true end
+    end
+    return false
+end
+
+---Puts one recipe into the block of a result. Buildings with the same name and price are one line.
+local function addMaker(block, e, others, ours)
+    local name, price = N.building(e)
+    local key = name .. "|" .. price
+    local b = block.buildings[key]
+    if b == nil then
+        b = { name = name, price = price, ways = {}, seen = {} }
+        block.buildings[key], block.list[#block.list + 1] = b, b
+    end
+    b.owned = b.owned or e.owned
+    b.ours = b.ours or ours
+    block.new = block.new or e.new
+    block.first = block.first or N.isOurs(e) or e.owned
+    block.price = math.min(block.price, price > 0 and price or math.huge)
+    local way = table.concat(others, ", ")
+    if way == "" then
+        b.alone = true
+    elseif not b.seen[way] then
+        b.seen[way] = true
+        b.ways[#b.ways + 1] = way
+    end
+end
+
+---The results of one good: "make" = what comes out of it, "get" = the good itself. A good that goes in is no result.
+local function results(recipes, name, how)
+    local blocks, byGood, ours = {}, {}, {}
     for _, e in ipairs(recipes) do
-        local found = false
-        for _, n in ipairs(how == "make" and e.inputs or e.outputs) do found = found or n == name end
-        if found then
-            local outs = N.titlesOf(e.outputs)
-            local others = N.titlesOf(e.inputs, how == "make" and name or nil)
-            if outs ~= nil and others ~= nil then
-                local title = how == "get" and e.name or table.concat(outs, ", ")
-                local key = title .. e.file
-                local block = byKey[key]
+        if N.isOurs(e) then ours[e.file] = true end
+    end
+    for _, e in ipairs(recipes) do
+        local made = {}
+        if how == "make" then
+            if has(e.inputs, name) then
+                for _, out in ipairs(e.outputs) do
+                    if not has(e.inputs, out) then made[#made + 1] = out end
+                end
+            end
+        elseif has(e.outputs, name) and not has(e.inputs, name) then
+            made[1] = name
+        end
+        local others = #made > 0 and N.titlesOf(e.inputs, how == "make" and name or nil) or nil
+        for _, out in ipairs(others ~= nil and made or {}) do
+            local g = good(out)
+            if g ~= nil then
+                local block = byGood[out]
                 if block == nil then
-                    block = { e = e, title = title, ways = {}, seen = {} }
-                    byKey[key], blocks[#blocks + 1] = block, block
+                    block = { title = g.title, price = math.huge, buildings = {}, list = {} }
+                    byGood[out], blocks[#blocks + 1] = block, block
                 end
-                local way = table.concat(others, ", ")
-                if way == "" then
-                    block.alone = true
-                elseif not block.seen[way] then
-                    block.seen[way] = true
-                    block.ways[#block.ways + 1] = way
-                end
+                addMaker(block, e, others, ours[e.file] == true)
             end
         end
     end
-    local rows = {}
-    for _, block in ipairs(blocks) do
-        rows[#rows + 1] = { "header", block.title, "", block.e.new and "+" or "" }
-        N.buildingRows(rows, block.e, {})
-        for i = 1, block.alone and 0 or math.min(#block.ways, N.MAX_WAYS) do
-            rows[#rows + 1] = { "row", T(i == 1 and "sr_where_also" or "sr_where_or"), block.ways[i] }
+    return blocks
+end
+
+---Owned buildings first, then ours, then by price
+local function byChoice(a, b)
+    if (a.owned == true) ~= (b.owned == true) then return a.owned == true end
+    if (a.ours == true) ~= (b.ours == true) then return a.ours == true end
+    local x, y = a.price > 0 and a.price or math.huge, b.price > 0 and b.price or math.huge
+    if x ~= y then return x < y end
+    return a.name < b.name
+end
+
+---Results with our recipes or buildings (or one of the farm) first, then by the cheapest building
+local function byResult(a, b)
+    if (a.first == true) ~= (b.first == true) then return a.first == true end
+    if a.price ~= b.price then return a.price < b.price end
+    return a.title < b.title
+end
+
+local function blockRows(rows, block, most, moreKey)
+    rows[#rows + 1] = { "header", (block.new and "+ " or "") .. block.title, "", "" }
+    table.sort(block.list, byChoice)
+    for i = 1, math.min(#block.list, most) do
+        local b = block.list[i]
+        rows[#rows + 1] = { "row", b.name, b.owned and T("sr_where_have") or b.price > 0 and money(b.price) or T("sr_recipe_onMap") }
+        for w = 1, b.alone and 0 or math.min(#b.ways, N.MAX_WAYS) do
+            rows[#rows + 1] = { "row", T(w == 1 and "sr_where_also" or "sr_where_or"), b.ways[w] }
         end
     end
+    moreRow(rows, moreKey, #block.list - most)
+end
+
+---Rows for one good, one block per result. how: "make" = what takes it, "get" = what gives it. nil = nothing
+function N.usesRows(recipes, name, how)
+    local blocks, rows = results(recipes, name, how), {}
+    table.sort(blocks, byResult)
+    for i = 1, math.min(#blocks, N.MAX_RESULTS) do
+        if how == "make" then
+            blockRows(rows, blocks[i], N.MAX_MAKERS, "sr_where_moreBuildings")
+        else
+            blockRows(rows, blocks[i], N.MAX_GETTERS, "sr_where_more")
+        end
+    end
+    moreRow(rows, "sr_where_moreGoods", #blocks - N.MAX_RESULTS)
     return #rows > 0 and rows or nil
 end
 
