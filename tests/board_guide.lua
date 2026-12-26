@@ -154,3 +154,21 @@ check("two months later: full sale", g.sales == 9000 and g.boughtOld == 0 and g.
 g_modIsLoaded, g_currentMission.getFarmId, g_currentMission.addIngameNotification, g_currentMission.addMoney = old.mods, old.farm, old.note, old.money
 MoneyType, MissionFinishState, env.currentPeriod, env.currentYear = old.mt, old.mfs, old.period, old.year
 B.reset()
+
+-- counted by the game itself: contracts and sales from before this page (seen in the real savegame, 26.12.)
+do
+    local alt = g_farmManager.getFarmById
+    local stats = { statistics = { missionCount = { session = 0, total = 5 } }, finances = { harvestIncome = 0 }, financesHistory = { { harvestIncome = 8690 } } }
+    g_farmManager.getFarmById = function(_, id) return { farmId = id, stats = stats } end
+    ServerRulesGuide.farms[1] = nil
+    ServerRulesGuide.update(1, {})
+    local flags = ServerRulesGuide.farms[1].flags
+    check("contracts and sales of the first evening count", flags.j == true and flags.s == true)
+    stats = { statistics = { missionCount = { session = 0, total = 0 } }, finances = {}, financesHistory = {} }
+    ServerRulesGuide.farms[1] = nil
+    ServerRulesGuide.update(1, {})
+    flags = ServerRulesGuide.farms[1].flags
+    check("nothing counted: still open", not flags.j and not flags.s)
+    g_farmManager.getFarmById = alt
+    ServerRulesGuide.farms[1] = nil
+end

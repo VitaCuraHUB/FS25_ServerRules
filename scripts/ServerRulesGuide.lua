@@ -77,6 +77,9 @@ function H.onFarmDeleted(farmId)
     H.farms[farmId] = nil
 end
 
+-- income from own harvest and goods (names of the game's own finance list)
+H.SOLD = { harvestIncome = true, soldProducts = true, soldMilk = true, soldBales = true, soldWool = true, soldWood = true, soldAnimals = true }
+
 ---Every look at the farm; what the goals already know counts too (history of a running farm)
 function H.update(farmId, snap)
     if not B.isRealFarm(farmId) then return end
@@ -100,6 +103,19 @@ function H.update(farmId, snap)
         if (c.products or 0) + (c.milk or 0) + (c.wood or 0) + (c.bales or 0) > 0
             or h.legacy and ((g.sales or 0) > 0 or (g.prevSales or 0) > 0) then f.s = true end
     end
+    -- what the game itself has counted for this farm, also from before this page existed
+    pcall(function()
+        local stats = g_farmManager:getFarmById(farmId).stats
+        local missions = stats.statistics.missionCount
+        if (tonumber(type(missions) == "table" and missions.total or missions) or 0) > 0 then f.j = true end
+        local function sold(t)
+            for name in pairs(H.SOLD) do
+                if (tonumber(t[name]) or 0) > 0 then f.s = true end
+            end
+        end
+        sold(stats.finances or {})
+        for _, old in ipairs(stats.financesHistory or {}) do sold(old) end
+    end)
     for _, field in ipairs(snap.fields or {}) do
         if (tonumber(field.fruit) or 0) > 0 then f.o = true end
     end
