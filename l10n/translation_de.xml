@@ -272,5 +272,17 @@
         <text name="sr_board_silo" text="Silo daneben"/>
         <text name="sr_board_btn_unmark" text="Markierung entfernen"/>
         <text name="sr_board_disabled" text="Unser Hof ist auf diesem Server abgeschaltet."/>
+        <text name="sr_board_offen_stall" text="%s: %s knapp"/>
+        <text name="sr_board_offen_food" text="Futter"/>
+        <text name="sr_board_offen_water" text="Wasser"/>
+        <text name="sr_board_offen_straw" text="Stroh"/>
+        <text name="sr_board_offen_and" text=" und "/>
+        <text name="sr_board_offen_animals" text="die Tiere leisten sonst weniger"/>
+        <text name="sr_board_offen_manure" text="sonst gibt es weniger Mist"/>
+        <text name="sr_board_offen_ort_stalls" text="Unser Hof, Tiere"/>
+        <text name="sr_board_offen_field" text="%s, Feld %s"/>
+        <text name="sr_board_offen_mission" text="Auftrag: %s (%s %%)"/>
+        <text name="sr_board_offen_nopay" text="endet heute, sonst gibt es keinen Lohn"/>
+        <text name="sr_board_offen_ort_missions" text="Aufträge"/>
     </texts>
 </l10n>

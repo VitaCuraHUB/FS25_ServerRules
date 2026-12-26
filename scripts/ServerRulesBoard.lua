@@ -559,6 +559,8 @@ function B.onMissionLoaded()
     if g_client ~= nil and g_dedicatedServer == nil and ServerRulesBoardMenu ~= nil then
         local ok, err = pcall(ServerRulesBoardMenu.install)
         if not ok then log("Unser Hof: Menueseite fehlt: %s", tostring(err)) end
+        g_currentMission.hofOffen = g_currentMission.hofOffen or {}
+        g_currentMission.hofOffen.serverRules = ServerRulesBoardMenu.offen
     end
 end
 

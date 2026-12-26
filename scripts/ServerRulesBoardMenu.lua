@@ -77,6 +77,39 @@ function U.model(records)
     return m
 end
 
+----------------------------------------------------------------------------------------------------
+-- "still open before sleeping" (g_currentMission.hofOffen), from the state the server last sent
+
+function U.offen(farmId)
+    local state = ServerRulesBoard.clientState
+    if state == nil or farmId == nil or farmId == 0 or state.farmId ~= farmId then return {} end
+    local m, list = U.model(state.records), {}
+    if m.disabled then return list end
+    for _, s in ipairs(m.stables) do
+        local words, hungry = {}, false
+        for what in string.gmatch(s.missing or "", "%a+") do
+            words[#words + 1] = T("sr_board_offen_" .. what)
+            hungry = hungry or what ~= "straw"
+        end
+        if #words > 0 then
+            local text = words[#words]
+            if #words > 1 then text = table.concat(words, ", ", 1, #words - 1) .. T("sr_board_offen_and") .. text end
+            list[#list + 1] = { text = T("sr_board_offen_stall", s.name, text),
+                folge = T(hungry and "sr_board_offen_animals" or "sr_board_offen_manure"), ort = T("sr_board_offen_ort_stalls") }
+        end
+    end
+    for _, t in ipairs(m.tasks) do
+        local a = t.args
+        if t.key == "mission" and a[4] == "1" then
+            local name = a[1] or ""
+            if a[2] ~= nil and a[2] ~= "" then name = T("sr_board_offen_field", name, a[2]) end
+            list[#list + 1] = { text = T("sr_board_offen_mission", name, a[3] or "0"),
+                folge = T("sr_board_offen_nopay"), ort = T("sr_board_offen_ort_missions") }
+        end
+    end
+    return list
+end
+
 function U.taskTitle(t)
     local a = t.args
     if t.own then return a[1] or "" end

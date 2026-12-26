@@ -272,5 +272,17 @@
         <text name="sr_board_silo" text="silo next to it"/>
         <text name="sr_board_btn_unmark" text="Remove marker"/>
         <text name="sr_board_disabled" text="Our Farm is switched off on this server."/>
+        <text name="sr_board_offen_stall" text="%s: %s running low"/>
+        <text name="sr_board_offen_food" text="food"/>
+        <text name="sr_board_offen_water" text="water"/>
+        <text name="sr_board_offen_straw" text="straw"/>
+        <text name="sr_board_offen_and" text=" and "/>
+        <text name="sr_board_offen_animals" text="otherwise the animals produce less"/>
+        <text name="sr_board_offen_manure" text="otherwise there is less manure"/>
+        <text name="sr_board_offen_ort_stalls" text="Our Farm, Animals"/>
+        <text name="sr_board_offen_field" text="%s, field %s"/>
+        <text name="sr_board_offen_mission" text="Contract: %s (%s %%)"/>
+        <text name="sr_board_offen_nopay" text="ends today, otherwise there is no pay"/>
+        <text name="sr_board_offen_ort_missions" text="Contracts"/>
     </texts>
 </l10n>

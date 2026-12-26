@@ -221,6 +221,19 @@ function D.fuel(v)
     return nil
 end
 
+-- does this contract lapse with the next night? Contracts of the chain mod are reported by that mod itself.
+function D.endsToday(m)
+    local env = g_currentMission ~= nil and g_currentMission.environment or nil
+    local today, over = env ~= nil and env.currentMonotonicDay or nil, m.endDate
+    if today == nil or over == nil or over.endDay == nil then return false end
+    local ask = g_currentMission.akIsContractMission
+    if ask ~= nil then
+        local ok, own = pcall(ask, m)
+        if ok and own == true then return false end
+    end
+    return over.endDay <= today or over.endDay == today + 1 and (over.endDayTime or 0) <= 0
+end
+
 function D.mission(m)
     local title = (m.getTitle ~= nil and m:getTitle()) or m.title or (m.type ~= nil and m.type.name) or "?"
     local field = ""
@@ -328,7 +341,7 @@ function D.collect(farmId)
         if mission.status ~= MissionStatus.RUNNING and mission.status ~= MissionStatus.PREPARING then return end
         local title, field, done = D.mission(mission)
         pos = D.posOf(mission)
-        task("a:m:" .. idOf(mission, i), "mission", title, title, field, done)
+        task("a:m:" .. idOf(mission, i), "mission", title, title, field, done, D.endsToday(mission) and "1" or "0")
     end)
     -- the farm's own fields
     pos = nil
