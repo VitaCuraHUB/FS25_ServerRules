@@ -25,7 +25,7 @@ G.SIDE = {
     winterjobs = { target = 3, reward = 3000, special = true },
 }
 local SIDE_ORDER = { "wood", "forest", "products", "animals", "bales", "variety", "pair" }
-local WINTER_FIRST = { wood = true, forest = true, products = true }
+local WINTER_FIRST = { wood = true, forest = true, products = true, winterwood = true }
 -- counted per month for the side goals
 local COUNTS = { "wood", "products", "milk", "stock", "bales", "jobs", "forest" }
 
@@ -149,11 +149,12 @@ function G.nextExtra(farmId, g, snap, month)
     local env = g_currentMission.environment
     local period, year = env.currentPeriod, env.currentYear or 0
     local winter = period >= 10
-    local hash = farmId * 7919 + month * 104729
+    local hash = farmId * 7919 + month * 104729 + year * 7 -- the year: not the same goals every spring
     local rest = G.sideOptions(farmId, snap, period, g.kind)
-    local extra = {}
+    local extra, winterDone = {}, false
     local function add(kind)
         local def = G.SIDE[kind]
+        winterDone = winterDone or WINTER_FIRST[kind] == true
         extra[#extra + 1] = { kind = kind, target = def.target, reward = def.reward, progress = 0, done = false }
         for i = #rest, 1, -1 do
             if rest[i] == kind or CLASH[kind] ~= nil and CLASH[kind][rest[i]] then table.remove(rest, i) end
@@ -162,13 +163,13 @@ function G.nextExtra(farmId, g, snap, month)
     local function take(number)
         local pool = {}
         for _, kind in ipairs(rest) do
-            if winter and #extra == 0 and WINTER_FIRST[kind] then pool[#pool + 1] = kind end
+            if winter and not winterDone and WINTER_FIRST[kind] then pool[#pool + 1] = kind end
         end
         if #pool == 0 then pool = rest end
         if #pool > 0 then add(pool[number % #pool + 1]) end
     end
     if winter and hash % 3 == 0 and g.sonderJahr ~= year then
-        local jobs = G.contractsFree(farmId) and math.floor(hash / 3) % 2 == 0
+        local jobs = G.contractsFree(farmId) and (farmId + year) % 2 == 0
         add(jobs and "winterjobs" or "winterwood")
         g.sonderJahr = year
         take(math.floor(hash / 7))

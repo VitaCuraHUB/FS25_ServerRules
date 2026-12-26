@@ -194,6 +194,33 @@ check("special task once per winter", oncePerWinter)
 check("same farm and month: same choice", fixed)
 check("two different side goals", two and distinct)
 
+-- every winter month has something around wood (or own products), and the years differ
+local winterWork, tasks, months = true, {}, {}
+for year = 1, 12 do
+    local f = { wins = 0 }
+    for period = 1, 12 do
+        env.currentPeriod, env.currentYear = period, year
+        local list = G.nextExtra(1, f, rich, year * 12 + period)
+        local any = false
+        for _, e in ipairs(list) do
+            any = any or e.kind == "wood" or e.kind == "forest" or e.kind == "products" or e.kind == "winterwood"
+            if G.SIDE[e.kind].special then tasks[e.kind] = true end
+        end
+        if period >= 10 and not any then winterWork = false end
+        months[period] = months[period] or {}
+        months[period][kinds(list)] = true
+    end
+end
+check("every winter month: work with wood or own products", winterWork)
+check("both special tasks come up over the years", tasks.winterjobs and tasks.winterwood)
+local varied = 0
+for period = 1, 12 do
+    local n = 0
+    for _ in pairs(months[period]) do n = n + 1 end
+    if n >= 2 then varied = varied + 1 end
+end
+check("the same month differs between the years", varied == 12)
+
 -- savegame from before: mid month, main goal running
 B.reset()
 paid = {}
