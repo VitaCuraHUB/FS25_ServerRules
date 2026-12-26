@@ -219,6 +219,7 @@ function B.records(farmId, user)
         if pos ~= nil then add("W", pos.x, pos.z) end
     end
     if ServerRulesBoardGoal.record(farmId) ~= nil then add(ServerRulesBoardGoal.record(farmId)) end
+    for _, side in ipairs(ServerRulesBoardGoal.sideRecords(farmId)) do add(unpack(side)) end
     local common = ServerRulesBoardCommon.record(farmId)
     if common ~= nil then add(unpack(common)) end
     for _, t in ipairs(B.custom[farmId] or {}) do
@@ -329,7 +330,8 @@ function B.showNotice(message)
     if g_currentMission == nil or g_currentMission.addIngameNotification == nil then return end
     local args = {}
     for i = 2, #message do args[#args + 1] = message[i] end
-    local text = ServerRulesBoardData.text(message[1], unpack(args))
+    local text = message[1] == "sr_goal_newAll" and ServerRulesBoardGoal.newText(message)
+        or ServerRulesBoardData.text(message[1], unpack(args))
     local kind = FSBaseMission ~= nil and FSBaseMission.INGAME_NOTIFICATION_INFO or 1
     g_currentMission:addIngameNotification(kind, text)
 end

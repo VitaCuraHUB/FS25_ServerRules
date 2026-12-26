@@ -12,8 +12,26 @@ local function T(key, ...) return D.text(key, ...) end
 G.SALES = { harvestIncome = true, soldProducts = true, soldMilk = true, soldBales = true, soldWood = true, soldAnimals = true, incomeBga = true }
 G.MIN_SALES, G.MAX_SALES = 20000, 400000
 
+-- side goals of a month (two next to the main goal) and the special task of the winter (replaces one of them)
+G.SIDE = {
+    wood = { target = 5000, reward = 1500, money = true },
+    forest = { target = 1, reward = 1500 },
+    products = { target = 8000, reward = 1500, money = true },
+    animals = { target = 5000, reward = 1000, money = true },
+    bales = { target = 4000, reward = 1000, money = true },
+    variety = { target = 2, reward = 1500 },
+    pair = { target = 2, reward = 1500 },
+    winterwood = { target = 12000, reward = 3000, money = true, special = true },
+    winterjobs = { target = 3, reward = 3000, special = true },
+}
+local SIDE_ORDER = { "wood", "forest", "products", "animals", "bales", "variety", "pair" }
+local WINTER_FIRST = { wood = true, forest = true, products = true }
+-- counted per month for the side goals
+local COUNTS = { "wood", "products", "milk", "stock", "bales", "jobs", "forest" }
+
 function G.reset()
-    -- farmId -> { month, kind, target, progress, reward, done, wins, streak, sales, salesMonth, prevSales, bought }
+    -- farmId -> { month, kind, target, progress, reward, done, wins, streak, sales, salesMonth, prevSales, bought,
+    --             extraMonth, extra = { { kind, target, progress, reward, done } }, sonderJahr, countMonth, count, jobKinds }
     G.farms = {}
 end
 G.reset()
@@ -80,6 +98,127 @@ function G.options(farmId, snap, lastSales)
     return o
 end
 
+---May the farm take every kind of contract?
+function G.contractsFree(farmId)
+    local R = ServerRulesRoles
+    local role = R ~= nil and R.getRoleOfFarm ~= nil and R.getRoleOfFarm(farmId) or nil
+    return role == nil or role.missionsDefault ~= "deny" or R.getMode() ~= "block"
+end
+
+local function isForestJob(name)
+    name = string.lower(tostring(name or ""))
+    return name:find("deadwood", 1, true) ~= nil or name:find("treetransport", 1, true) ~= nil
+end
+
+local function missionType(mission)
+    return type(mission) == "table" and type(mission.type) == "table" and mission.type.name or nil
+end
+
+---Is a forest contract offered or running at the moment?
+function G.forestOffered()
+    for _, mission in pairs(g_missionManager ~= nil and g_missionManager.missions or {}) do
+        if isForestJob(missionType(mission)) then return true end
+    end
+    return false
+end
+
+---Side goals the farm can reach this month
+function G.sideOptions(farmId, snap, period, mainKind)
+    local free = G.contractsFree(farmId)
+    local can = {
+        wood = period >= 9 or period <= 2,
+        forest = free and G.forestOffered(),
+        products = #(snap.productions or {}) > 0,
+        animals = #(snap.stables or {}) > 0,
+        bales = period >= 3 and #(snap.fields or {}) > 0,
+        variety = period <= 9 and free,
+        pair = mainKind ~= "missions" and G.contractsAllowed(farmId),
+    }
+    local list = {}
+    for _, kind in ipairs(SIDE_ORDER) do
+        if can[kind] then list[#list + 1] = kind end
+    end
+    return list
+end
+
+-- goals that would count the same thing twice
+local CLASH = { pair = { variety = true }, variety = { pair = true }, winterwood = { wood = true }, winterjobs = { pair = true, variety = true } }
+
+---Picks the side goals of this month: a fixed number out of farm and month, no chance
+function G.nextExtra(farmId, g, snap, month)
+    local env = g_currentMission.environment
+    local period, year = env.currentPeriod, env.currentYear or 0
+    local winter = period >= 10
+    local hash = farmId * 7919 + month * 104729
+    local rest = G.sideOptions(farmId, snap, period, g.kind)
+    local extra = {}
+    local function add(kind)
+        local def = G.SIDE[kind]
+        extra[#extra + 1] = { kind = kind, target = def.target, reward = def.reward, progress = 0, done = false }
+        for i = #rest, 1, -1 do
+            if rest[i] == kind or CLASH[kind] ~= nil and CLASH[kind][rest[i]] then table.remove(rest, i) end
+        end
+    end
+    local function take(number)
+        local pool = {}
+        for _, kind in ipairs(rest) do
+            if winter and #extra == 0 and WINTER_FIRST[kind] then pool[#pool + 1] = kind end
+        end
+        if #pool == 0 then pool = rest end
+        if #pool > 0 then add(pool[number % #pool + 1]) end
+    end
+    if winter and hash % 3 == 0 and g.sonderJahr ~= year then
+        local jobs = G.contractsFree(farmId) and math.floor(hash / 3) % 2 == 0
+        add(jobs and "winterjobs" or "winterwood")
+        g.sonderJahr = year
+        take(math.floor(hash / 7))
+    else
+        take(hash)
+        take(math.floor(hash / 7))
+    end
+    g.extra, g.extraMonth = extra, month
+    G.refresh(g)
+    return extra
+end
+
+local function counted(g, kind)
+    local c = g.count
+    if kind == "wood" or kind == "winterwood" then return c.wood end
+    if kind == "animals" then return c.milk + math.max(0, c.stock) end
+    if kind == "pair" or kind == "winterjobs" then return c.jobs end
+    if kind == "variety" then
+        local n = 0
+        for _ in pairs(g.jobKinds) do n = n + 1 end
+        return n
+    end
+    return c[kind] or 0
+end
+
+---Progress of the side goals out of what was counted in their month
+function G.refresh(g)
+    if g.count == nil or g.countMonth ~= g.extraMonth then return end
+    for _, e in ipairs(g.extra or {}) do
+        if not e.done then e.progress = math.max(0, counted(g, e.kind)) end
+    end
+end
+
+---The farm with the counters of the current month
+local function tally(farmId)
+    local g = G.farms[farmId]
+    if g == nil then
+        g = { sales = 0 }
+        G.farms[farmId] = g
+    end
+    local month = G.month()
+    if g.count == nil or g.countMonth ~= month then
+        g.count, g.jobKinds, g.countMonth = {}, {}, month
+        for _, name in ipairs(COUNTS) do g.count[name] = 0 end
+    end
+    return g
+end
+
+local COUNT_BY = { soldWood = "wood", soldProducts = "products", soldMilk = "milk", soldAnimals = "stock", newAnimalsCost = "stock", soldBales = "bales" }
+
 local function pick(options, last)
     local list = {}
     for _, kind in ipairs({ "factories", "missions", "sales" }) do
@@ -102,6 +241,8 @@ function G.next(farmId, old, snap, month)
         wins = old.wins or 0, sales = sales, salesMonth = month, prevSales = lastSales or 0,
         bought = old.salesMonth == month and old.bought or 0,
         streak = old.done and old.month == month - 1 and old.streak or 0, -- months in a row
+        extraMonth = old.extraMonth, extra = old.extra, sonderJahr = old.sonderJahr,
+        countMonth = old.countMonth, count = old.count, jobKinds = old.jobKinds,
     }
     G.farms[farmId] = g
     return g
@@ -113,27 +254,74 @@ function G.pay(farmId, amount)
     end
 end
 
+---Title of a goal, main or side
+function G.title(kind, target)
+    local title = T("sr_goal_" .. kind, D.thousands(target))
+    local def = G.SIDE[kind]
+    if def ~= nil and def.special then return T("sr_goal_special", title) end
+    return title
+end
+
+---Text of the one message for all new goals: { "sr_goal_newAll", "kind:target", ... }
+function G.newText(message)
+    local titles = {}
+    for i = 2, #message do
+        local kind, target = string.match(message[i], "^(%a+):(%d+)$")
+        if kind ~= nil then titles[#titles + 1] = G.title(kind, tonumber(target)) end
+    end
+    return T("sr_goal_newAll", table.concat(titles, ", "))
+end
+
 ---Server, every look at the farm: new month, progress, bonus. Returns the messages for the farm.
 function G.update(farmId, snap)
     local out, month = {}, G.month()
     if month == nil or not G.enabled() then return out end
     local g = G.farms[farmId]
+    local function reward(x)
+        x.done, x.progress = true, x.target
+        G.pay(farmId, x.reward)
+        out[#out + 1] = { "sr_goal_done", D.thousands(x.reward) }
+    end
     local function settle()
         if g.done or g.progress < g.target then return end
-        g.done, g.progress = true, g.target
         g.wins, g.streak = g.wins + 1, g.streak + 1
-        G.pay(farmId, g.reward)
-        out[#out + 1] = { "sr_goal_done", D.thousands(g.reward) }
+        reward(g)
     end
+    local function settleExtra()
+        for _, e in ipairs(g.extra or {}) do
+            if not e.done and e.progress >= e.target then
+                if G.SIDE[e.kind].special then g.wins = (g.wins or 0) + 1 end
+                reward(e)
+            end
+        end
+    end
+    -- side goals of an older month, reached just before it ended
+    if g ~= nil and g.extraMonth ~= nil and g.extraMonth ~= month then
+        settleExtra()
+        g.extra = nil
+    end
+    local newMain = false
     if g == nil or g.kind == nil or g.month ~= month then
         -- reached just before the month ended or while nobody was online: the bonus still comes
         if g ~= nil and g.kind ~= nil then settle() end
         g = G.next(farmId, g, snap, month)
-        if g.kind == nil then return out end -- nothing fits this farm yet
+        newMain = g.kind ~= nil
+    end
+    -- also in the middle of a month: a savegame without side goals gets them at once
+    local newExtra = g.extraMonth ~= month and G.nextExtra(farmId, g, snap, month) or {}
+    if #newExtra > 0 then
+        local message = { "sr_goal_newAll" }
+        if newMain then message[#message + 1] = string.format("%s:%.0f", g.kind, g.target) end
+        for _, e in ipairs(newExtra) do message[#message + 1] = string.format("%s:%.0f", e.kind, e.target) end
+        out[#out + 1] = message
+    elseif newMain then
         out[#out + 1] = { "sr_goal_new_" .. g.kind, D.thousands(g.target), D.thousands(g.reward) }
     end
-    if g.kind == "factories" and not g.done then g.progress = countRunning(snap) end
-    settle()
+    if g.kind ~= nil then
+        if g.kind == "factories" and not g.done then g.progress = countRunning(snap) end
+        settle()
+    end
+    settleExtra()
     return out
 end
 
@@ -144,10 +332,11 @@ function G.onMoney(farm, amount, moneyType)
     if g_server == nil or type(amount) ~= "number" or not isPurchase and (amount <= 0 or not G.SALES[statistic]) then return end
     local farmId = farm.farmId
     if not B.isRealFarm(farmId) then return end
-    local g = G.farms[farmId]
-    if g == nil then
-        g = { sales = 0 }
-        G.farms[farmId] = g
+    local g = tally(farmId)
+    local by = COUNT_BY[statistic]
+    if by ~= nil then
+        g.count[by] = g.count[by] + amount
+        G.refresh(g)
     end
     local month = G.month()
     if g.salesMonth ~= month then g.prevSales, g.sales, g.salesMonth, g.bought = g.sales or 0, 0, month, 0 end
@@ -169,6 +358,16 @@ end
 function G.onMissionFinished(mission, finishState)
     if g_server == nil or mission == nil or MissionFinishState == nil or finishState ~= MissionFinishState.SUCCESS then return end
     ServerRulesBoardCommon.add(mission.farmId, "missions", 1)
+    if mission.farmId ~= nil and B.isRealFarm(mission.farmId) then
+        local t = tally(mission.farmId)
+        t.count.jobs = t.count.jobs + 1
+        local name = missionType(mission)
+        if name ~= nil then
+            t.jobKinds[name] = true
+            if isForestJob(name) then t.count.forest = t.count.forest + 1 end
+        end
+        G.refresh(t)
+    end
     local g = G.farms[mission.farmId or 0]
     if g ~= nil and g.kind == "missions" and g.month == G.month() and not g.done then g.progress = g.progress + 1 end
 end
@@ -215,6 +414,24 @@ function G.save(xml, root)
         setXMLString(xml, key .. "#sales", string.format("%.0f", g.sales or 0))
         setXMLString(xml, key .. "#prevSales", string.format("%.0f", g.prevSales or 0))
         setXMLBool(xml, key .. "#done", g.done == true)
+        if g.extraMonth ~= nil then setXMLInt(xml, key .. "#extraMonth", g.extraMonth) end
+        if g.sonderJahr ~= nil then setXMLInt(xml, key .. "#sonderJahr", g.sonderJahr) end
+        for i, e in ipairs(g.extra or {}) do
+            local sub = string.format("%s.extra(%d)", key, i - 1)
+            setXMLString(xml, sub .. "#kind", e.kind)
+            setXMLInt(xml, sub .. "#target", e.target)
+            setXMLInt(xml, sub .. "#reward", e.reward)
+            setXMLString(xml, sub .. "#progress", string.format("%.0f", math.floor(e.progress)))
+            setXMLBool(xml, sub .. "#done", e.done == true)
+        end
+        if g.count ~= nil and g.countMonth ~= nil then
+            setXMLInt(xml, key .. ".count#month", g.countMonth)
+            for _, name in ipairs(COUNTS) do setXMLString(xml, key .. ".count#" .. name, string.format("%.0f", g.count[name])) end
+            local kinds = {}
+            for name in pairs(g.jobKinds) do kinds[#kinds + 1] = name end
+            table.sort(kinds)
+            setXMLString(xml, key .. ".count#kinds", table.concat(kinds, ","))
+        end
         n = n + 1
     end
 end
@@ -231,6 +448,24 @@ function G.load(xml, root)
                 prevSales = tonumber(getXMLString(xml, key .. "#prevSales") or "") or 0 }
             for _, name in ipairs(INTS) do g[name] = getXMLInt(xml, key .. "#" .. name) or 0 end
             if g.kind ~= "missions" and g.kind ~= "sales" and g.kind ~= "factories" then g.kind = nil end
+            g.extraMonth, g.sonderJahr = getXMLInt(xml, key .. "#extraMonth"), getXMLInt(xml, key .. "#sonderJahr")
+            g.extra = {}
+            local i = 0
+            while true do
+                local sub = string.format("%s.extra(%d)", key, i)
+                if not hasXMLProperty(xml, sub) then break end
+                local e = { kind = getXMLString(xml, sub .. "#kind"), done = getXMLBool(xml, sub .. "#done") == true,
+                    target = getXMLInt(xml, sub .. "#target") or 0, reward = getXMLInt(xml, sub .. "#reward") or 0,
+                    progress = tonumber(getXMLString(xml, sub .. "#progress") or "") or 0 }
+                if G.SIDE[e.kind or ""] ~= nil and e.target > 0 then g.extra[#g.extra + 1] = e end
+                i = i + 1
+            end
+            g.countMonth = getXMLInt(xml, key .. ".count#month")
+            if g.countMonth ~= nil then
+                g.count, g.jobKinds = {}, {}
+                for _, name in ipairs(COUNTS) do g.count[name] = tonumber(getXMLString(xml, key .. ".count#" .. name) or "") or 0 end
+                for name in string.gmatch(getXMLString(xml, key .. ".count#kinds") or "", "[^,]+") do g.jobKinds[name] = true end
+            end
             G.farms[farmId] = g
         end
         n = n + 1
@@ -251,20 +486,36 @@ function G.fromRecord(x)
         wins = tonumber(x[7]) or 0, streak = tonumber(x[8]) or 0 }
 end
 
----Entry of the list "to do"
+---Records of the side goals, one each
+function G.sideRecords(farmId)
+    local out, g = {}, G.farms[farmId]
+    if g == nil or not G.enabled() or g.extraMonth ~= G.month() then return out end
+    for _, e in ipairs(g.extra or {}) do
+        out[#out + 1] = { "N", e.kind, e.target, math.floor(e.progress), e.reward, e.done and "1" or "0" }
+    end
+    return out
+end
+
+function G.sideFromRecord(x)
+    if G.SIDE[x[2]] == nil then return nil end
+    return { kind = x[2], target = tonumber(x[3]) or 1, progress = tonumber(x[4]) or 0, reward = tonumber(x[5]) or 0, done = x[6] == "1", side = true }
+end
+
+---Entry of the list "to do": main goal, side goal or special task
 function G.entry(g)
     local target, progress = D.thousands(g.target), D.thousands(math.min(g.progress, g.target))
-    local state = g.done and T("sr_goal_reached") or T(g.kind == "sales" and "sr_goal_ofMoney" or "sr_goal_of", progress, target)
+    local money = g.kind == "sales" or G.SIDE[g.kind] ~= nil and G.SIDE[g.kind].money
+    local state = g.done and T("sr_goal_reached") or T(money and "sr_goal_ofMoney" or "sr_goal_of", progress, target)
     local percent = math.floor(math.min(1, g.progress / math.max(1, g.target)) * 100)
     local rows = {
         { "row", T("sr_board_progress"), g.done and state or state .. " (" .. percent .. " %)", nil, g.done and "good" or nil },
         { "row", T("sr_goal_reward"), T("sr_goal_money", D.thousands(g.reward)) },
     }
-    if g.wins > 0 then rows[#rows + 1] = { "row", T("sr_goal_wins"), tostring(g.wins) } end
-    if g.streak > 1 then rows[#rows + 1] = { "row", T("sr_goal_streak"), T("sr_goal_months", g.streak), nil, "good" } end
+    if not g.side and g.wins > 0 then rows[#rows + 1] = { "row", T("sr_goal_wins"), tostring(g.wins) } end
+    if not g.side and g.streak > 1 then rows[#rows + 1] = { "row", T("sr_goal_streak"), T("sr_goal_months", g.streak), nil, "good" } end
     rows[#rows + 1] = { "text", "" }
     rows[#rows + 1] = { "text", T(g.done and "sr_goal_help_done" or "sr_goal_help_" .. g.kind) }
     if not g.done then rows[#rows + 1] = { "text", T("sr_goal_help") } end
     rows[#rows + 1] = { "text", T("sr_goal_who") }
-    return { key = "goal", title = T("sr_goal_" .. g.kind, target), status = state, color = g.done and "good" or nil, rows = rows }
+    return { key = g.side and "goal:" .. g.kind or "goal", title = G.title(g.kind, g.target), status = state, color = g.done and "good" or nil, rows = rows }
 end

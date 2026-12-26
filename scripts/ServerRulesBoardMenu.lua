@@ -27,6 +27,12 @@ function U.model(records)
         local k = x[1]
         if k == "X" then m.disabled = true
         elseif k == "Z" then m.goal = ServerRulesBoardGoal.fromRecord(x)
+        elseif k == "N" then
+            local side = ServerRulesBoardGoal.sideFromRecord(x)
+            if side ~= nil then
+                m.sideGoals = m.sideGoals or {}
+                m.sideGoals[#m.sideGoals + 1] = side
+            end
         elseif k == "Y" then m.common = ServerRulesBoardCommon.fromRecord(x)
         elseif k == "W" and last ~= nil then
             last.x, last.z = tonumber(x[2]), tonumber(x[3])
@@ -290,9 +296,10 @@ function U.entries(tab, model)
                     status = t.claimedBy ~= "" and T("sr_board_does", t.claimedBy) or T("sr_board_open") })
             end
         end
-        if model.goal ~= nil then
-            group(T("sr_goal_group"))
-            entry(ServerRulesBoardGoal.entry(model.goal))
+        if model.goal ~= nil or model.sideGoals ~= nil then
+            group(T(model.sideGoals ~= nil and "sr_goal_groupAll" or "sr_goal_group"))
+            if model.goal ~= nil then entry(ServerRulesBoardGoal.entry(model.goal)) end
+            for _, side in ipairs(model.sideGoals or {}) do entry(ServerRulesBoardGoal.entry(side)) end
         end
         if model.common ~= nil then
             group(T("sr_common_group"))

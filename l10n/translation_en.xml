@@ -250,6 +250,27 @@
         <text name="sr_goal_new_factories" text="New goal of the month for your farm: %s factories running at once (bonus %s €)"/>
         <text name="sr_goal_done" text="Your farm's goal of the month is reached! The farm gets %s €."/>
         <text name="sr_goal_who" text="It counts what all members of your farm do together, no matter who. The other farms have their own goal."/>
+        <text name="sr_goal_groupAll" text="Your farm's goals of the month"/>
+        <text name="sr_goal_newAll" text="New goals of the month: %s. Details under Our Farm in the tab To do."/>
+        <text name="sr_goal_special" text="Special task of the winter: %s"/>
+        <text name="sr_goal_wood" text="Sell wood for %s €"/>
+        <text name="sr_goal_forest" text="Finish one forest contract (deadwood or tree transport)"/>
+        <text name="sr_goal_products" text="Sell goods from your factories for %s €"/>
+        <text name="sr_goal_animals" text="Sell milk or animals for %s €"/>
+        <text name="sr_goal_bales" text="Sell bales for %s €"/>
+        <text name="sr_goal_variety" text="Finish contracts for two different jobs, for example ploughing and sowing"/>
+        <text name="sr_goal_pair" text="Finish two contracts"/>
+        <text name="sr_goal_winterwood" text="Sell wood for %s €"/>
+        <text name="sr_goal_winterjobs" text="Finish three contracts"/>
+        <text name="sr_goal_help_wood" text="How to start: cut trees and take the wood to a selling point for wood, for example a sawmill. You find the selling points on the map."/>
+        <text name="sr_goal_help_forest" text="How to start: accept a deadwood or tree transport contract in the Contracts menu and finish it."/>
+        <text name="sr_goal_help_products" text="How to start: collect goods from your factories and take them to a selling point."/>
+        <text name="sr_goal_help_animals" text="How to start: take milk to a selling point or sell animals in the menu of your stable. Animals you buy are deducted from the income."/>
+        <text name="sr_goal_help_bales" text="How to start: load straw, hay or silage bales and take them to a selling point."/>
+        <text name="sr_goal_help_variety" text="How to start: accept two different jobs in the Contracts menu and finish them. Only finished contracts count."/>
+        <text name="sr_goal_help_pair" text="How to start: accept two contracts in the Contracts menu and finish them."/>
+        <text name="sr_goal_help_winterwood" text="How to start: cut trees and take the wood to a selling point for wood, for example a sawmill. You find the selling points on the map."/>
+        <text name="sr_goal_help_winterjobs" text="How to start: accept three contracts in the Contracts menu and finish them, for example ploughing, cultivating or deadwood."/>
         <text name="sr_common_group" text="Goal of all farms together"/>
         <text name="sr_common_sales" text="All farms together: sell goods for %s €"/>
         <text name="sr_common_missions" text="All farms together: finish %s contracts"/>

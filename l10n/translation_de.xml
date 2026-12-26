@@ -250,6 +250,27 @@
         <text name="sr_goal_new_factories" text="Neues Monatsziel für euren Hof: %s Betriebe gleichzeitig am Laufen haben (Prämie %s €)"/>
         <text name="sr_goal_done" text="Monatsziel eures Hofs geschafft! Der Hof bekommt %s €."/>
         <text name="sr_goal_who" text="Es zählt, was alle Mitglieder eures Hofs zusammen schaffen, egal wer. Die anderen Höfe haben ihr eigenes Monatsziel."/>
+        <text name="sr_goal_groupAll" text="Monatsziele eures Hofs"/>
+        <text name="sr_goal_newAll" text="Neue Monatsziele: %s. Alles dazu steht unter Unser Hof im Reiter Zu tun."/>
+        <text name="sr_goal_special" text="Sonderaufgabe des Winters: %s"/>
+        <text name="sr_goal_wood" text="Holz für %s € verkaufen"/>
+        <text name="sr_goal_forest" text="Einen Waldauftrag abschließen (Totholz oder Baumtransport)"/>
+        <text name="sr_goal_products" text="Waren aus euren Betrieben für %s € verkaufen"/>
+        <text name="sr_goal_animals" text="Milch oder Tiere für %s € verkaufen"/>
+        <text name="sr_goal_bales" text="Ballen für %s € verkaufen"/>
+        <text name="sr_goal_variety" text="Zwei verschiedene Arbeiten als Auftrag erledigen, zum Beispiel Pflügen und Säen"/>
+        <text name="sr_goal_pair" text="Zwei Aufträge abschließen"/>
+        <text name="sr_goal_winterwood" text="Holz für %s € verkaufen"/>
+        <text name="sr_goal_winterjobs" text="Drei Aufträge abschließen"/>
+        <text name="sr_goal_help_wood" text="So fangt ihr an: Bäume fällen und das Holz an eine Verkaufsstelle für Holz bringen, zum Beispiel ein Sägewerk. Die Verkaufsstellen findet ihr auf der Karte."/>
+        <text name="sr_goal_help_forest" text="So fangt ihr an: Im Menü Aufträge einen Auftrag mit Totholz oder Baumtransport annehmen und zu Ende bringen."/>
+        <text name="sr_goal_help_products" text="So fangt ihr an: Holt Waren aus euren Betrieben ab und bringt sie an eine Verkaufsstelle."/>
+        <text name="sr_goal_help_animals" text="So fangt ihr an: Milch an eine Verkaufsstelle bringen oder Tiere im Menü eures Stalls verkaufen. Zugekaufte Tiere werden vom Erlös abgezogen."/>
+        <text name="sr_goal_help_bales" text="So fangt ihr an: Stroh-, Heu- oder Silageballen aufladen und an eine Verkaufsstelle bringen."/>
+        <text name="sr_goal_help_variety" text="So fangt ihr an: Im Menü Aufträge zwei unterschiedliche Arbeiten annehmen und zu Ende bringen. Nur fertige Aufträge zählen."/>
+        <text name="sr_goal_help_pair" text="So fangt ihr an: Im Menü Aufträge zwei Aufträge annehmen und zu Ende bringen."/>
+        <text name="sr_goal_help_winterwood" text="So fangt ihr an: Bäume fällen und das Holz an eine Verkaufsstelle für Holz bringen, zum Beispiel ein Sägewerk. Die Verkaufsstellen findet ihr auf der Karte."/>
+        <text name="sr_goal_help_winterjobs" text="So fangt ihr an: Im Menü Aufträge drei Aufträge annehmen und zu Ende bringen, zum Beispiel Pflügen, Grubbern oder Totholz."/>
         <text name="sr_common_group" text="Gemeinsames Ziel aller Höfe"/>
         <text name="sr_common_sales" text="Alle Höfe zusammen: für %s € verkaufen"/>
         <text name="sr_common_missions" text="Alle Höfe zusammen: %s Aufträge schaffen"/>
