@@ -390,6 +390,9 @@ end
 function H.installHooks()
     installShopHooks()
     installBuildHook()
+    if ServerRulesMarks ~= nil then
+        H.protect("Bau-Reiter", ServerRulesMarks.installBuildMenu)     -- after our filter: the extra tab
+    end
     if MissionManager ~= nil then
         for _, name in ipairs({"getRandomVehicleGroup", "getVehicleGroupFromIdentifier"}) do
             if MissionManager[name] ~= nil then

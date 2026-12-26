@@ -221,7 +221,7 @@ function ServerRules.writeCheckFile()
         local o = ServerRulesPrices.originals[storeItem] or {}
         local key = string.format("serverRulesCheck.item(%d)", i)
         setXMLString(xml, key .. "#key", ServerRules.getItemKey(storeItem))
-        setXMLString(xml, key .. "#name", tostring(storeItem.name))
+        setXMLString(xml, key .. "#name", tostring(ServerRulesMarks ~= nil and ServerRulesMarks.originalName(storeItem) or storeItem.name))
         setXMLFloat(xml, key .. "#price", storeItem.price or 0)
         setXMLFloat(xml, key .. "#originalPrice", o.price or 0)
         setXMLFloat(xml, key .. "#dailyUpkeep", storeItem.dailyUpkeep or 0)
@@ -471,6 +471,10 @@ function ServerRules.onAllLoaded()
     end
     if not okF then
         ServerRules.log("Warnung: Hof-Markierung: %s", tostring(errF))
+    end
+    -- buildings with new recipes, also without any price rule (players too)
+    if ServerRulesMarks ~= nil then
+        ServerRulesHidden.protect("Kennzeichnung", ServerRulesMarks.apply)
     end
     if g_server == nil then
         return

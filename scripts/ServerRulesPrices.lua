@@ -32,8 +32,13 @@ local function getSourceName(storeItem)
 end
 
 local function getBrandName(storeItem)
-    if g_brandManager ~= nil and storeItem.brandIndex ~= nil then
-        local brand = g_brandManager:getBrandByIndex(storeItem.brandIndex)
+    -- rules see the brand of the game, also where the build menu shows our mark (ServerRulesMarks)
+    local index = storeItem.brandIndex
+    if ServerRulesMarks ~= nil then
+        index = ServerRulesMarks.originalBrand(storeItem)
+    end
+    if g_brandManager ~= nil and index ~= nil then
+        local brand = g_brandManager:getBrandByIndex(index)
         if brand ~= nil and brand.name ~= nil then
             return string.lower(brand.name)
         end
@@ -84,6 +89,10 @@ end
 
 ---Restores all changed store items to their original values
 function ServerRulesPrices.resetAll()
+    -- the marks lie on top of the prices and names: take them back first
+    if ServerRulesMarks ~= nil then
+        ServerRulesMarks.restore()
+    end
     for _, storeItem in ipairs(ServerRulesPrices.applied) do
         local o = ServerRulesPrices.originals[storeItem]
         if o ~= nil then
@@ -285,6 +294,9 @@ function ServerRulesPrices.applyOverrides(list)
             table.insert(ServerRulesPrices.applied, storeItem)
             applied = applied + 1
         end
+    end
+    if ServerRulesMarks ~= nil then
+        ServerRulesMarks.apply()
     end
     return applied, unknown
 end
