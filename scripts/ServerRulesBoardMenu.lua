@@ -318,9 +318,13 @@ function U.entries(tab, model)
         end
         if #list == 0 then entry({ title = T("sr_board_noField"), status = "", rows = { { "text", T("sr_board_noField_text") } } }) end
     elseif tab == "factories" then
+        local farmId = g_currentMission ~= nil and g_currentMission.getFarmId ~= nil and g_currentMission:getFarmId() or nil
+        local new = ServerRulesBoardRecipes ~= nil and ServerRulesBoardRecipes.entries(farmId) or {}
         for _, p in ipairs(model.productions) do
             local rows = { { "row", T("sr_board_state"), T("sr_board_state_" .. p.state), nil, STATE_COLOR[p.state] },
                 { "row", T("sr_board_costs"), T("sr_board_perHour", p.costs) } }
+            local names = #new > 0 and ServerRulesBoardRecipes.namesFor(new, p.id) or nil
+            if names ~= nil then rows[#rows + 1] = { "text", T("sr_recipe_line", names) } end
             for _, r in ipairs(p.recipes) do
                 if r.state ~= "off" then
                     local first = r.outputs[1]
@@ -354,6 +358,10 @@ function U.entries(tab, model)
             entry({ x = p.x, z = p.z, key = "p:" .. tostring(p.id) .. ":" .. p.name, title = p.name, status = T("sr_board_state_" .. p.state), color = STATE_COLOR[p.state], rows = rows })
         end
         if #list == 0 then entry({ title = T("sr_board_noFactory"), status = "", rows = { { "text", T("sr_board_noFactory") } } }) end
+        if #new > 0 then
+            group(T("sr_recipe_group"))
+            for _, e in ipairs(new) do entry(e) end
+        end
     elseif tab == "stables" then
         for _, s in ipairs(model.stables) do
             local rows = { { "row", T("sr_board_animals"), s.count .. " / " .. s.max } }

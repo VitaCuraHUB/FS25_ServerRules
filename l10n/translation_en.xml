@@ -284,5 +284,19 @@
         <text name="sr_board_offen_mission" text="Contract: %s (%s %%)"/>
         <text name="sr_board_offen_nopay" text="ends today, otherwise there is no pay"/>
         <text name="sr_board_offen_ort_missions" text="Contracts"/>
+        <text name="sr_recipe_group" text="New recipes"/>
+        <text name="sr_recipe_line" text="New recipes: %s"/>
+        <text name="sr_recipe_owned" text="yours"/>
+        <text name="sr_recipe_onMap" text="on the map"/>
+        <text name="sr_recipe_buy" text="in the build menu, %s"/>
+        <text name="sr_recipe_in" text="Goes in"/>
+        <text name="sr_recipe_out" text="Comes out"/>
+        <text name="sr_recipe_sell" text="Sale"/>
+        <text name="sr_recipe_sellOf" text="Sale of %s"/>
+        <text name="sr_recipe_price" text="%s (currently about %s per 1,000 l)"/>
+        <text name="sr_recipe_further" text="Is processed further in"/>
+        <text name="sr_recipe_furtherOf" text="%s is processed in"/>
+        <text name="sr_recipe_nobody" text="nobody on this map buys it at the moment"/>
+        <text name="sr_recipe_direct" text="the building sells it itself"/>
     </texts>
 </l10n>

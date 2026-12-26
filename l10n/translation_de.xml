@@ -284,5 +284,19 @@
         <text name="sr_board_offen_mission" text="Auftrag: %s (%s %%)"/>
         <text name="sr_board_offen_nopay" text="endet heute, sonst gibt es keinen Lohn"/>
         <text name="sr_board_offen_ort_missions" text="Aufträge"/>
+        <text name="sr_recipe_group" text="Neue Rezepte"/>
+        <text name="sr_recipe_line" text="Neue Rezepte: %s"/>
+        <text name="sr_recipe_owned" text="gehört euch"/>
+        <text name="sr_recipe_onMap" text="steht auf der Karte"/>
+        <text name="sr_recipe_buy" text="im Baumenü, %s"/>
+        <text name="sr_recipe_in" text="Hinein"/>
+        <text name="sr_recipe_out" text="Heraus"/>
+        <text name="sr_recipe_sell" text="Verkauf"/>
+        <text name="sr_recipe_sellOf" text="Verkauf %s"/>
+        <text name="sr_recipe_price" text="%s (zurzeit etwa %s je 1.000 l)"/>
+        <text name="sr_recipe_further" text="Wird weiterverarbeitet in"/>
+        <text name="sr_recipe_furtherOf" text="%s wird verarbeitet in"/>
+        <text name="sr_recipe_nobody" text="auf dieser Karte kauft das zurzeit niemand"/>
+        <text name="sr_recipe_direct" text="das Gebäude verkauft es selbst"/>
     </texts>
 </l10n>
