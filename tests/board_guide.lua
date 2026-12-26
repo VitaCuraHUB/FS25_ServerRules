@@ -27,7 +27,17 @@ H.update(1, {})
 local e, list = steps()
 check("empty farm: one of six", e ~= nil and #e.rows == 6 and e.rows[1][5] == "good" and e.rows[2][5] == nil and e.rows[5][5] == nil)
 check("first steps on top", list[2] == e)
-check("all entries with the other mods", #list == 3 + 1 + 12 + #H.TERMS and #H.QUESTIONS == 12 and #H.TERMS == 16)
+check("all entries with the other mods", #list == 4 + 1 + 3 + 12 + #H.TERMS and #H.QUESTIONS == 12 and #H.TERMS == 16 and #H.NEW == 11)
+do
+    g_modIsLoaded.FS25_Hofmarke = true
+    local _, with = steps()
+    local found = {}
+    for _, x in ipairs(with) do
+        if x.key and x.key:find("^guide:n:") then found[#found + 1] = x.key end
+    end
+    check("own buildings in the help with the mod", #found == 11 and found[1] == "guide:n:what")
+    g_modIsLoaded.FS25_Hofmarke = nil
+end
 G.onMissionFinished({ farmId = 1 }, 2)
 G.onMoney({ farmId = 1 }, 500, MoneyType.WHEAT)
 G.farms[1].wins = 1
@@ -54,11 +64,11 @@ check("running farm: goal and month known at once", f.g and f.m and not f.j and 
 g_currentMission.missionInfo.savegameDirectory = old.dir
 farmId = 0
 e, list = steps()
-check("no farm: no first steps", e == nil and #list == 2 + 12 + #H.TERMS)
+check("no farm: no first steps", e == nil and #list == 3 + 3 + 12 + #H.TERMS)
 farmId = 1
 g_modIsLoaded = {}
 e, list = steps()
-check("without the other mods", #list == 2 + 4 + 2 + 2 and e.rows[2][3] == "sr_guide_p_jobGame")
+check("without the other mods", #list == 3 + 3 + 4 + 2 + 2 and e.rows[2][3] == "sr_guide_p_jobGame")
 
 local bad = {}
 for _, lang in ipairs({ "de", "en" }) do
@@ -71,6 +81,7 @@ for _, lang in ipairs({ "de", "en" }) do
         for _, l in ipairs(q.lines) do need[#need + 1] = "sr_guide_a_" .. l[1] end
     end
     for _, w in ipairs(H.TERMS) do need[#need + 1] = "sr_guide_w_" .. w.id; need[#need + 1] = "sr_guide_t_" .. w.id end
+    for _, n in ipairs(H.NEW) do need[#need + 1] = "sr_guide_n_" .. n.id; need[#need + 1] = "sr_guide_nt_" .. n.id end
     for _, s in ipairs(H.STEPS) do
         need[#need + 1] = "sr_guide_s_" .. s.id
         for _, p in ipairs(s.place) do need[#need + 1] = "sr_guide_p_" .. p[1] end
@@ -78,6 +89,18 @@ for _, lang in ipairs({ "de", "en" }) do
     for _, n in ipairs(need) do if L10N[lang][n] == nil then bad[#bad + 1] = lang .. " " .. n end end
 end
 check("guide texts complete, no amounts: " .. table.concat(bad, ", "), #bad == 0)
+-- help entry: a short heading and at most three sentences
+do
+    local long = {}
+    for _, lang in ipairs({ "de", "en" }) do
+        for _, n in ipairs(H.NEW) do
+            local text = L10N[lang]["sr_guide_nt_" .. n.id]
+            local _, sentences = string.gsub(text .. " ", "[%.%?!] ", "")
+            if sentences > 3 or B.textLength(L10N[lang]["sr_guide_n_" .. n.id]) > 36 then long[#long + 1] = lang .. " " .. n.id end
+        end
+    end
+    check("help entries short: " .. table.concat(long, ", "), #long == 0)
+end
 
 -- notifications are one line on the screen
 local shown

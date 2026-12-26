@@ -57,10 +57,12 @@ local model = U.model({ { "P", "Molkerei", "running", "0", "d1" } })
 local entries, group, line = U.entries("factories", model), nil, nil
 for i, e in ipairs(entries) do if e.header then group = i end end
 for _, r in ipairs(entries[1].rows) do if r[2] == "sr_recipe_line" then line = true end end
-check("group below the own buildings", group == 2 and entries[3].title == "Molkerei" and #entries == 5)
+local heads = {}
+for _, e in ipairs(entries) do if e.header then heads[#heads + 1] = e.title end end
+check("groups below the own buildings", entries[2].header and heads[#heads] == "sr_recipe_group" and entries[#entries - 2].title == "Molkerei")
 check("line on the own building", line == true)
 g_dedicatedServer, N.cache = {}, nil
-check("dedicated server: nothing", #N.entries(1) == 0 and #U.entries("factories", model) == 1)
+check("dedicated server: nothing", #N.entries(1) == 0 and #U.entries("factories", model) == 1 and #N.whereEntries(1) == 0)
 
 g_fillTypeManager, g_storeManager, SellingStation, g_dedicatedServer = old.g_fillTypeManager, old.g_storeManager, old.SellingStation, old.ded
 g_currentMission.placeableSystem.placeables, g_currentMission.storageSystem, g_currentMission.getFarmId = old.placeables, old.storage, old.farm

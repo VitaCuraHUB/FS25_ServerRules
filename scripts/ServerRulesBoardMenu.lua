@@ -263,6 +263,12 @@ function U.entries(tab, model)
         return list
     end
     if tab == "todo" then
+        local ownId = g_currentMission ~= nil and g_currentMission.getFarmId ~= nil and g_currentMission:getFarmId() or nil
+        local nextLines = ServerRulesBoardChains ~= nil and ServerRulesBoardChains.nextLines(model, ownId) or {}
+        if #nextLines > 0 then
+            group(T("sr_next_group"))
+            for _, e in ipairs(nextLines) do entry(e) end
+        end
         local hofless = U.canFound()
         if hofless then
             entry({ title = T("sr_board_noFarm"), status = "", rows = { { "text", T("sr_board_noFarm_text") } } })
@@ -368,10 +374,17 @@ function U.entries(tab, model)
             entry({ x = p.x, z = p.z, key = "p:" .. tostring(p.id) .. ":" .. p.name, title = p.name, status = T("sr_board_state_" .. p.state), color = STATE_COLOR[p.state], rows = rows })
         end
         if #list == 0 then entry({ title = T("sr_board_noFactory"), status = "", rows = { { "text", T("sr_board_noFactory") } } }) end
-        if #new > 0 then
-            group(T("sr_recipe_group"))
-            for _, e in ipairs(new) do entry(e) end
+        local function addGroup(title, entries)
+            if #entries == 0 then return end
+            group(T(title))
+            for _, e in ipairs(entries) do entry(e) end
         end
+        if ServerRulesBoardChains ~= nil then addGroup("sr_chain_group", ServerRulesBoardChains.entries(farmId, model)) end
+        if ServerRulesBoardRecipes ~= nil then addGroup("sr_where_group", ServerRulesBoardRecipes.whereEntries(farmId)) end
+        local ready, rest = {}, new
+        if #new > 0 then ready, rest = ServerRulesBoardRecipes.splitHave(new, ServerRulesBoardRecipes.has(farmId, model.fields)) end
+        addGroup("sr_have_group", ready)
+        addGroup(#ready > 0 and "sr_have_more" or "sr_recipe_group", rest)
     elseif tab == "stables" then
         for _, s in ipairs(model.stables) do
             local rows = { { "row", T("sr_board_animals"), s.count .. " / " .. s.max } }
@@ -521,6 +534,9 @@ function U.buttons(tab, entry, isAdmin, model)
         return list
     end
     if model.disabled then return list end
+    if tab == "factories" then
+        for _, b in ipairs(entry ~= nil and entry.buttons or {}) do list[#list + 1] = b end
+    end
     if tab == "todo" or tab == "fields" then
         local t = entry ~= nil and entry.task or nil
         if t ~= nil then

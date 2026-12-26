@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <modDesc descVersion="114">
     <author>FS25_ServerRules contributors</author>
-    <version>0.23.0.0</version>
+    <version>0.24.0.0</version>
     <title>
         <en>Server Rules: Balance and Roles</en>
         <de>Server-Regeln: Balance und Rollen</de>
@@ -33,12 +33,16 @@ Seite Unser Hof im Spielmenü: gemeinsame Aufgabenliste, Felder, Betriebe, Tiere
     <iconFilename>icon_serverRules.dds</iconFilename>
     <multiplayer supported="true"/>
     <l10n filenamePrefix="l10n/translation"/>
+    <brands>
+        <brand name="HOFMARKE" title="Hofmarke" image="gui/brand_hofmarke.dds"/>
+    </brands>
     <extraSourceFiles>
         <sourceFile filename="scripts/ServerRules.lua"/>
         <sourceFile filename="scripts/ServerRulesSettings.lua"/>
         <sourceFile filename="scripts/ServerRulesPrices.lua"/>
         <sourceFile filename="scripts/ServerRulesRecipes.lua"/>
         <sourceFile filename="scripts/ServerRulesRecipeList.lua"/>
+        <sourceFile filename="scripts/ServerRulesMarks.lua"/>
         <sourceFile filename="scripts/ServerRulesProductions.lua"/>
         <sourceFile filename="scripts/ServerRulesEvents.lua"/>
         <sourceFile filename="scripts/ServerRulesRoles.lua"/>
@@ -66,6 +70,7 @@ Seite Unser Hof im Spielmenü: gemeinsame Aufgabenliste, Felder, Betriebe, Tiere
         <sourceFile filename="scripts/ServerRulesBoardCommon.lua"/>
         <sourceFile filename="scripts/ServerRulesBoardEvents.lua"/>
         <sourceFile filename="scripts/ServerRulesBoardRecipes.lua"/>
+        <sourceFile filename="scripts/ServerRulesBoardChains.lua"/>
         <sourceFile filename="scripts/ServerRulesGuide.lua"/>
         <sourceFile filename="scripts/ServerRulesBoardMenu.lua"/>
         <sourceFile filename="scripts/ServerRulesHeute.lua"/>

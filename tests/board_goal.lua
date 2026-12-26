@@ -131,8 +131,12 @@ local user = { uid = "u2", farmId = 1, name = "Anna" }
 local m = U.model(B.records(1, user))
 check("model", m.goal ~= nil and m.goal.target == 45000 and m.goal.progress == 12000 and not m.goal.done)
 local list = U.entries("todo", m)
-check("first entry of the page", list[1].header and list[1].title == "sr_goal_group" and list[2].key == "goal" and list[2].rows[1][3]:find("26 %%") ~= nil)
-check("no task buttons on the goal", #U.buttons("todo", list[2], false, m) == 1)
+local first
+for i, e in ipairs(list) do
+    if e.header and e.title == "sr_goal_group" then first = i break end
+end
+check("goal group of the farm", first ~= nil and list[first + 1].key == "goal" and list[first + 1].rows[1][3]:find("26 %%") ~= nil)
+check("no task buttons on the goal", #U.buttons("todo", list[first + 1], false, m) == 1)
 ServerRules = ServerRules or {}
 local oldSettings = ServerRules.settings
 ServerRules.settings = { board = { enabled = true, warnings = true, goals = false } }
@@ -283,8 +287,12 @@ G.farms[1] = { month = 108, kind = "sales", target = 45000, progress = 0, reward
 local model = U.model(B.records(1, user))
 check("records of the side goals", model.sideGoals ~= nil and #model.sideGoals == 2 and model.sideGoals[1].progress == 1200)
 local l = U.entries("todo", model)
-check("own entries in one group", l[1].title == "sr_goal_groupAll" and l[2].key == "goal" and l[3].key == "goal:wood" and l[4].key == "goal:winterwood")
-check("special task has its own title", l[4].title == "sr_goal_special" and l[3].title == "sr_goal_wood")
+local at
+for i, e in ipairs(l) do
+    if e.header and e.title == "sr_goal_groupAll" then at = i break end
+end
+check("own entries in one group", at ~= nil and l[at + 1].key == "goal" and l[at + 2].key == "goal:wood" and l[at + 3].key == "goal:winterwood")
+check("special task has its own title", l[at + 3].title == "sr_goal_special" and l[at + 2].title == "sr_goal_wood")
 check("other farm sees only its own", U.model(B.records(2, { uid = "u3", farmId = 2, name = "Ben" })).sideGoals == nil or #G.sideRecords(2) == #(G.farms[2] and G.farms[2].extra or {}))
 env.currentPeriod = 1
 env.currentYear = 9
@@ -294,3 +302,59 @@ g_missionManager, ServerRulesRoles = oldManager, oldGoalRoles
 g_currentMission.addMoney, MoneyType, MissionFinishState = oldMoney, oldType, oldState
 env.currentPeriod, env.currentYear = nil, nil
 B.reset()
+
+---------------------------------------------------------------------------------------------------
+-- stones, garden, honey and fish: only with the good or a building, counted in litres sold
+do
+    local oldType2 = MoneyType
+    MoneyType = { OTHER = { statistic = "other" } }
+    local oldFills, oldPlaceables, oldVehicles, oldRoles2, oldMission = g_fillTypeManager, g_currentMission.placeableSystem.placeables,
+        g_currentMission.vehicleSystem.vehicles, ServerRulesRoles, g_missionManager
+    ServerRulesRoles, g_missionManager = nil, { missions = {} }
+    local names = { "STONE", "LETTUCE", "HONEY", "FISH", "WHEAT" }
+    g_fillTypeManager = { getFillTypeByIndex = function(_, i) return names[i] and { index = i, name = names[i] } or nil end }
+    g_currentMission.placeableSystem.placeables, g_currentMission.vehicleSystem.vehicles = {}, {}
+    local function only(kinds_) local t = {} for _, k in ipairs(G.sideOptions(1, kinds_, 6, "sales")) do t[k] = true end return t end
+    local o = only({})
+    check("nothing owned: no stone, garden, honey or fish", not o.stone and not o.garden and not o.honey and not o.fish)
+    check("stones on a field", only({ fields = { { stones = true } } }).stone == true)
+    local function making(ft) return { productions = { { recipes = { { outputs = { { ft = ft } } } } } } } end
+    check("greenhouse and fish farm", only(making(2)).garden == true and only(making(4)).fish == true and not only(making(5)).garden)
+    g_currentMission.placeableSystem.placeables = { { spec_beehive = {}, getOwnerFarmId = function() return 1 end } }
+    check("beehive of the farm", only({}).honey == true)
+    g_currentMission.placeableSystem.placeables = { { spec_beehive = {}, getOwnerFarmId = function() return 2 end },
+        { spec_silo = { storages = { { fillLevels = { [1] = 900 } } } }, getOwnerFarmId = function() return 1 end } }
+    o = only({})
+    check("other farm's hive does not count, stones in the silo do", not o.honey and o.stone == true)
+    g_currentMission.placeableSystem.placeables = {}
+
+    B.reset()
+    paid = {}
+    g_currentMission.addMoney = function(_, amount, farmId) paid[#paid + 1] = { amount, farmId } end
+    env.currentPeriod, env.currentYear = 6, 1
+    G.farms[1] = { month = 18, extraMonth = 18, wins = 0, extra = { { kind = "honey", target = 300, progress = 0, reward = 2000, done = false } } }
+    G.onSold(1, 3, 200)
+    check("litres of honey count", G.farms[1].extra[1].progress == 200)
+    G.onSold(1, 5, 500); G.onSold(1, 3, -5); G.onSold(0, 3, 100)
+    check("other goods, nothing and no farm do not count", G.farms[1].extra[1].progress == 200)
+    local seen = {}
+    local result = G.sellFillType({}, function(_, farmId, liters) seen = { farmId, liters } return 42, nil, "x" end, 1, 150, 3)
+    local a, b, c = G.sellFillType({}, function() return 42, nil, "x" end, 1, 0, 3)
+    check("the sale of the game keeps its result", result == 42 and a == 42 and b == nil and c == "x" and seen[1] == 1 and seen[2] == 150)
+    check("counted through the hook", G.farms[1].count.honey == 350)
+    G.update(1, {})
+    check("goal paid once", #paid == 1 and paid[1][1] == 2000 and G.farms[1].extra ~= nil)
+    g_currentMission.missionInfo.savegameDirectory = TMP .. "/tempsavegame"
+    B.loaded, B.blocked, B.source = true, false, nil
+    B.save(); B.reset(); B.load()
+    check("new counters are saved", G.farms[1].count.honey == 350 and G.farms[1].count.stone == 0)
+    -- a savegame of 0.23.0 without the new counters
+    writeFile(TMP .. "/tempsavegame/serverRules-board.xml", '<serverRulesBoard version="1" nextId="1"><goal farmId="1" month="18" target="3" reward="4500" wins="0" streak="0" salesMonth="18" bought="0" kind="missions" progress="1" sales="0" prevSales="0" done="false" extraMonth="18"><extra kind="wood" target="5000" reward="1500" progress="100" done="false"/><count month="18" wood="100" products="0" milk="0" stock="0" bales="0" jobs="1" forest="0" kinds=""/></goal></serverRulesBoard>')
+    B.reset(); B.load()
+    check("old savegame: new counters at zero, goals unchanged", G.farms[1].count.honey == 0 and G.farms[1].count.wood == 100 and G.farms[1].extra[1].kind == "wood" and G.farms[1].extra[1].progress == 100 and G.farms[1].progress == 1)
+    g_currentMission.addMoney, MoneyType = oldMoney, oldType2
+    g_fillTypeManager, g_currentMission.placeableSystem.placeables, g_currentMission.vehicleSystem.vehicles = oldFills, oldPlaceables, oldVehicles
+    ServerRulesRoles, g_missionManager = oldRoles2, oldMission
+    env.currentPeriod, env.currentYear = nil, nil
+    B.reset()
+end

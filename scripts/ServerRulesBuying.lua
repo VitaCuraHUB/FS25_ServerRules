@@ -1,6 +1,8 @@
 -- FS25_ServerRules - buying stations: never cheaper than selling (0.18.1)
 --
--- <buying minFactor="1.1"/>
+-- <buying minFactor="1.1">
+--     <good fillType="FLOUR" minFactor="1.3"/>      own factor for one good, e.g. for bought processed ingredients (0.24.0)
+-- </buying>
 --     A litre (or a pallet) of a good costs at a buying station at least minFactor times what the best selling
 --     station of this map can pay for it. Without the rule many buying stations of mods are money machines:
 --     buy at the basic price, sell at 1.8 times of it next door. With the rule they stay useful (feed, a
@@ -27,10 +29,15 @@ function B.reset()
 end
 B.reset()
 
+---@param fillTypeIndex number|nil a good with its own factor comes first
 ---@return number factor or nil (rule off)
-function B.getFactor()
+function B.getFactor(fillTypeIndex)
     local rules = ServerRules.getActiveRules()
     local f = rules ~= nil and tonumber(rules.minBuyFactor) or nil
+    if fillTypeIndex ~= nil and rules ~= nil and type(rules.minBuyGoods) == "table" and next(rules.minBuyGoods) ~= nil then
+        local t = g_fillTypeManager ~= nil and g_fillTypeManager:getFillTypeByIndex(fillTypeIndex) or nil
+        f = t ~= nil and tonumber(rules.minBuyGoods[string.upper(tostring(t.name))]) or f
+    end
     if f == nil or f <= 0 then
         return nil
     end
@@ -105,7 +112,7 @@ end
 
 ---Lowest buying price per litre; nil = no limit
 function B.getMinPrice(fillTypeIndex)
-    local factor = B.getFactor()
+    local factor = B.getFactor(fillTypeIndex)
     if factor == nil or fillTypeIndex == nil then
         return nil
     end
@@ -259,7 +266,7 @@ function B.updateWare(item)
     for i, amount in ipairs(getAmounts(item)) do
         if type(amount.price) == "number" then
             local extra = getBase(ware, i, amount.price)
-            amount.price = B.getFactor() ~= nil and math.max(extra, (i - 1) * item.price) or extra
+            amount.price = (min ~= nil or B.getFactor() ~= nil) and math.max(extra, (i - 1) * item.price) or extra
             ware.set[i] = amount.price
         end
     end

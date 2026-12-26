@@ -357,7 +357,15 @@ FS25_Auftragsketten. Example: `<buying minFactor="1.1" marketMax="1.15"/>`.
 
 Default: off. Many buying stations of mods sell goods at their basic price while a selling station next door pays 1.8
 times as much: a money machine. With the setting a litre (or a full pallet) costs at least `minFactor` times what the best
-selling station of the map can pay for it - now, or in the best month of the year. Only goods that some selling station
+selling station of the map can pay for it - now, or in the best month of the year. One good can get its own factor, for
+example bought processed ingredients (0.24.0, also without a general `minFactor`):
+
+```xml
+<buying minFactor="1.1">
+    <good fillType="FLOUR" minFactor="1.3"/>
+</buying>
+```
+ Only goods that some selling station
 on the map takes are touched; seeds, lime or diesel keep their price unless somebody builds a station that buys them.
 
 Since 0.18.2 the shop follows the same rule for goods it sells by the piece (big bags, pallets, bales of the game and of mods),
@@ -397,6 +405,20 @@ A page in the game menu for the whole farm, for every player:
 
 Tasks and goals are saved in the savegame (`serverRules-board.xml`). Switches in the settings file:
 `<board enabled="true" warnings="true" goals="true"/>` (`goals` switches both goals).
+
+### "Our farm": new recipes, search and next steps (0.24.0)
+
+Works with the recipes of this mod and of FS25_Hofmarke (nothing else is needed). Only shown, never saved.
+
+- **Build menu:** buildings with new recipes are marked (brand "Hofmarke", "+Recipes" behind the name, a first line with
+  what is new, an extra tab "Hofmarke" under Production); the new recipes start with "+" in the building.
+- **To do** starts with three lines: what to do next on the fields, with the animals and together.
+- **Factories:** up to three ladders ("you have wheat > flour, next step: ..."), at least one for field, animals and wood if
+  the farm has goods of it; the group **Where is it?** searches a good in both directions (what can it become, how do I get
+  it) and shows up to six goods of the own store; the new recipes are split into "With what you have" and the rest.
+- **Goals of the month:** four more small goals (stones, vegetables and berries, honey, fish), counted in litres sold at
+  selling stations, drawn only if the farm has the good, a building that makes it, stones on a field or beehives.
+- **Help:** what is new, where the new recipes are, the kiosk as the first shop and one entry per building of FS25_Hofmarke.
 
 ### All server mods in one step
 

@@ -7,9 +7,9 @@ local H = ServerRulesGuide
 local B = ServerRulesBoard
 local function T(key, ...) return ServerRulesBoardData.text(key, ...) end
 
-H.MODS = { hw = "FS25_Hofwirtschaft", ak = "FS25_Auftragsketten" }
+H.MODS = { hw = "FS25_Hofwirtschaft", ak = "FS25_Auftragsketten", hm = "FS25_Hofmarke" }
 
--- The contents. needs / without = "hw" or "ak": shown only with / without that mod.
+-- The contents. needs / without = "hw", "ak" or "hm": shown only with / without that mod.
 -- Step: { id, flag of the server (nil = being on a farm), place = { { text key, needs, without } } }
 H.STEPS = {
     { id = "farm", place = { { "farm" } } },
@@ -33,6 +33,13 @@ H.QUESTIONS = {
     { id = "change", needs = "hw", lines = { { "change" } } },
     { id = "make", lines = { { "make" } } },
     { id = "market", needs = "ak", lines = { { "market" } } },
+}
+-- New on the farm: left sr_guide_n_<id>, right sr_guide_nt_<id>; the buildings only with FS25_Hofmarke
+H.NEW = {
+    { id = "what" }, { id = "where" }, { id = "kiosk" },
+    { id = "hofkueche", needs = "hm" }, { id = "gartenkueche", needs = "hm" }, { id = "packstube", needs = "hm" },
+    { id = "webstube", needs = "hm" }, { id = "reifekeller", needs = "hm" }, { id = "futterkueche", needs = "hm" },
+    { id = "hofbrauerei", needs = "hm" }, { id = "hofladen", needs = "hm" },
 }
 -- Word: left sr_guide_w_<id>, right sr_guide_t_<id>
 H.TERMS = {
@@ -214,6 +221,13 @@ function H.entries(model)
         list[#list + 1] = steps
     end
     if steps ~= nil and not all then first() end
+    group("sr_guide_group_new")
+    for _, n in ipairs(H.NEW) do
+        if fits(n) then
+            list[#list + 1] = { key = "guide:n:" .. n.id, title = T("sr_guide_n_" .. n.id), status = "",
+                rows = { { "text", T("sr_guide_nt_" .. n.id) } } }
+        end
+    end
     group("sr_guide_group_where")
     for _, q in ipairs(H.QUESTIONS) do
         if fits(q) then
