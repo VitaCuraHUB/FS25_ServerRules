@@ -3,21 +3,21 @@
     "mods":  [
                  {
                      "datei":  "FS25_ServerRules.zip",
-                     "version":  "0.21.2.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_ServerRules/releases/download/v0.21.2/FS25_ServerRules.zip",
-                     "sha256":  "13F8AC4A92974D320CF0BCBE9AD09CB2EAF01DA1A29812C9928BE286FC0A9219"
+                     "version":  "0.22.0.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_ServerRules/releases/download/v0.22.0/FS25_ServerRules.zip",
+                     "sha256":  "52D2A3142054D659A37A8037670287EAC34032FE6168F267057486A7A1F525A5"
                  },
                  {
                      "datei":  "FS25_Auftragsketten.zip",
-                     "version":  "0.11.1.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_Auftragsketten/releases/download/v0.11.1/FS25_Auftragsketten.zip",
-                     "sha256":  "CEBF2E1EBAB966BF924EF4BDC90EBFC656550D46031A67735EE026913F65697E"
+                     "version":  "0.11.2.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_Auftragsketten/releases/download/v0.11.2/FS25_Auftragsketten.zip",
+                     "sha256":  "BC6FFB5CBFF284AD05769B86EF6F7EFC8C424C92EAC71295F6FC3CED4F93C1EA"
                  },
                  {
                      "datei":  "FS25_Hofwirtschaft.zip",
-                     "version":  "1.3.2.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_Hofwirtschaft/releases/download/v1.3.2/FS25_Hofwirtschaft.zip",
-                     "sha256":  "4177A6F419D8C8280E6E1AD56C5A38466B396DA49C54A4AFD763AF940A218008"
+                     "version":  "1.4.0.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_Hofwirtschaft/releases/download/v1.4.0/FS25_Hofwirtschaft.zip",
+                     "sha256":  "C7BFA84DA947F22859EF03AC8742FF7DB6769DE65280E6DEFC624846770A11CA"
                  },
                  {
                      "datei":  "FS25_AutoDrive.zip",
