@@ -476,6 +476,8 @@ function ServerRules.onAllLoaded()
     if ServerRulesMarks ~= nil then
         ServerRulesHidden.protect("Kennzeichnung", ServerRulesMarks.apply)
     end
+    -- the savegame has brought its old price lines (players too)
+    ServerRulesHidden.protect("Saisonkurven", ServerRulesSeason.onAllLoaded)
     if g_server == nil then
         return
     end
@@ -545,6 +547,7 @@ function listener:deleteMap()
     pcall(ServerRulesPlaced.reset)
     pcall(ServerRulesCourseplay.reset)
     pcall(ServerRulesBuying.reset)
+    pcall(ServerRulesSeason.reset)
     ServerRules.gameStarted = false
     ServerRulesRoles.assignment = {}
     ServerRulesRoles.loaded = false
@@ -677,6 +680,7 @@ end
 if FSBaseMission ~= nil and FSBaseMission.onStartMission ~= nil then
     FSBaseMission.onStartMission = Utils.appendedFunction(FSBaseMission.onStartMission, function(mission, ...)
         ServerRules.gameStarted = true
+        ServerRulesHidden.protect("Saisonkurven", ServerRulesSeason.onAllLoaded)
     end)
 else
     ServerRules.log("Warnung: FSBaseMission.onStartMission fehlt - Fahrzeugregeln und Hof-Marker beim Spieler aus")
@@ -691,6 +695,7 @@ local function onMissionLoaded()
         return
     end
     ServerRules.isInitialized = true
+    ServerRulesHidden.protect("Saisonkurven", ServerRulesSeason.onMissionLoaded)
     if g_server ~= nil then
         ServerRules.reloadSettings(true)
     else

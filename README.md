@@ -407,6 +407,13 @@ A page in the game menu for the whole farm, for every player:
 Tasks and goals are saved in the savegame (`serverRules-board.xml`). Switches in the settings file:
 `<board enabled="true" warnings="true" goals="true"/>` (`goals` switches both goals).
 
+### Seasonal prices for goods without a season (0.25.0)
+
+Many processed goods of the game and of other mods cost the same all year, their line in the price list is flat. 94 such goods get
+a yearly curve (list in `scripts/ServerRulesSeason.lua`): soups are dear in winter, salads in summer, tins before the harvest. The
+mean of every curve is 1, so a whole year pays the same as before. Goods that already have a season, and things a farm only buys
+(fertilizer, diesel, salt), stay as they are. The line in the price list is corrected when the savegame is loaded.
+
 ### "Our farm": new recipes, search and next steps (0.24.0)
 
 Works with the recipes of this mod and of FS25_Hofmarke (nothing else is needed). Only shown, never saved.
