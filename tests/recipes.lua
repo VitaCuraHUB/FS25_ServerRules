@@ -99,14 +99,26 @@ else
 end
 ProductionPoint.OUTPUT_MODE = savedModes
 
--- the list that ships with the mod
-local ids, files = {}, 0
-for _, r in ipairs(R.LIST) do
-    check(ids[r.id] == nil and R.isExtra(r.id), r.id .. " is unique"); ids[r.id] = true
-    check(r.file == string.lower(r.file) and string.sub(r.file, -4) == ".xml" and not string.find(r.file, "\\", 1, true), r.id .. ": file name")
-    check(#r.inputs >= 1 and #r.inputs <= 4 and #r.outputs >= 1 and r.cycles > 0 and r.costs >= 0 and r.de ~= "" and r.en ~= "", r.id .. ": complete")
-    for _, list in ipairs({r.inputs, r.outputs}) do for _, g in ipairs(list) do check(g[2] > 0 and g[3] >= g[2] * 2 and (g[4] == "bulk" or g[4] == "pallet" or g[4] == "direct"), r.id .. ": storage of " .. g[1]) end end
+-- the two lists that ship with the mod: LIST is built into the buildings, OWN is already in the XML of the Hofmarke buildings
+local ids = {}
+local function checkList(list, name)
+    for _, r in ipairs(list) do
+        check(ids[r.id] == nil and R.isExtra(r.id), name .. ": " .. r.id .. " is unique"); ids[r.id] = true
+        check(r.file == string.lower(r.file) and string.sub(r.file, -4) == ".xml" and not string.find(r.file, "\\", 1, true), r.id .. ": file name")
+        check(#r.inputs >= 1 and #r.inputs <= 4 and #r.outputs >= 1 and r.cycles > 0 and r.costs >= 0 and r.de ~= "" and r.en ~= "", r.id .. ": complete")
+        for _, goods in ipairs({r.inputs, r.outputs}) do for _, g in ipairs(goods) do check(g[2] > 0 and g[3] >= g[2] * 2 and (g[4] == "bulk" or g[4] == "pallet" or g[4] == "direct"), r.id .. ": storage of " .. g[1]) end end
+    end
 end
-check(#R.LIST >= 40, "recipes in the list: " .. #R.LIST)
+checkList(R.LIST, "LIST")
+checkList(R.OWN, "OWN")
+check(#R.LIST >= 136, "recipes in the list: " .. #R.LIST)
+check(#R.OWN >= 39, "recipes in the XML of the Hofmarke: " .. #R.OWN)
+for _, r in ipairs(R.OWN) do
+    check(string.sub(r.file, 1, 25) == "fs25_hofmarke/placeables/", r.id .. ": only Hofmarke buildings are OWN")
+end
+check(#R.getForFile("C:/x/mods/FS25_Hofmarke/placeables/hofkueche.xml") >= 1, "extra recipes reach a Hofmarke building")
+for _, r in ipairs(R.getForFile("C:/x/mods/FS25_Hofmarke/placeables/hofkueche.xml")) do
+    for _, own in ipairs(R.OWN) do check(own.id ~= r.id, r.id .. " is added only, never twice") end
+end
 check(#R.getForFile("C:/x/mods/FS25_AddableTriggers/factories/production_AllWood.xml") >= 0 and #R.getForFile("C:/x/mods/FS25_WoodchipsSawmill/xml/miniSawmill.xml") >= 2 and #R.getForFile("C:/y/production_AllWood.xml") == 0, "buildings are found by mod and file, upper or lower case")
 g_fillTypeManager = realManager
