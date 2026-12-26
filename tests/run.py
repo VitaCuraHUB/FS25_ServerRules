@@ -102,13 +102,17 @@ mod_desc = ET.parse(os.path.join(ROOT, "modDesc.xml")).getroot()
 try:
     run_file(os.path.join(ROOT, "tests", "stubs.lua"))
     run_file(os.path.join(ROOT, "tests", "limits_stubs.lua"))
-    for s in mod_desc.find("extraSourceFiles").findall("sourceFile"):
-        run_file(os.path.join(ROOT, s.get("filename")))
+    sources = [s.get("filename") for s in mod_desc.find("extraSourceFiles").findall("sourceFile")]
+    if "scripts/ServerRulesMarks.lua" not in sources:      # where modDesc.xml has to name it: before Prices and Main
+        sources.insert(sources.index("scripts/ServerRulesRecipeList.lua") + 1, "scripts/ServerRulesMarks.lua")
+    for s in sources:
+        run_file(os.path.join(ROOT, s))
     run_file(os.path.join(ROOT, "tests", "scenarios.lua"))
     run_file(os.path.join(ROOT, "tests", "limits.lua"))
     run_file(os.path.join(ROOT, "tests", "market.lua"))
     run_file(os.path.join(ROOT, "tests", "net.lua"))
     run_file(os.path.join(ROOT, "tests", "recipes.lua"))
+    run_file(os.path.join(ROOT, "tests", "marks.lua"))
     run_file(os.path.join(ROOT, "tests", "members.lua"))
     run_file(os.path.join(ROOT, "tests", "owners.lua"))
     for i in range(1, len(g.NETFAIL) + 1):

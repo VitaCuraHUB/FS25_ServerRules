@@ -162,7 +162,7 @@ function R.add(xmlFile, key, recipe)
     addStorage(xmlFile, key, recipe.outputs)
     local node = string.format("%s(%d)", base, #nodes)
     xmlFile:setString(node .. "#id", recipe.id)
-    xmlFile:setString(node .. "#name", (g_languageShort or g_languageShortName) == "de" and recipe.de or recipe.en)
+    xmlFile:setString(node .. "#name", "+ " .. ((g_languageShort or g_languageShortName) == "de" and recipe.de or recipe.en))     -- "+ " = one of ours
     xmlFile:setString(node .. "#cyclesPerHour", tostring(recipe.cycles))
     xmlFile:setString(node .. "#costsPerActiveHour", tostring(recipe.costs))
     addGoods(xmlFile, node .. ".inputs.input", recipe.inputs)
@@ -170,16 +170,50 @@ function R.add(xmlFile, key, recipe)
     return true
 end
 
----All recipes for a building file
-function R.getForFile(fileName)
-    local list = {}
+-- appends the recipes of a list that belong to a building file
+local function addMatching(out, list, fileName)
     local name = string.lower((string.gsub(fileName or "", "\\", "/")))
-    for _, recipe in ipairs(R.LIST) do
+    for _, recipe in ipairs(list) do
         if string.sub(name, -#recipe.file) == recipe.file then
-            table.insert(list, recipe)
+            table.insert(out, recipe)
         end
     end
-    return list
+    return out
+end
+
+---All recipes this file adds to a building file
+function R.getForFile(fileName)
+    return addMatching({}, R.LIST, fileName)
+end
+
+---Also the recipes that stand in the XML of our own buildings (R.OWN). Only for showing them, never for R.add.
+function R.getAllForFile(fileName)
+    return addMatching(R.getForFile(fileName), R.OWN or {}, fileName)
+end
+
+local function goodsKnown(recipe)
+    for _, list in ipairs({recipe.inputs, recipe.outputs}) do
+        for _, entry in ipairs(list) do
+            if g_fillTypeManager:getFillTypeByName(entry[1]) == nil then
+                return false
+            end
+        end
+    end
+    return true
+end
+
+---Does the game have this recipe? Own ones always; the others if a building got them, or else if no building has refused them
+-- and all their goods exist (a building that was never built has not been asked yet)
+function R.isLoaded(recipe)
+    for _, own in ipairs(R.OWN or {}) do
+        if own == recipe then
+            return true
+        end
+    end
+    if R.added[recipe.id] ~= nil then
+        return true
+    end
+    return R.skipped[recipe.id] == nil and goodsKnown(recipe)
 end
 
 ---Is this one of our recipes? General rules of the server (without a recipe id) do not touch them.
