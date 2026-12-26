@@ -320,11 +320,11 @@ check("one block per result, three buildings: " .. make, make == "# Mehl; M\195\
 local get = uses("FLOUR", "get")
 check("how to get it: six buildings by building: " .. get, get == "# Mehl; M\195\188hle4|habt ihr; Dazu braucht ihr|Weizen; "
     .. "Hofk\195\188che|450000 EUR; Dazu braucht ihr|Weizen; M\195\188hle3|25000 EUR; Dazu braucht ihr|Weizen; "
-    .. "M\195\188hle2|36000 EUR; Dazu braucht ihr|Weizen, Wasser; oder dazu|Weizen, Eier; M\195\188hle1|50000 EUR; Dazu braucht ihr|Weizen; "
+    .. "M\195\188hle2|36000 EUR; Dazu braucht ihr|Weizen, Wasser; oder dazu|Weizen, Eier; und 1 weiteres Rezept; M\195\188hle1|50000 EUR; Dazu braucht ihr|Weizen; "
     .. "M\195\188hle7|60000 EUR; Dazu braucht ihr|Weizen; und 3 weitere")
 shop({ mills[2] })
 make = uses("WHEAT", "make")
-check("two ways per building at most: " .. make, make == "# Mehl; M\195\188hle2|36000 EUR; Dazu braucht ihr|Wasser; oder dazu|Eier")
+check("two ways per building at most: " .. make, make == "# Mehl; M\195\188hle2|36000 EUR; Dazu braucht ihr|Wasser; oder dazu|Eier; und 1 weiteres Rezept")
 shop({ mills[1], mills[3], mills[5], mills[6] })
 make = uses("WHEAT", "make")
 check("one more building: said in the singular: " .. make, string.find(make, "und 1 weiteres Geb\195\164ude", 1, true) ~= nil)

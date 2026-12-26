@@ -20,7 +20,7 @@ C.STALL = set("MILK GOATMILK BUFFALOMILK EGG WOOL HONEY MANURE LIQUIDMANURE BUTT
 C.WOOD = set("WOOD WOODCHIPS FIREWOOD BOARDS PLANKS WOODBEAM")
 C.AREAS = { "acker", "stall", "wald" }
 -- animal feed is no next step: which animals a farm has cannot be told here, so it comes after everything else
-C.FEED = set("PIGFOOD FORAGE MINERAL_FEED")
+C.FEED = set("PIGFOOD FORAGE MINERAL_FEED FERTILIZER")
 
 function C.area(name)
     if C.STALL[name] then return "stall" end

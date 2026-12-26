@@ -436,6 +436,8 @@
         <text name="sr_where_moreBuildingsOne" text="and 1 more building"/>
         <text name="sr_where_more" text="and %d more"/>
         <text name="sr_where_moreOne" text="and 1 more"/>
+        <text name="sr_where_moreWays" text="and %d more recipes"/>
+        <text name="sr_where_moreWaysOne" text="and 1 more recipe"/>
         <text name="sr_where_moreGoods" text="and %d more goods"/>
         <text name="sr_where_moreGoodsOne" text="and 1 more good"/>
         <text name="sr_have_group" text="With what you have"/>

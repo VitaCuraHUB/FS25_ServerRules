@@ -493,7 +493,7 @@ local function addMaker(block, e, others, ours)
         b.alone = true
     elseif not b.seen[way] then
         b.seen[way] = true
-        b.ways[#b.ways + 1] = way
+        b.ways[#b.ways + 1] = { text = way, count = #others, nr = #b.ways }
     end
 end
 
@@ -553,8 +553,12 @@ local function blockRows(rows, block, most, moreKey)
         local b = block.list[i]
         rows[#rows + 1] = { "row", b.name, b.owned and T("sr_where_have") or b.price > 0 and money(b.price) or T("sr_recipe_onMap") }
         for w = 1, b.alone and 0 or math.min(#b.ways, N.MAX_WAYS) do
-            rows[#rows + 1] = { "row", T(w == 1 and "sr_where_also" or "sr_where_or"), b.ways[w] }
+            if w == 1 then      -- the way with the fewest other goods first
+                table.sort(b.ways, function(x, y) if x.count ~= y.count then return x.count < y.count end return x.nr < y.nr end)
+            end
+            rows[#rows + 1] = { "row", T(w == 1 and "sr_where_also" or "sr_where_or"), b.ways[w].text }
         end
+        if not b.alone then moreRow(rows, "sr_where_moreWays", #b.ways - N.MAX_WAYS) end
     end
     moreRow(rows, moreKey, #block.list - most)
 end
