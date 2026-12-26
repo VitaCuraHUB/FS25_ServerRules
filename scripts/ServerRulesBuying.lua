@@ -13,6 +13,7 @@
 --   * the price right now (season, great demand), and
 --   * the price in the best month of the year (goods can be stored), for field crops times marketMax: the market report
 --     of FS25_Auftragsketten makes a crop up to 15 % dearer in a good year, and its lots pay up to 20 % above the best month.
+-- Both with what the unloading point of the station adds: a farm shop pays 1.2 times its price list (0.24.0).
 -- Server and players calculate the same way: selling prices are synchronized by the game.
 --
 -- Big bags, pallets and bales that the shop sells by the piece follow the same rule (0.18.2). The extra price for more
@@ -68,6 +69,19 @@ function B.getScale(station, fillTypeIndex)
     return 1
 end
 
+---What the unloading points of a station pay on top of its price list: a farm shop pays 1.2 times the list for pallets
+function B.getTriggerScale(station, fillTypeIndex)
+    local best = 1
+    for _, trigger in pairs(type(station.unloadTriggers) == "table" and station.unloadTriggers or {}) do
+        local extra = type(trigger) == "table" and trigger.extraAttributes or nil
+        local scale = type(extra) == "table" and tonumber(extra.priceScale) or nil
+        if scale ~= nil and scale > best and (type(trigger.fillTypes) ~= "table" or trigger.fillTypes[fillTypeIndex]) then
+            best = scale
+        end
+    end
+    return math.min(best, 10)
+end
+
 ---A good year may lift the price of a field crop above its season (marketMax); 1 for all other goods and without the setting
 function B.getMarketMax(fillTypeIndex)
     local rules = ServerRules.getActiveRules()
@@ -92,8 +106,9 @@ function B.getSellPeak(fillTypeIndex)
             and station.getIsFillTypeSupported ~= nil and station:getIsFillTypeSupported(fillTypeIndex) then
             local price = station:getEffectiveFillTypePrice(fillTypeIndex)
             if type(price) == "number" and price > 0 then
-                now = math.max(now or 0, price)
-                scale = math.max(scale or 0, B.getScale(station, fillTypeIndex))
+                local extra = B.getTriggerScale(station, fillTypeIndex)
+                now = math.max(now or 0, price * extra)
+                scale = math.max(scale or 0, B.getScale(station, fillTypeIndex) * extra)
             end
         end
     end

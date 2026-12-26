@@ -94,6 +94,15 @@ sellPrice = 0.9
 mill.originalFillTypePrices, mill.originalFillTypePricesUnscaled = {[901] = 0.6}, {[901] = 0.5}
 g_time = g_time + 5000
 check("Preisfaktor der Verkaufsstelle zaehlt", near(price(901, 0.5), 0.5 * 1.8 * 1.2 * 1.2 * 1.1), price(901, 0.5))
+-- a farm shop pays 1.2 times its price list at the unloading point: buying and selling there must not earn money
+mill.originalFillTypePrices, mill.originalFillTypePricesUnscaled = nil, nil
+mill.unloadTriggers = {{extraAttributes = {priceScale = 1.2}, fillTypes = {[901] = true}}, {extraAttributes = {priceScale = 3}, fillTypes = {[902] = true}}, {}}
+g_time = g_time + 5000
+check("Aufschlag an der Abladestelle zaehlt, der einer anderen Ware nicht", near(price(901, 0.5), 0.5 * 1.8 * 1.2 * 1.2 * 1.1), price(901, 0.5))
+sellPrice = 2
+g_time = g_time + 5000
+check("auch auf den Preis von heute", near(price(901, 0.5), 2 * 1.2 * 1.1), price(901, 0.5))
+sellPrice, mill.unloadTriggers = 0.9, nil
 -- market report of the contract book: field crops may be worth 15 % more in a good year
 local savedFruits = g_fruitTypeManager
 g_fruitTypeManager = {getFruitTypeIndexByFillTypeIndex = function(_, i) return i == 901 and 1 or nil end}
