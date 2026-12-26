@@ -67,6 +67,7 @@ Seite Unser Hof im Spielmenü: gemeinsame Aufgabenliste, Felder, Betriebe, Tiere
         <sourceFile filename="scripts/ServerRulesBoardEvents.lua"/>
         <sourceFile filename="scripts/ServerRulesBoardRecipes.lua"/>
         <sourceFile filename="scripts/ServerRulesBoardMenu.lua"/>
+        <sourceFile filename="scripts/ServerRulesHeute.lua"/>
         <sourceFile filename="scripts/ServerRulesMain.lua"/>
     </extraSourceFiles>
     <actions>

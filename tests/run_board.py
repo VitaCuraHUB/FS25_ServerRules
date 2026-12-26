@@ -6,7 +6,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(here, "run.py"), encoding="utf-8").read()
 exec(src.split("mod_desc = ")[0], globals())
 files = ["tests/stubs.lua", "tests/board_stubs.lua", "scripts/ServerRulesBoard.lua", "scripts/ServerRulesBoardData.lua", "scripts/ServerRulesBoardFields.lua",
-         "scripts/ServerRulesBoardGoal.lua", "scripts/ServerRulesBoardCommon.lua", "scripts/ServerRulesBoardEvents.lua", "scripts/ServerRulesRecipes.lua", "scripts/ServerRulesBoardRecipes.lua", "scripts/ServerRulesBoardMenu.lua", "tests/board.lua", "tests/board_fields.lua", "tests/board_goal.lua", "tests/board_common.lua", "tests/board_players.lua", "tests/board_menu_nav.lua", "tests/board_extra.lua", "tests/board_members.lua", "tests/board_offen.lua", "tests/board_recipes.lua"]
+         "scripts/ServerRulesBoardGoal.lua", "scripts/ServerRulesBoardCommon.lua", "scripts/ServerRulesBoardEvents.lua", "scripts/ServerRulesRecipes.lua", "scripts/ServerRulesBoardRecipes.lua", "scripts/ServerRulesBoardMenu.lua", "scripts/ServerRulesHeute.lua", "tests/board.lua", "tests/board_fields.lua", "tests/board_goal.lua", "tests/board_common.lua", "tests/board_players.lua", "tests/board_menu_nav.lua", "tests/board_extra.lua", "tests/board_members.lua", "tests/board_offen.lua", "tests/board_recipes.lua", "tests/board_heute.lua"]
 
 def texts(lang):
     root = ET.parse(os.path.join(ROOT, "l10n", "translation_%s.xml" % lang)).getroot()

@@ -563,6 +563,10 @@ function B.onMissionLoaded()
         if not ok then log("Unser Hof: Menueseite fehlt: %s", tostring(err)) end
         g_currentMission.hofOffen = g_currentMission.hofOffen or {}
         g_currentMission.hofOffen.serverRules = ServerRulesBoardMenu.offen
+        if ServerRulesHeute ~= nil then
+            g_currentMission.hofTun = g_currentMission.hofTun or {}
+            g_currentMission.hofTun.serverRules = ServerRulesHeute.list
+        end
     end
 end
 
