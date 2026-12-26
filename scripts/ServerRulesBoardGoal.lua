@@ -373,7 +373,8 @@ function G.onMoney(farm, amount, moneyType)
         local covered = math.min(g.sales or 0, -amount)
         g.bought, amount = (g.bought or 0) - amount - covered, -covered
     else
-        local old = math.min(g.boughtOld or 0, amount)
+        -- animals bought last month only count against animals sold now, never against the harvest
+        local old = statistic == "soldAnimals" and math.min(g.boughtOld or 0, amount) or 0
         g.boughtOld, amount = (g.boughtOld or 0) - old, amount - old
         local covered = math.min(g.bought or 0, amount)
         g.bought, amount = (g.bought or 0) - covered, amount - covered

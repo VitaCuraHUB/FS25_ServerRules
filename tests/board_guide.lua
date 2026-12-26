@@ -172,3 +172,13 @@ do
     g_farmManager.getFarmById = alt
     ServerRulesGuide.farms[1] = nil
 end
+
+-- animals bought to keep must not eat the harvest of the next month (review 26.12.)
+B.reset()
+env.currentPeriod, env.currentYear = 3, 5
+G.farms[1] = { month = 63, kind = "sales", target = 90000, progress = 0, sales = 0, wins = 0, streak = 0 }
+G.onMoney({ farmId = 1 }, -40000, MoneyType.BUY)
+env.currentPeriod = 4
+G.farms[1].month = 64
+G.onMoney({ farmId = 1 }, 30000, { statistic = "harvestIncome" })
+check("harvest after buying animals counts in full", G.farms[1].sales == 30000 and G.farms[1].progress == 30000)
