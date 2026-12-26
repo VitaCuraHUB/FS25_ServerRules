@@ -27,7 +27,7 @@ H.update(1, {})
 local e, list = steps()
 check("empty farm: one of six", e ~= nil and #e.rows == 6 and e.rows[1][5] == "good" and e.rows[2][5] == nil and e.rows[5][5] == nil)
 check("first steps on top", list[2] == e)
-check("all entries with the other mods", #list == 4 + 1 + 3 + 12 + #H.TERMS and #H.QUESTIONS == 12 and #H.TERMS == 16 and #H.NEW == 11)
+check("all entries with the other mods", #list == 4 + 1 + 4 + 12 + #H.TERMS and #H.QUESTIONS == 12 and #H.TERMS == 16 and #H.NEW == 12)
 do
     g_modIsLoaded.FS25_Hofmarke = true
     local _, with = steps()
@@ -35,7 +35,7 @@ do
     for _, x in ipairs(with) do
         if x.key and x.key:find("^guide:n:") then found[#found + 1] = x.key end
     end
-    check("own buildings in the help with the mod", #found == 11 and found[1] == "guide:n:what")
+    check("own buildings in the help with the mod", #found == 12 and found[1] == "guide:n:what")
     g_modIsLoaded.FS25_Hofmarke = nil
 end
 G.onMissionFinished({ farmId = 1 }, 2)
@@ -64,11 +64,11 @@ check("running farm: goal and month known at once", f.g and f.m and not f.j and 
 g_currentMission.missionInfo.savegameDirectory = old.dir
 farmId = 0
 e, list = steps()
-check("no farm: no first steps", e == nil and #list == 3 + 3 + 12 + #H.TERMS)
+check("no farm: no first steps", e == nil and #list == 3 + 4 + 12 + #H.TERMS)
 farmId = 1
 g_modIsLoaded = {}
 e, list = steps()
-check("without the other mods", #list == 3 + 3 + 4 + 2 + 2 and e.rows[2][3] == "sr_guide_p_jobGame")
+check("without the other mods", #list == 3 + 4 + 4 + 2 + 2 and e.rows[2][3] == "sr_guide_p_jobGame")
 
 local bad = {}
 for _, lang in ipairs({ "de", "en" }) do
