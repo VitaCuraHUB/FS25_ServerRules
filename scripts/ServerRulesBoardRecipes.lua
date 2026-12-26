@@ -6,8 +6,6 @@ local N = ServerRulesBoardRecipes
 
 local function T(key, ...) return ServerRulesBoardData.text(key, ...) end
 
-local function lower(file) return string.lower((string.gsub(tostring(file or ""), "\\", "/"))) end
-
 local function money(value)
     value = math.floor(value + 0.5)
     if g_i18n ~= nil and g_i18n.formatMoney ~= nil then
