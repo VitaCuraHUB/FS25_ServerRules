@@ -30,7 +30,7 @@ frame.subCategoryPaging = {getState = function() return state end, setState = fu
     setTexts = function(_, t) count = #t end, setSize = function() end}
 frame.subCategoryBox = {invalidateLayout = function() end, maxFlowSize = 100}
 frame.subCategoryTabs = {}
-for i = 1, 6 do
+for i = 1, 7 do
     frame.subCategoryTabs[i] = {visible = true, setVisible = function(t, v) t.visible = v end, setText = function(t, s) t.text = s end,
         getDescendantByName = function() return {} end}
 end
@@ -41,7 +41,7 @@ frame.srDetailTitle = {setText = function(_, s) titleText = s end}
 -- without another mod
 g_currentMission.srBoardTabs = nil
 frame:onFrameOpen()
-check("no provider: tab hidden", frame.subCategoryTabs[5].visible == false and frame.subCategoryTabs[6].visible == true and count == 5)
+check("no provider: tab hidden", frame.subCategoryTabs[5].visible == false and frame.subCategoryTabs[6].visible == true and count == 6)
 state = 5
 frame:updateSubCategoryPages(state)
 check("no provider: the fifth arrow position is the server tab", frame.srTab == 6)
@@ -54,7 +54,7 @@ local ran, list = 0, {
         buttons = {{id = "accept", text = "Annehmen", disabled = true, run = function() ran = ran + 1 end}}}}
 g_currentMission.srBoardTabs = {ak = {title = "Markt", entries = function(farmId) return farmId == 1 and list or {} end}}
 frame:srExtraChanged()
-check("tab appears with its title", frame.subCategoryTabs[5].visible == true and frame.subCategoryTabs[5].text == "Markt" and count == 6)
+check("tab appears with its title", frame.subCategoryTabs[5].visible == true and frame.subCategoryTabs[5].text == "Markt" and count == 7)
 frame:srSetTab(5)
 check("tab chosen", frame.srTab == 5 and state == 5 and frame:srExtraShown() and frame.subCategoryTabs[5].getIsSelected())
 check("entries of the other mod", #frame.srEntries == 2 and titleText == "Festpreis: Gerste" and frame.srSelected == 2)

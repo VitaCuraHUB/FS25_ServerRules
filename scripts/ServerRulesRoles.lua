@@ -565,7 +565,13 @@ function ServerRulesRoles.showNotification(key, args)
     end
     local text = ServerRulesRoles.text(key, unpack(args or {}))
     if g_currentMission.addIngameNotification ~= nil then
-        g_currentMission:addIngameNotification(FSBaseMission.INGAME_NOTIFICATION_CRITICAL or 1, text)
+        -- one line on the screen: shortened there, the dialog keeps the whole text
+        local short = text
+        if ServerRulesBoard ~= nil then
+            local noteKey = ServerRulesRoles.text(key .. "Short") ~= key .. "Short" and key .. "Short" or key
+            short = ServerRulesBoard.fitNotice(function(a) return ServerRulesRoles.text(noteKey, unpack(a)) end, args or {})
+        end
+        g_currentMission:addIngameNotification(FSBaseMission.INGAME_NOTIFICATION_CRITICAL or 1, short)
     end
     if ServerRulesRoles.DIALOG_KEYS[key] and InfoDialog ~= nil then
         -- shown a moment later, so it replaces the game's own (more general) message

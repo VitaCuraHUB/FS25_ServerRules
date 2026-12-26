@@ -37,6 +37,7 @@ function B.reset()
     B.onClientState = nil
     if ServerRulesBoardGoal ~= nil then ServerRulesBoardGoal.reset() end
     if ServerRulesBoardCommon ~= nil then ServerRulesBoardCommon.reset() end
+    if ServerRulesGuide ~= nil then ServerRulesGuide.reset() end
 end
 B.reset()
 
@@ -222,6 +223,7 @@ function B.records(farmId, user)
     for _, side in ipairs(ServerRulesBoardGoal.sideRecords(farmId)) do add(unpack(side)) end
     local common = ServerRulesBoardCommon.record(farmId)
     if common ~= nil then add(unpack(common)) end
+    add(ServerRulesGuide.record(farmId))
     for _, t in ipairs(B.custom[farmId] or {}) do
         task(t.id, "own", { t.text }, t.creatorName, B.mayEdit(user, t))
     end
@@ -326,12 +328,51 @@ function B.notifyFarm(farmId, message, exceptUid)
     end
 end
 
+-- the game shows a notification as one line without a break
+B.NOTICE_MAX = 95
+
+function B.textLength(s)
+    return #(tostring(s):gsub("[\128-\191]", ""))
+end
+
+local function cut(s, n)
+    local out, count = {}, 0
+    for char in string.gmatch(s, "[%z\1-\127\194-\244][\128-\191]*") do
+        if count >= n then break end
+        count = count + 1
+        out[count] = char
+    end
+    return table.concat(out) .. "..."
+end
+
+---make(args) builds the text; too long: the longest names are shortened
+function B.fitNotice(make, args)
+    local parts = {}
+    for i = 1, #args do parts[i] = args[i] end
+    local text = make(parts)
+    for _ = 1, 8 do
+        local over = B.textLength(text) - B.NOTICE_MAX
+        if over <= 0 then break end
+        local long, size = nil, 6
+        for i, a in ipairs(parts) do
+            if type(a) == "string" and B.textLength(a) > size then long, size = i, B.textLength(a) end
+        end
+        if long == nil then break end
+        parts[long] = cut(parts[long], math.max(3, size - over - 3))
+        text = make(parts)
+    end
+    return text
+end
+
 function B.showNotice(message)
     if g_currentMission == nil or g_currentMission.addIngameNotification == nil then return end
     local args = {}
     for i = 2, #message do args[#args + 1] = message[i] end
-    local text = message[1] == "sr_goal_newAll" and ServerRulesBoardGoal.newText(message)
-        or ServerRulesBoardData.text(message[1], unpack(args))
+    local key = message[1]
+    -- a shorter text of the same message for the screen, if there is one
+    if g_i18n ~= nil and g_i18n.hasText ~= nil and g_i18n:hasText(key .. "Short") then key = key .. "Short" end
+    local text = key == "sr_goal_newAll" and ServerRulesBoardGoal.newText(message)
+        or B.fitNotice(function(a) return ServerRulesBoardData.text(key, unpack(a)) end, args)
     local kind = FSBaseMission ~= nil and FSBaseMission.INGAME_NOTIFICATION_INFO or 1
     g_currentMission:addIngameNotification(kind, text)
 end
@@ -380,6 +421,7 @@ function B.refreshFarm(farmId, users)
         for _, msg in ipairs(messages) do B.notifyFarm(farmId, msg) end
     end
     for _, msg in ipairs(ServerRulesBoardGoal.update(farmId, snap)) do B.notifyFarm(farmId, msg) end
+    ServerRulesGuide.update(farmId, snap)
     B.sendFarm(farmId, users)
 end
 
@@ -504,6 +546,7 @@ function B.save()
     end
     ServerRulesBoardGoal.save(xml, "serverRulesBoard")
     ServerRulesBoardCommon.save(xml, "serverRulesBoard")
+    ServerRulesGuide.save(xml, "serverRulesBoard")
     local saved = saveXMLFile(xml)
     delete(xml)
     if saved == false then keepOld(dir) return false end
@@ -538,6 +581,7 @@ function B.load()
     end
     ServerRulesBoardGoal.load(xml, "serverRulesBoard")
     ServerRulesBoardCommon.load(xml, "serverRulesBoard")
+    ServerRulesGuide.load(xml, "serverRulesBoard")
     delete(xml)
     B.blocked = false
 end

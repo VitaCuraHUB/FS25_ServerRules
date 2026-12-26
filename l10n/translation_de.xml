@@ -150,7 +150,7 @@
         <text name="sr_board_help_water" text="Bringt Wasser zum Stall, zum Beispiel mit einem Wasserfass."/>
         <text name="sr_board_help_straw" text="Bringt Stroh in den Stall, lose oder als Ballen."/>
         <text name="sr_board_help_fuel" text="Fahrt zur Tankstelle oder tankt am Hof nach."/>
-        <text name="sr_board_help_mission" text="Das ist ein angenommener Auftrag. Alles Weitere steht auf der Seite Aufträge."/>
+        <text name="sr_board_help_mission" text="Dieser Auftrag ist schon angenommen. Steht [Vertrag] davor, findest du ihn im Auftragsbuch unter Laufende, sonst im Menü Aufträge."/>
         <text name="sr_board_canMake" text="Kann auch herstellen"/>
         <text name="sr_board_from" text="aus %s"/>
         <text name="sr_board_players" text="%d Spieler"/>
@@ -237,7 +237,7 @@
         <text name="sr_goal_ofMoney" text="%s € von %s €"/>
         <text name="sr_goal_reward" text="Prämie für euren Hof"/>
         <text name="sr_goal_money" text="%s €"/>
-        <text name="sr_goal_wins" text="Schon geschafft"/>
+        <text name="sr_goal_wins" text="So oft früher schon erreicht"/>
         <text name="sr_goal_streak" text="In Folge"/>
         <text name="sr_goal_months" text="%d Monate"/>
         <text name="sr_goal_help_missions" text="Es zählen alle Aufträge, die euer Hof bis zum Monatsende erfolgreich beendet. Bei Verträgen mit mehreren Arbeiten zählt jede fertige Arbeit."/>
@@ -319,5 +319,91 @@
         <text name="sr_recipe_furtherOf" text="%s wird verarbeitet in"/>
         <text name="sr_recipe_nobody" text="auf dieser Karte kauft das zurzeit niemand"/>
         <text name="sr_recipe_direct" text="das Gebäude verkauft es selbst"/>
+        <text name="sr_board_tab_help" text="Hilfe"/>
+        <text name="sr_guide_group_steps" text="Erste Schritte"/>
+        <text name="sr_guide_group_where" text="Wo finde ich was?"/>
+        <text name="sr_guide_group_words" text="Kurz erklärt"/>
+        <text name="sr_guide_steps" text="Erste Schritte"/>
+        <text name="sr_guide_stepsDone" text="Erste Schritte: geschafft"/>
+        <text name="sr_guide_count" text="%s von %s"/>
+        <text name="sr_guide_done" text="geschafft"/>
+        <text name="sr_guide_open" text="noch offen"/>
+        <text name="sr_guide_s_farm" text="Ihr seid auf einem Hof."/>
+        <text name="sr_guide_s_job" text="Einen Auftrag fertig gemacht."/>
+        <text name="sr_guide_s_sale" text="Eigene Ernte oder Ware verkauft."/>
+        <text name="sr_guide_s_goal" text="Ein Monatsziel geschafft."/>
+        <text name="sr_guide_s_month" text="Den ersten Monatswechsel erlebt."/>
+        <text name="sr_guide_s_own" text="Ein Feld mit Frucht oder Tiere im Stall."/>
+        <text name="sr_guide_p_farm" text="Unser Hof, Server"/>
+        <text name="sr_guide_p_jobAk" text="Auftragsbuch, Angebote"/>
+        <text name="sr_guide_p_jobGame" text="Aufträge im Spielmenü"/>
+        <text name="sr_guide_p_sale" text="Verkaufsstelle auf der Karte"/>
+        <text name="sr_guide_p_goal" text="Unser Hof, Zu tun"/>
+        <text name="sr_guide_p_month" text="Schlafen"/>
+        <text name="sr_guide_p_own" text="Unser Hof, Felder und Tiere"/>
+        <text name="sr_guide_q_soon" text="Was muss bald erledigt werden?"/>
+        <text name="sr_guide_a_soon" text="Hofwirtschaft, Reiter Übersicht, Was steht an? Dort seht ihr auch, was abgebucht wird."/>
+        <text name="sr_guide_q_todo" text="Was gibt es zu tun? Welche Ziele?"/>
+        <text name="sr_guide_a_todo" text="Unser Hof, Reiter Zu tun. Dort stehen die Monatsziele und die Arbeit auf dem Hof."/>
+        <text name="sr_guide_q_offers" text="Wo nehme ich einen Auftrag an?"/>
+        <text name="sr_guide_a_offersAk" text="Auftragsbuch, Reiter Angebote."/>
+        <text name="sr_guide_a_offersGame" text="Im Spielmenü auf der Seite Aufträge."/>
+        <text name="sr_guide_q_running" text="Wo sind unsere Aufträge?"/>
+        <text name="sr_guide_a_runningAk" text="Auftragsbuch, Reiter Laufende."/>
+        <text name="sr_guide_a_runningGame" text="Im Spielmenü auf der Seite Aufträge."/>
+        <text name="sr_guide_q_machine" text="Zuschuss für eine Maschine?"/>
+        <text name="sr_guide_a_machine" text="Hofwirtschaft, Reiter Mein Hof, Förderprogramme. Dort die Maschine wählen und Zuschuss beantragen drücken."/>
+        <text name="sr_guide_q_build" text="Zuschuss für ein Gebäude?"/>
+        <text name="sr_guide_a_build" text="Im Baumenü das Gebäude wählen und Zuschuss beantragen drücken. Regeln und Aussichten stehen unter Hofwirtschaft, Mein Hof, Bau-Zuschüsse."/>
+        <text name="sr_guide_q_culture" text="Kultur des Jahres?"/>
+        <text name="sr_guide_a_culture" text="Den Stand seht ihr unter Hofwirtschaft, Mein Hof, Kultur des Jahres. Anmelden: Menü Papierkram, Reiter Förderprogramme."/>
+        <text name="sr_guide_q_credit" text="Wo sind Kredite und Dispo?"/>
+        <text name="sr_guide_a_credit" text="Hofwirtschaft, Reiter Bank und Verträge. Dort steht auch, wie die Bank euch einstuft."/>
+        <text name="sr_guide_q_promise" text="Was haben wir der Bank versprochen?"/>
+        <text name="sr_guide_a_promise" text="Hofwirtschaft, Reiter Startpaket, Euer Versprechen. Den Reiter gibt es nur mit Startpaket."/>
+        <text name="sr_guide_q_change" text="Versicherung oder Berater ändern?"/>
+        <text name="sr_guide_a_change" text="Hofwirtschaft, Reiter Hofmanagement. Dort ändert ihr Versicherung, Steuerberater und Leihmaschine."/>
+        <text name="sr_guide_q_make" text="Was können wir herstellen?"/>
+        <text name="sr_guide_a_make" text="Unser Hof, Reiter Betriebe, unten bei Neue Rezepte."/>
+        <text name="sr_guide_q_market" text="Was bringt gerade gutes Geld?"/>
+        <text name="sr_guide_a_market" text="Unser Hof, Reiter Markt. Dort gibt es auch die Festpreise."/>
+        <text name="sr_guide_w_month" text="Monat und Schlafen"/>
+        <text name="sr_guide_t_month" text="Ein Spieltag ist ein Monat. Schlaft ihr, beginnt der nächste, und zwar für alle auf dem Server."/>
+        <text name="sr_guide_w_paper" text="Papierkram (RedTape)"/>
+        <text name="sr_guide_t_paper" text="Das Menü für Vorschriften, Förderprogramme, Steuern und Zuschüsse. Im Text heißt es manchmal noch RedTape."/>
+        <text name="sr_guide_w_rules" text="Richtlinien"/>
+        <text name="sr_guide_t_rules" text="Vorschriften vom Amt für Felder, Tiere und Maschinen. &quot;gilt&quot; heißt nur, dass die Vorschrift für euch zählt, nicht dass etwas falsch ist."/>
+        <text name="sr_guide_w_grace" text="Schonfrist"/>
+        <text name="sr_guide_t_grace" text="Eine Anlaufzeit, in der Verstöße nur angezeigt werden. Es wird dabei nichts abgezogen."/>
+        <text name="sr_guide_w_winter" text="Winterbedeckung"/>
+        <text name="sr_guide_t_winter" text="Im Winter sollen die Felder nicht alle nackt sein. Auf einem Teil muss etwas wachsen oder stehen bleiben."/>
+        <text name="sr_guide_w_inspection" text="Hauptuntersuchung"/>
+        <text name="sr_guide_t_inspection" text="Eine regelmäßige Prüfung eurer Maschinen, wie der TÜV beim Auto. Zu stark beschädigte Maschinen fallen dabei auf."/>
+        <text name="sr_guide_w_overdraft" text="Dispo"/>
+        <text name="sr_guide_t_overdraft" text="Ein mit der Bank vereinbartes Minus, mit dem ihr auch bei leerem Konto einkaufen könnt. Zinsen zahlt ihr nur auf das Minus."/>
+        <text name="sr_guide_w_pause" text="Tilgungspause"/>
+        <text name="sr_guide_t_pause" text="Eine Zeit, in der ihr nur die Zinsen zahlt und noch nichts vom Kredit zurückzahlt. Danach wird die Rate höher."/>
+        <text name="sr_guide_w_room" text="Spielraum ausgeschöpft"/>
+        <text name="sr_guide_t_room" text="Die Bank gibt euch gerade keinen weiteren Kredit. Das kann sich wieder ändern."/>
+        <text name="sr_guide_w_baserate" text="Leitzins"/>
+        <text name="sr_guide_t_baserate" text="Der Grundzins der Wirtschaft. An ihm richten sich die Zinsen der Bank aus."/>
+        <text name="sr_guide_w_discount" text="Skonto"/>
+        <text name="sr_guide_t_discount" text="Ein Preisnachlass, wenn ihr für das ganze Jahr im Voraus zahlt."/>
+        <text name="sr_guide_w_chain" text="Abendkette"/>
+        <text name="sr_guide_t_chain" text="Mehrere Arbeiten nacheinander auf einem Feld für einen Kunden, gedacht für einen Spielabend."/>
+        <text name="sr_guide_w_cultivate" text="Grubbern"/>
+        <text name="sr_guide_t_cultivate" text="Den Boden mit einem Gerät (Grubber) auflockern, meist nach der Ernte."/>
+        <text name="sr_guide_w_fixed" text="Festpreis"/>
+        <text name="sr_guide_t_fixed" text="Ein vorher zugesagter Preis für eine Ernte. Liefert ihr weniger, passiert nichts."/>
+        <text name="sr_guide_w_luck" text="Losglück"/>
+        <text name="sr_guide_t_luck" text="Ein freiwilliges Zusatzziel zu eurem Versprechen: Festpreise vollständig beliefern."/>
+        <text name="sr_guide_w_outlook" text="Aussicht (Zuschuss)"/>
+        <text name="sr_guide_t_outlook" text="So wahrscheinlich sagt das Amt den Zuschuss zu, nach dem Stand von heute. Entschieden wird erst im Prüfmonat."/>
+        <text name="sr_goal_whoHw" text="Fristen und Abbuchungen stehen unter Hofwirtschaft, Übersicht."/>
+        <text name="sr_goal_newOne" text="Neues Monatsziel: %s"/>
+        <text name="sr_goal_newMany" text="%s neue Monatsziele für euren Hof. Ihr findet sie unter Unser Hof, Zu tun."/>
+        <text name="sr_goal_newManySpecial" text="%s neue Monatsziele, dabei die Sonderaufgabe des Winters. Unser Hof, Zu tun."/>
+        <text name="sr_common_doneOthersShort" text="Gemeinsames Ziel geschafft. Nächsten Monat könnt ihr mithelfen und mitverdienen."/>
+        <text name="sr_levelDoneShort" text="%s: Gelände angeglichen. Rand %s cm, steilste Stelle %s %%, %s Punkte gelassen."/>
     </texts>
 </l10n>

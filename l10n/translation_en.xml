@@ -150,7 +150,7 @@
         <text name="sr_board_help_water" text="Bring water to the barn, for example with a water tank."/>
         <text name="sr_board_help_straw" text="Bring straw to the barn, loose or as bales."/>
         <text name="sr_board_help_fuel" text="Drive to the gas station or refuel at the farm."/>
-        <text name="sr_board_help_mission" text="This is an accepted contract. The Contracts page has all details."/>
+        <text name="sr_board_help_mission" text="This contract is already accepted. With [Contract] in front of it, you find it in the Contract Book under Running, otherwise in the Contracts menu."/>
         <text name="sr_board_canMake" text="Can also make"/>
         <text name="sr_board_from" text="from %s"/>
         <text name="sr_board_players" text="%d players"/>
@@ -237,7 +237,7 @@
         <text name="sr_goal_ofMoney" text="%s € of %s €"/>
         <text name="sr_goal_reward" text="Bonus for your farm"/>
         <text name="sr_goal_money" text="%s €"/>
-        <text name="sr_goal_wins" text="Reached so far"/>
+        <text name="sr_goal_wins" text="Reached in earlier months"/>
         <text name="sr_goal_streak" text="In a row"/>
         <text name="sr_goal_months" text="%d months"/>
         <text name="sr_goal_help_missions" text="Every contract your farm finishes until the end of the month counts. In contracts with several jobs every finished job counts."/>
@@ -319,5 +319,91 @@
         <text name="sr_recipe_furtherOf" text="%s is processed in"/>
         <text name="sr_recipe_nobody" text="nobody on this map buys it at the moment"/>
         <text name="sr_recipe_direct" text="the building sells it itself"/>
+        <text name="sr_board_tab_help" text="Help"/>
+        <text name="sr_guide_group_steps" text="First steps"/>
+        <text name="sr_guide_group_where" text="Where do I find it?"/>
+        <text name="sr_guide_group_words" text="In short"/>
+        <text name="sr_guide_steps" text="First steps"/>
+        <text name="sr_guide_stepsDone" text="First steps: done"/>
+        <text name="sr_guide_count" text="%s of %s"/>
+        <text name="sr_guide_done" text="done"/>
+        <text name="sr_guide_open" text="still open"/>
+        <text name="sr_guide_s_farm" text="You are on a farm."/>
+        <text name="sr_guide_s_job" text="Finished a contract."/>
+        <text name="sr_guide_s_sale" text="Sold your own harvest or goods."/>
+        <text name="sr_guide_s_goal" text="Reached a goal of the month."/>
+        <text name="sr_guide_s_month" text="Seen the first change of month."/>
+        <text name="sr_guide_s_own" text="A field with a crop or animals in a stable."/>
+        <text name="sr_guide_p_farm" text="Our Farm, Server"/>
+        <text name="sr_guide_p_jobAk" text="Contract Book, Offers"/>
+        <text name="sr_guide_p_jobGame" text="Contracts in the game menu"/>
+        <text name="sr_guide_p_sale" text="A selling point on the map"/>
+        <text name="sr_guide_p_goal" text="Our Farm, To do"/>
+        <text name="sr_guide_p_month" text="Sleeping"/>
+        <text name="sr_guide_p_own" text="Our Farm, Fields and Animals"/>
+        <text name="sr_guide_q_soon" text="What has to be done soon?"/>
+        <text name="sr_guide_a_soon" text="Farm Economy, tab Overview. It also shows what will be paid from your account."/>
+        <text name="sr_guide_q_todo" text="What is there to do? Which goals?"/>
+        <text name="sr_guide_a_todo" text="Our Farm, tab To do. The goals of the month and the work on the farm are there."/>
+        <text name="sr_guide_q_offers" text="Where do I accept a contract?"/>
+        <text name="sr_guide_a_offersAk" text="Contract Book, tab Offers."/>
+        <text name="sr_guide_a_offersGame" text="In the game menu on the contracts page."/>
+        <text name="sr_guide_q_running" text="Where are our contracts?"/>
+        <text name="sr_guide_a_runningAk" text="Contract Book, tab Running."/>
+        <text name="sr_guide_a_runningGame" text="In the game menu on the contracts page."/>
+        <text name="sr_guide_q_machine" text="Grant for a machine?"/>
+        <text name="sr_guide_a_machine" text="Farm Economy, tab My farm, support programmes. Choose the machine and press the button to apply for the grant."/>
+        <text name="sr_guide_q_build" text="Grant for a building?"/>
+        <text name="sr_guide_a_build" text="Choose the building in the construction menu and apply for the grant there. Rules and chances are in Farm Economy, My farm, building grants."/>
+        <text name="sr_guide_q_culture" text="Crop of the year?"/>
+        <text name="sr_guide_a_culture" text="Where you stand is in Farm Economy, My farm, crop of the year. To sign up: menu RedTape, tab support programmes."/>
+        <text name="sr_guide_q_credit" text="Where are loans and overdraft?"/>
+        <text name="sr_guide_a_credit" text="Farm Economy, tab Bank and contracts. It also shows how the bank rates you."/>
+        <text name="sr_guide_q_promise" text="What did we promise the bank?"/>
+        <text name="sr_guide_a_promise" text="Farm Economy, tab Start package. The tab is only there with a start package."/>
+        <text name="sr_guide_q_change" text="Change insurance or adviser?"/>
+        <text name="sr_guide_a_change" text="Farm Economy, tab Farm management. You change insurance, tax adviser and loan machine there."/>
+        <text name="sr_guide_q_make" text="What can we produce?"/>
+        <text name="sr_guide_a_make" text="Our Farm, tab Factories, further down under New recipes."/>
+        <text name="sr_guide_q_market" text="What pays well right now?"/>
+        <text name="sr_guide_a_market" text="Our Farm, tab Market. The fixed prices are there, too."/>
+        <text name="sr_guide_w_month" text="Month and sleeping"/>
+        <text name="sr_guide_t_month" text="One game day is one month. When you sleep, the next one starts, for everybody on the server."/>
+        <text name="sr_guide_w_paper" text="Paperwork (RedTape)"/>
+        <text name="sr_guide_t_paper" text="The menu for rules, support programmes, taxes and grants."/>
+        <text name="sr_guide_w_rules" text="Guidelines"/>
+        <text name="sr_guide_t_rules" text="Rules of the office for fields, animals and machines. &quot;Applies&quot; only means the rule counts for you, not that something is wrong."/>
+        <text name="sr_guide_w_grace" text="Grace period"/>
+        <text name="sr_guide_t_grace" text="A starting time in which breaches are only shown. Nothing is taken from you."/>
+        <text name="sr_guide_w_winter" text="Winter cover"/>
+        <text name="sr_guide_t_winter" text="In winter not all fields should be bare. Something has to grow or stay standing on part of them."/>
+        <text name="sr_guide_w_inspection" text="Main inspection"/>
+        <text name="sr_guide_t_inspection" text="A regular check of your machines, like for a car. Badly damaged machines are noticed."/>
+        <text name="sr_guide_w_overdraft" text="Overdraft"/>
+        <text name="sr_guide_t_overdraft" text="A minus agreed with the bank, so you can still buy with an empty account. You pay interest only on the minus."/>
+        <text name="sr_guide_w_pause" text="Repayment break"/>
+        <text name="sr_guide_t_pause" text="A time in which you pay only the interest and nothing of the loan itself. After it the instalment is higher."/>
+        <text name="sr_guide_w_room" text="Credit limit used up"/>
+        <text name="sr_guide_t_room" text="The bank gives you no further loan at the moment. That can change again."/>
+        <text name="sr_guide_w_baserate" text="Base rate"/>
+        <text name="sr_guide_t_baserate" text="The basic interest rate of the economy. The bank's rates follow it."/>
+        <text name="sr_guide_w_discount" text="Discount"/>
+        <text name="sr_guide_t_discount" text="A lower price if you pay for the whole year in advance."/>
+        <text name="sr_guide_w_chain" text="Evening chain"/>
+        <text name="sr_guide_t_chain" text="Several jobs one after the other on one field for one customer, meant for one evening of play."/>
+        <text name="sr_guide_w_cultivate" text="Cultivating"/>
+        <text name="sr_guide_t_cultivate" text="Loosening the soil with a cultivator, mostly after the harvest."/>
+        <text name="sr_guide_w_fixed" text="Fixed price"/>
+        <text name="sr_guide_t_fixed" text="A price promised in advance for a harvest. If you deliver less, nothing happens."/>
+        <text name="sr_guide_w_luck" text="Losglück (lucky draw)"/>
+        <text name="sr_guide_t_luck" text="A voluntary extra goal for your promise: deliver fixed prices in full."/>
+        <text name="sr_guide_w_outlook" text="Chance (grant)"/>
+        <text name="sr_guide_t_outlook" text="How likely the office is to grant it, as things stand today. It is only decided in the month of the check."/>
+        <text name="sr_goal_whoHw" text="Deadlines and payments are in Farm Economy, tab Overview."/>
+        <text name="sr_goal_newOne" text="New goal of the month: %s"/>
+        <text name="sr_goal_newMany" text="%s new goals for your farm. You find them under Our Farm, To do."/>
+        <text name="sr_goal_newManySpecial" text="%s new goals, with the special task of the winter. Our Farm, To do."/>
+        <text name="sr_common_doneOthersShort" text="Common goal reached. Next month you can help and earn a part, too."/>
+        <text name="sr_levelDoneShort" text="%s: ground matched. Edge %s cm, steepest %s %%, %s points left."/>
     </texts>
 </l10n>

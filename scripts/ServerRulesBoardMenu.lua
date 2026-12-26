@@ -5,7 +5,7 @@ ServerRulesBoardMenu = { installed = false, MOD_DIR = g_currentModDirectory }
 local U = ServerRulesBoardMenu
 local B = ServerRulesBoard
 local F = ServerRulesBoardFields
-local TABS = { "todo", "fields", "factories", "stables", "extra", "server" }
+local TABS = { "todo", "fields", "factories", "stables", "extra", "server", "help" }
 local EXTRA = 5             -- the tab another mod may fill (hidden without one)
 local ROW_TYPES = { text = true, header = true, row = true, three = true }
 
@@ -33,6 +33,7 @@ function U.model(records)
                 m.sideGoals = m.sideGoals or {}
                 m.sideGoals[#m.sideGoals + 1] = side
             end
+        elseif k == "H" then m.guide = ServerRulesGuide.fromRecord(x)
         elseif k == "Y" then m.common = ServerRulesBoardCommon.fromRecord(x)
         elseif k == "W" and last ~= nil then
             last.x, last.z = tonumber(x[2]), tonumber(x[3])
@@ -255,6 +256,8 @@ function U.entries(tab, model)
         local _, extra = U.extraTab(g_currentMission:getFarmId())
         return extra or {}
     end
+    -- the help stays readable when the board is switched off on the server
+    if tab == "help" then return ServerRulesGuide.entries(model) end
     if model.disabled then
         entry({ title = T("sr_board_disabled"), status = "", rows = { { "text", T("sr_board_disabled") } } })
         return list
@@ -744,7 +747,7 @@ local function createFrame()
     frame.name = "srBoardFrame"
     frame.srTab, frame.srEntries, frame.srRows, frame.srSelected = 1, {}, {}, 1
     frame.srButtons = { { inputAction = InputAction.MENU_BACK } }
-    frame.srVisible = { 1, 2, 3, 4, 6 }     -- tabs shown, in the order of the paging arrows
+    frame.srVisible = { 1, 2, 3, 4, 6, 7 }     -- tabs shown, in the order of the paging arrows
     frame.srExtraApi = 1
 
     local function farmId()
@@ -872,6 +875,7 @@ local function createFrame()
     function cls:onClickTab4() self:srSetTab(4) end
     function cls:onClickTab5() self:srSetTab(5) end
     function cls:onClickTab6() self:srSetTab(6) end
+    function cls:onClickTab7() self:srSetTab(7) end
     function cls:updateSubCategoryPages(state)
         local i = tonumber(state) or 1
         if self.subCategoryPaging.getState ~= nil then i = self.subCategoryPaging:getState() or i end

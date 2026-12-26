@@ -31,7 +31,7 @@ local COUNTS = { "wood", "products", "milk", "stock", "bales", "jobs", "forest" 
 
 function G.reset()
     -- farmId -> { month, kind, target, progress, reward, done, wins, streak, sales, salesMonth, prevSales, bought,
-    --             extraMonth, extra = { { kind, target, progress, reward, done } }, sonderJahr, countMonth, count, jobKinds }
+    --             boughtOld, stockOld (animals bought the month before), extraMonth, extra = { { kind, target, progress, reward, done } }, sonderJahr, countMonth, count, jobKinds }
     G.farms = {}
 end
 G.reset()
@@ -203,6 +203,12 @@ function G.refresh(g)
     end
 end
 
+---New month of the sales: animals bought last month and not yet paid for by sales go along, for one month only
+local function carried(g, month)
+    if g.salesMonth == month then return g.bought or 0, g.boughtOld or 0 end
+    return 0, g.salesMonth == month - 1 and g.bought or 0
+end
+
 ---The farm with the counters of the current month
 local function tally(farmId)
     local g = G.farms[farmId]
@@ -212,6 +218,8 @@ local function tally(farmId)
     end
     local month = G.month()
     if g.count == nil or g.countMonth ~= month then
+        -- animals bought last month and not sold again still count against the animal goal
+        g.stockOld = g.count ~= nil and month ~= nil and g.countMonth == month - 1 and math.max(0, -g.count.stock) or 0
         g.count, g.jobKinds, g.countMonth = {}, {}, month
         for _, name in ipairs(COUNTS) do g.count[name] = 0 end
     end
@@ -234,13 +242,14 @@ function G.next(farmId, old, snap, month)
     -- something may have been sold in the new month before the first look at the farm
     local lastSales, sales = old.sales, 0
     if old.salesMonth == month then lastSales, sales = old.prevSales, old.sales end
+    local bought, boughtOld = carried(old, month)
     local options = G.options(farmId, snap, lastSales)
     local kind = pick(options, old.kind)
     local goal = kind ~= nil and options[kind] or { 0, 0 }
     local g = {
         month = month, kind = kind, target = goal[1], reward = goal[2], progress = kind == "sales" and sales or 0, done = false,
         wins = old.wins or 0, sales = sales, salesMonth = month, prevSales = lastSales or 0,
-        bought = old.salesMonth == month and old.bought or 0,
+        bought = bought, boughtOld = boughtOld, stockOld = old.stockOld,
         streak = old.done and old.month == month - 1 and old.streak or 0, -- months in a row
         extraMonth = old.extraMonth, extra = old.extra, sonderJahr = old.sonderJahr,
         countMonth = old.countMonth, count = old.count, jobKinds = old.jobKinds,
@@ -264,13 +273,21 @@ function G.title(kind, target)
 end
 
 ---Text of the one message for all new goals: { "sr_goal_newAll", "kind:target", ... }
+-- One line without a break on the screen: the title of a single goal, else only their number.
 function G.newText(message)
-    local titles = {}
+    local titles, special = {}, false
     for i = 2, #message do
         local kind, target = string.match(message[i], "^(%a+):(%d+)$")
-        if kind ~= nil then titles[#titles + 1] = G.title(kind, tonumber(target)) end
+        if kind ~= nil then
+            titles[#titles + 1] = G.title(kind, tonumber(target))
+            special = special or G.SIDE[kind] ~= nil and G.SIDE[kind].special == true
+        end
     end
-    return T("sr_goal_newAll", table.concat(titles, ", "))
+    if #titles == 1 then
+        local text = T("sr_goal_newOne", titles[1])
+        return B.textLength(text) <= B.NOTICE_MAX and text or titles[1]
+    end
+    return T(special and "sr_goal_newManySpecial" or "sr_goal_newMany", tostring(#titles))
 end
 
 ---Server, every look at the farm: new month, progress, bonus. Returns the messages for the farm.
@@ -281,6 +298,7 @@ function G.update(farmId, snap)
     local function reward(x)
         x.done, x.progress = true, x.target
         G.pay(farmId, x.reward)
+        ServerRulesGuide.mark(farmId, "g")
         out[#out + 1] = { "sr_goal_done", D.thousands(x.reward) }
     end
     local function settle()
@@ -334,18 +352,29 @@ function G.onMoney(farm, amount, moneyType)
     local farmId = farm.farmId
     if not B.isRealFarm(farmId) then return end
     local g = tally(farmId)
+    if amount > 0 and statistic ~= "soldAnimals" then ServerRulesGuide.mark(farmId, "s") end
     local by = COUNT_BY[statistic]
     if by ~= nil then
-        g.count[by] = g.count[by] + amount
+        local counted = amount
+        if statistic == "soldAnimals" then
+            local old = math.min(g.stockOld or 0, amount)
+            g.stockOld, counted = (g.stockOld or 0) - old, amount - old
+        end
+        g.count[by] = g.count[by] + counted
         G.refresh(g)
     end
     local month = G.month()
-    if g.salesMonth ~= month then g.prevSales, g.sales, g.salesMonth, g.bought = g.sales or 0, 0, month, 0 end
+    if g.salesMonth ~= month then
+        g.bought, g.boughtOld = carried(g, month)
+        g.prevSales, g.sales, g.salesMonth = g.sales or 0, 0, month
+    end
     -- bought = animals bought this month that no sale has paid for yet: the next sales cover them first
     if amount < 0 then
         local covered = math.min(g.sales or 0, -amount)
         g.bought, amount = (g.bought or 0) - amount - covered, -covered
     else
+        local old = math.min(g.boughtOld or 0, amount)
+        g.boughtOld, amount = (g.boughtOld or 0) - old, amount - old
         local covered = math.min(g.bought or 0, amount)
         g.bought, amount = (g.bought or 0) - covered, amount - covered
     end
@@ -362,6 +391,7 @@ function G.onMissionFinished(mission, finishState)
     if mission.farmId ~= nil and B.isRealFarm(mission.farmId) then
         local t = tally(mission.farmId)
         t.count.jobs = t.count.jobs + 1
+        ServerRulesGuide.mark(mission.farmId, "j")
         local name = missionType(mission)
         if name ~= nil then
             t.jobKinds[name] = true
@@ -378,6 +408,7 @@ function G.onFarmDeleted(farmId)
     if farmId == nil then return end
     G.farms[farmId], B.custom[farmId], B.claims[farmId], B.farms[farmId], B.fieldStates[farmId] = nil, nil, nil, nil, nil
     ServerRulesBoardCommon.onFarmDeleted(farmId)
+    ServerRulesGuide.onFarmDeleted(farmId)
 end
 
 function G.install()
@@ -402,7 +433,7 @@ end
 ---------------------------------------------------------------------------------------------------
 -- savegame (inside serverRules-board.xml)
 
-local INTS = { "month", "target", "reward", "wins", "streak", "salesMonth", "bought" }
+local INTS = { "month", "target", "reward", "wins", "streak", "salesMonth", "bought", "boughtOld", "stockOld" }
 
 function G.save(xml, root)
     local n = 0
@@ -518,5 +549,6 @@ function G.entry(g)
     rows[#rows + 1] = { "text", T(g.done and "sr_goal_help_done" or "sr_goal_help_" .. g.kind) }
     if not g.done then rows[#rows + 1] = { "text", T("sr_goal_help") } end
     rows[#rows + 1] = { "text", T("sr_goal_who") }
+    if ServerRulesGuide.has("hw") then rows[#rows + 1] = { "text", T("sr_goal_whoHw") } end
     return { key = g.side and "goal:" .. g.kind or "goal", title = G.title(g.kind, g.target), status = state, color = g.done and "good" or nil, rows = rows }
 end

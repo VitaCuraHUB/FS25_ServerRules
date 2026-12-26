@@ -231,7 +231,7 @@ local f = G.farms[1]
 check("old savegame gets side goals at once", #m1 == 1 and m1[1][1] == "sr_goal_newAll" and #m1[1] == 3 and #f.extra == 2)
 check("running main goal stays", f.target == 90000 and f.reward == 4500 and f.progress == 100)
 check("only once", #G.update(1, rich) == 0)
-check("one text for all goals", G.newText(m1[1]):find("sr_goal_newAll") ~= nil)
+check("one text for all goals", G.newText(m1[1]):find("sr_goal_newMany") ~= nil)
 
 -- counting and paying, two farms apart
 env.currentPeriod = 11
