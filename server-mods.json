@@ -3,9 +3,9 @@
     "mods":  [
                  {
                      "datei":  "FS25_ServerRules.zip",
-                     "version":  "0.25.0.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_ServerRules/releases/download/v0.25.0/FS25_ServerRules.zip",
-                     "sha256":  "89F5C9DA685F29F2E0488C69C6BB7B247E535FD4C4D4BCBF3BB81CE7F4571455"
+                     "version":  "0.26.0.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_ServerRules/releases/download/v0.26.0/FS25_ServerRules.zip",
+                     "sha256":  "A3A1C654BB5479DDA10958484F6F3FC97C72698A4880A8E6F9097116C4C87C6E"
                  },
                  {
                      "datei":  "FS25_Auftragsketten.zip",
@@ -15,15 +15,15 @@
                  },
                  {
                      "datei":  "FS25_Hofwirtschaft.zip",
-                     "version":  "1.5.3.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_Hofwirtschaft/releases/download/v1.5.3/FS25_Hofwirtschaft.zip",
-                     "sha256":  "AFFDE330FA4D6448EFE75E8676B27A73911CE31B48B2FD43CB296542BA837858"
+                     "version":  "1.6.0.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_Hofwirtschaft/releases/download/v1.6.0/FS25_Hofwirtschaft.zip",
+                     "sha256":  "4CAFD3CEECA3AEFFD0E7821C2ADB8BD37947F55D03B806F133B89915DB4E938F"
                  },
                  {
                      "datei":  "FS25_Hofmarke.zip",
-                     "version":  "1.0.1.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_Hofmarke/releases/download/v1.0.1/FS25_Hofmarke.zip",
-                     "sha256":  "8BE46A6C0AA3D1F136C65B628CE336839D3E84A134FB145F475A4BA62665DFE1"
+                     "version":  "1.1.0.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_Hofmarke/releases/download/v1.1.0/FS25_Hofmarke.zip",
+                     "sha256":  "9DBFF42F819F81174DA203D0F9F2E0689BBB26C80E8C01E9C405FDF64B655F73"
                  },
                  {
                      "datei":  "FS25_AutoDrive.zip",
