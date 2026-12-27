@@ -216,34 +216,6 @@ check("dialog sets the search", N.query == "Wolle")
 asked("", true)
 check("empty search clears it", N.query == nil)
 
--- the three lines
-local function lines(records) return C.nextLines(U.model(records), 1) end
-check("farm without anything: no lines", #lines({}) == 0)
-local model = U.model({
-    { "F", "1", "7", "1.00", "3", "ready", "100", "0", "2", "", "harvest" },
-    { "T", "a:f:1:harvest", "field", "", "0", "0", "", "7", "harvest", "3" },
-    { "S", "Kuhstall", "3", "20", "0", "100", "100", "food", "s1" }, { "W", "100", "200" },
-})
-local three = C.nextLines(model, 1)
-check("three lines: field, animals, together", #three == 3 and three[1].key == "next:acker" and three[2].key == "next:stall" and three[3].key == "next:both")
-check("field work first, with the map", three[1].status == "sr_board_fieldName: sr_board_job_harvest" and three[1].field == "7")
-check("the text line is left out when it only repeats the status", #three[1].rows == 0 and #three[2].rows == 0 and #three[3].rows == 0)
-check("stable that needs something, with the place", three[2].status == "Kuhstall: sr_board_lacks" and three[2].x == 100 and three[2].z == 200)
-check("no goal: take a contract together", three[3].status == "sr_next_offers")
-local goal = U.model({ { "Z", "missions", "3", "1", "4500", "0", "0", "0" } })
-check("goal of the farm together", C.nextLines(goal, 1)[3].status == "sr_goal_missions")
-ServerRulesRecipes.LIST = {}
-ServerRulesRecipes.OWN = {}
-files = {}
-world({})
-local quiet = C.nextLines(U.model({ { "F", "1", "7", "1.00", "3", "grow", "100", "0", "2", "", "" } }), 1)
-check("growing field: wait", quiet[1].status == "sr_next_wait" and quiet[2].status == "sr_next_animals")
-local top = U.entries("todo", model)
-check("lines on top of to do", top[1].title == "sr_next_group" and top[2].key == "next:acker" and top[4].key == "next:both")
-local map = false
-for _, b in ipairs(U.buttons("todo", top[2], false, model)) do map = map or b.id == "map" end
-check("line can be shown on the map", map)
-
 -- review: blanks around the search word, several ways to the same good, buildings the server hides
 g_dedicatedServer = nil
 files = {}

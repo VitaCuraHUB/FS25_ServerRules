@@ -35,6 +35,8 @@ function B.reset()
     B.source = nil
     B.clientState = nil
     B.onClientState = nil
+    B.claimMonth = nil
+    if ServerRulesToday ~= nil then ServerRulesToday.reset() end
     if ServerRulesBoardGoal ~= nil then ServerRulesBoardGoal.reset() end
     if ServerRulesBoardCommon ~= nil then ServerRulesBoardCommon.reset() end
     if ServerRulesGuide ~= nil then ServerRulesGuide.reset() end
@@ -146,6 +148,23 @@ local function taskExists(farmId, id)
     return false
 end
 
+-- rows of other mods on "Heute" (keys with "hof:"): taken on without a check, gone with the month
+B.MAX_FOREIGN = 50
+local function isForeign(id) return type(id) == "string" and id:sub(1, 4) == "hof:" end
+
+function B.dropMonthClaims()
+    local month = ServerRulesBoardGoal ~= nil and ServerRulesBoardGoal.month() or nil
+    if month == nil then return end
+    if B.claimMonth ~= nil and month ~= B.claimMonth then
+        for _, claims in pairs(B.claims) do
+            for id in pairs(claims) do
+                if isForeign(id) then claims[id] = nil end
+            end
+        end
+    end
+    B.claimMonth = month
+end
+
 function B.mayEdit(user, task)
     return user.admin or user.manager or user.uid == task.creator
 end
@@ -175,6 +194,16 @@ function B.runAction(user, action, id, text)
         own[#own + 1] = { id = "c:" .. B.nextId, text = text, creator = user.uid, creatorName = user.name }
         B.nextId = B.nextId + 1
         B.custom[farmId] = own
+    elseif action == "claim" and isForeign(id) then
+        B.dropMonthClaims()
+        local n = 0
+        for other in pairs(claims) do
+            if isForeign(other) then n = n + 1 end
+        end
+        if claims[id] ~= nil or #id > 200 or n >= B.MAX_FOREIGN then return false, "taken" end
+        claims[id] = { uid = user.uid, name = user.name }
+        text = B.cleanText(text) -- the title as the player reads it
+        if text ~= "" then notice = { "sr_board_note_claim", user.name, text } end
     elseif action == "claim" then
         if not taskExists(farmId, id) or claims[id] ~= nil then return false, "taken" end
         claims[id] = { uid = user.uid, name = user.name }
@@ -224,9 +253,12 @@ function B.records(farmId, user)
     local common = ServerRulesBoardCommon.record(farmId)
     if common ~= nil then add(unpack(common)) end
     add(ServerRulesGuide.record(farmId))
-    for _, t in ipairs(B.custom[farmId] or {}) do
-        task(t.id, "own", { t.text }, t.creatorName, B.mayEdit(user, t))
+    local foreign = {}
+    for id in pairs(claims) do
+        if isForeign(id) then foreign[#foreign + 1] = id end
     end
+    table.sort(foreign)
+    for _, id in ipairs(foreign) do add("A", id, claims[id].name, claims[id].uid == user.uid and "1" or "0") end
     for _, t in ipairs(snap.auto or {}) do
         task(t.id, t.key, t.args, "", false)
         place(t.pos)
@@ -316,6 +348,7 @@ end
 function B.setClientState(farmId, records)
     B.clientState = { farmId = farmId, records = records }
     if B.onClientState ~= nil then pcall(B.onClientState) end
+    if ServerRulesToday ~= nil then pcall(ServerRulesToday.neu, "sr") end
 end
 
 -- message = { key, args... }
@@ -374,6 +407,11 @@ function B.showNotice(message)
     local text = key == "sr_goal_newAll" and ServerRulesBoardGoal.newText(message)
         or B.fitNotice(function(a) return ServerRulesBoardData.text(key, unpack(a)) end, args)
     local kind = FSBaseMission ~= nil and FSBaseMission.INGAME_NOTIFICATION_INFO or 1
+    -- everything goes to the post; only some of it is shown right away
+    if ServerRulesToday ~= nil then
+        if not ServerRulesToday.notice(message, text) then return end
+        if message[1] == "sr_board_warn_stable" then kind = FSBaseMission ~= nil and FSBaseMission.INGAME_NOTIFICATION_CRITICAL or 1 end
+    end
     g_currentMission:addIngameNotification(kind, text)
 end
 
@@ -411,7 +449,7 @@ function B.refreshFarm(farmId, users)
     B.farms[farmId] = snap
     -- claims of vanished automatic tasks
     for id in pairs(B.claims[farmId] or {}) do
-        if not taskExists(farmId, id) then B.claims[farmId][id] = nil end
+        if not isForeign(id) and not taskExists(farmId, id) then B.claims[farmId][id] = nil end
     end
     local messages = B.warnings(snap.buildings, B.clock)
     B.fieldStates[farmId] = B.fieldStates[farmId] or {}
@@ -439,6 +477,7 @@ end
 local function step(dt)
     B.clock = B.clock + dt
     B.timer = B.timer + dt
+    B.dropMonthClaims()
     if #B.queue > 0 then
         local farmId = table.remove(B.queue)
         B.refreshFarm(farmId)
@@ -464,6 +503,13 @@ local function step(dt)
 end
 
 function B.update(dt)
+    if g_dedicatedServer == nil and ServerRulesToday ~= nil then
+        local ok, err = pcall(ServerRulesToday.update, dt or 0)
+        if not ok and not B.todayWarned then
+            B.todayWarned = true
+            log("Unser Hof: Meldungen: %s", tostring(err))
+        end
+    end
     if g_server == nil or B.failed or not B.settings().enabled then return end
     B.guard("update", step, dt or 0)
 end
@@ -603,8 +649,11 @@ function B.onMissionLoaded()
         pcall(ServerRulesBoardGoal.install)
     end
     if g_client ~= nil and g_dedicatedServer == nil and ServerRulesBoardMenu ~= nil then
+        if ServerRulesToday ~= nil then ServerRulesToday.register() end
         local ok, err = pcall(ServerRulesBoardMenu.install)
         if not ok then log("Unser Hof: Menueseite fehlt: %s", tostring(err)) end
+        -- tells the other mods that the page "Heute" is there
+        if ok and err and ServerRulesToday ~= nil then ServerRulesToday.menu().wirt = 1 end
         g_currentMission.hofOffen = g_currentMission.hofOffen or {}
         g_currentMission.hofOffen.serverRules = ServerRulesBoardMenu.offen
         if ServerRulesHeute ~= nil then

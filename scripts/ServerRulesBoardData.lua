@@ -341,7 +341,12 @@ function D.collect(farmId)
         if mission.status ~= MissionStatus.RUNNING and mission.status ~= MissionStatus.PREPARING then return end
         local title, field, done = D.mission(mission)
         pos = D.posOf(mission)
-        task("a:m:" .. idOf(mission, i), "mission", title, title, field, done, D.endsToday(mission) and "1" or "0")
+        local ask, chain = g_currentMission.akIsContractMission, false
+        if ask ~= nil then
+            local ok, own = pcall(ask, mission)
+            chain = ok and own == true
+        end
+        task("a:m:" .. idOf(mission, i), "mission", title, title, field, done, D.endsToday(mission) and "1" or "0", chain and "1" or "0")
     end)
     -- the farm's own fields
     pos = nil

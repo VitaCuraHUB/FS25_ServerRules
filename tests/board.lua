@@ -77,15 +77,19 @@ check("notice roundtrip", #stream == 0 and n.message[2] == "a")
 local model = ServerRulesBoardMenu.model(back.records)
 check("model", #model.productions == 1 and #model.stables == 1 and #model.tasks >= 3)
 local todo = ServerRulesBoardMenu.entries("todo", model)
-check("todo groups", todo[1].header == true and todo[2].task ~= nil)
+check("todo groups", todo[1].header == true and todo[1].title == "sr_today_muss")
 for _, tab in ipairs({"factories", "stables", "server"}) do
     check("entries " .. tab, #ServerRulesBoardMenu.entries(tab, model) >= 1)
 end
-local own
-for _, e in ipairs(todo) do if e.task ~= nil and e.task.own then own = e end end
+local first
+for _, e in ipairs(todo) do
+    if e.task ~= nil and e.task.key == "input" then first = e end
+    check("no own tasks on the page", e.task == nil or not e.task.own)
+end
 local ids = {}
-for _, b in ipairs(ServerRulesBoardMenu.buttons("todo", own, false, model)) do ids[b.id] = true end
-check("buttons", ids.claim and ids.add and ids.done and ids.delete)
+for _, b in ipairs(ServerRulesBoardMenu.buttons("todo", first, false, model)) do ids[b.id] = b end
+check("buttons: take it on, map, go there; no own task", ids.claim == nil and ids.action ~= nil and ids.action.text == "sr_board_btn_claim"
+    and ids.add == nil and ids.done == nil and ids.delete == nil)
 check("wrap", #ServerRulesBoardMenu.wrap({{"text", "aaa bbb ccc"}}, 7) == 2)
 
 -- save / load
@@ -224,7 +228,7 @@ do
     local ids = {}
     for _, b in ipairs(U.buttons("todo", food, false, m)) do ids[b.id] = b end
     check("map button", ids.map ~= nil)
-    for _, b in ipairs(U.buttons("todo", {task = {id = 1, own = true, edit = true, claimedBy = ""}}, false, m)) do check("own task without a place: no map button", b.id ~= "map") end
+    for _, b in ipairs(U.buttons("todo", {today = {key = "hof:x", blatt = {}, mehr = {}}, block = "dorf"}, false, m)) do check("row without a place: no map button", b.id ~= "map") end
     local near, far = {getWorldPosition = function() return 110, -40 end}, {getWorldPosition = function() return 170, -40 end}
     STABLE.spec_hotspots = {mapHotspots = {far, near}}
     g_currentMission.setMapTargetHotspot = function(self, h) self.currentMapTargetHotspot = h end

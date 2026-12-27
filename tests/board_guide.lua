@@ -27,7 +27,7 @@ H.update(1, {})
 local e, list = steps()
 check("empty farm: one of six", e ~= nil and #e.rows == 6 and e.rows[1][5] == "good" and e.rows[2][5] == nil and e.rows[5][5] == nil)
 check("first steps on top", list[2] == e)
-check("all entries with the other mods", #list == 4 + 1 + 4 + 14 + #H.TERMS and #H.QUESTIONS == 14 and #H.TERMS == 16 and #H.NEW == 12)
+check("all entries with the other mods", #list == 4 + 1 + 4 + 14 + #H.TERMS + 3 and #H.QUESTIONS == 14 and #H.TERMS == 16 and #H.NEW == 12)
 do
     g_modIsLoaded.FS25_Hofmarke = true
     local _, with = steps()
@@ -44,7 +44,7 @@ G.farms[1].wins = 1
 env.currentPeriod = 7
 H.update(1, { fields = { { fruit = 3 } } })
 e, list = steps()
-check("full farm: all done, at the end", e.color == "good" and e.title == "sr_guide_stepsDone" and list[#list] == e)
+check("full farm: all done, at the end", e.color == "good" and e.title == "sr_guide_stepsDone" and list[#list - 3] == e)
 env.currentPeriod = 8
 G.farms[1] = nil
 H.update(1, {})
@@ -64,11 +64,11 @@ check("running farm: goal and month known at once", f.g and f.m and not f.j and 
 g_currentMission.missionInfo.savegameDirectory = old.dir
 farmId = 0
 e, list = steps()
-check("no farm: no first steps", e == nil and #list == 3 + 4 + 14 + #H.TERMS)
+check("no farm: no first steps", e == nil and #list == 3 + 4 + 14 + #H.TERMS + 3)
 farmId = 1
 g_modIsLoaded = {}
 e, list = steps()
-check("without the other mods", #list == 3 + 4 + 5 + 2 + 2 and e.rows[2][3] == "sr_guide_p_jobGame")
+check("without the other mods", #list == 3 + 4 + 5 + 2 + 2 + 3 and e.rows[2][3] == "sr_guide_p_jobGame")
 
 local bad = {}
 for _, lang in ipairs({ "de", "en" }) do
@@ -105,6 +105,13 @@ end
 -- notifications are one line on the screen
 local shown
 g_currentMission.addIngameNotification = function(_, _, text) shown = text end
+-- every message ends in the post, shown right away or not
+local notice = B.showNotice
+local function toPost(message)
+    ServerRulesToday.reset()
+    notice(message)
+    shown = ServerRulesToday.post[1] ~= nil and ServerRulesToday.post[1].text or nil
+end
 local long = string.rep("M\195\164hdrescherhalle ", 5)
 local keys = { "sr_board_note_claim", "sr_board_note_done", "sr_board_warn_prod", "sr_board_warn_stable", "sr_board_warn_many", "sr_board_warn_ready",
     "sr_goal_done", "sr_common_done", "sr_common_doneOthers" }
@@ -129,7 +136,7 @@ for _, lang in ipairs({ "de", "en" }) do
         return out
     end
     for _, key in ipairs(keys) do
-        B.showNotice({ key, unpack(args(key)) }); measure(key)
+        toPost({ key, unpack(args(key)) }); measure(key)
     end
     for _, key in ipairs(roles) do
         local use = t["sr_" .. key .. "Short"] ~= nil and "sr_" .. key .. "Short" or "sr_" .. key
@@ -140,22 +147,23 @@ for _, lang in ipairs({ "de", "en" }) do
     end
     for _, m in ipairs({ { "sr_goal_new_missions", "5", "10.000" }, { "sr_goal_new_sales", "400.000", "20.000" }, { "sr_goal_new_factories", "99", "10.000" },
         { "sr_common_new_sales", "9.999.000", "200.000" }, { "sr_common_new_missions", "99", "200.000" } }) do
-        B.showNotice(m); measure(m[1])
+        toPost(m); measure(m[1])
     end
     local kinds = { "sales", "missions", "factories" }
     for kind in pairs(G.SIDE) do kinds[#kinds + 1] = kind end
     for _, kind in ipairs(kinds) do
-        B.showNotice({ "sr_goal_newAll", kind .. ":400000" }); measure(kind)
-        B.showNotice({ "sr_goal_newAll", kind .. ":400000", "wood:5000", "winterwood:12000" }); measure(kind)
+        toPost({ "sr_goal_newAll", kind .. ":400000" }); measure(kind)
+        toPost({ "sr_goal_newAll", kind .. ":400000", "wood:5000", "winterwood:12000" }); measure(kind)
     end
     shown = string.format(t.sr_noticeFarms, 30, 30) .. " " .. t.sr_noticeMarked
     measure("noticeFarms")
     check(lang .. " notifications fit: " .. table.concat(over, ", "), worst > 40 and #over == 0)
-    B.showNotice({ "sr_goal_newAll", "sales:25000", "wood:5000", "forest:1" })
+    toPost({ "sr_goal_newAll", "sales:25000", "wood:5000", "forest:1" })
     check(lang .. " number of goals", shown:find("^3 ") ~= nil)
-    B.showNotice({ "sr_goal_newAll", "sales:25000", "winterwood:12000" })
+    toPost({ "sr_goal_newAll", "sales:25000", "winterwood:12000" })
     check(lang .. " special task named", shown == string.format(t.sr_goal_newManySpecial, "2"))
 end
+ServerRulesToday.reset()
 g_i18n = old.i18n
 
 -- animals bought and sold in the next month are no sale; only for one month

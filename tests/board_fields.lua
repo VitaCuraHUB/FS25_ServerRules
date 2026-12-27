@@ -122,13 +122,19 @@ check("field buttons", ids.release ~= nil and ids.map ~= nil and ids.add == nil)
 local todo = U.entries("todo", model)
 local onTodo = nil
 for _, x in ipairs(todo) do if x.field == "7" then onTodo = x end end
-check("field on to do", onTodo ~= nil and onTodo.task.key == "field")
+check("field on to do", onTodo == nil or onTodo.task.key == "field")
 
--- many fields: the most urgent ones only
-local many = { tasks = {}, fields = {}, productions = {}, stables = {}, rules = {} }
+-- many fields: what is ripe is listed, care is one grey line
+local many = { tasks = {}, fields = {}, productions = {}, stables = {}, rules = {}, claims = {} }
 for i = 1, 12 do many.tasks[i] = { id = "a:f:" .. i .. ":till", key = "field", claimedBy = "", args = { tostring(i), i == 12 and "harvest" or i == 11 and "fert" or "till", "1" } } end
 todo = U.entries("todo", many)
-check("to do: harvest first, capped, rest mentioned", todo[2].field == "12" and #todo == 1 + F.MAX_TODO + 1 and string.find(todo[#todo].title, "sr_board_moreFields") ~= nil)
+local ripe, hint, single = nil, nil, 0
+for _, x in ipairs(todo) do
+    if x.field ~= nil then ripe, single = x, single + 1 end
+    if x.key == "hof:sr:hinweis:felder" then hint = x end
+end
+check("ripe field on its own, care never", single == 1 and ripe.field == "12" and ripe.block == "lohnt")
+check("care of ten fields in one grey line", hint ~= nil and hint.block == "lang" and string.find(hint.title, "sr_today_hints", 1, true) ~= nil and #hint.today.mehr == 10)
 
 -- message when fields turn ripe
 local known = {}
@@ -191,7 +197,9 @@ do
     s = F.sources("10", mo, "Muehle")
     check("wheat: silo and the ripe field, not the withered one", #s == 2 and s[1].name == "Hofsilo" and s[2].text == "sr_board_fstate_ready")
     local found = false
-    for _, r in ipairs(U.entries("todo", mo)[2].rows) do if r[2] == "Muehle" then found = true end end
+    for _, x in ipairs(U.entries("todo", mo)) do
+        for _, r in ipairs(x.rows or {}) do if x.key == "hof:sr:x" and r[2] == "Muehle" then found = true end end
+    end
     check("task names the source", found)
     found = false
     for _, r in ipairs(U.entries("factories", mo)[1].rows) do if r[1] == "text" and string.find(r[2], "sr_board_getFrom") ~= nil then found = true end end

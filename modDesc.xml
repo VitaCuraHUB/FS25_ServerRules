@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <modDesc descVersion="114">
     <author>FS25_ServerRules contributors</author>
-    <version>0.26.0.0</version>
+    <version>0.27.0.0</version>
     <title>
         <en>Server Rules: Balance and Roles</en>
         <de>Server-Regeln: Balance und Rollen</de>
@@ -17,7 +17,7 @@ Roles per farm with purchase, contract, loan and selling rules.
 
 Items can be taken off the shop, storages of buildings limited and income per hour changed. Goods in a storage are never lost.
 
-Menu page Our Farm: shared task list, fields, factories, animals, goals of the month and server rules.]]></en>
+Menu page Farm: what is up today, fields, animals, factories, goals of the month and help.]]></en>
         <de><![CDATA[Admin-Werkzeug für Dedicated Server. Alle Werte kommen aus einer Einstellungsdatei auf dem Server (modSettings/FS25_ServerRules/serverRules.xml) und werden beim Beitritt an alle Spieler geschickt. Spieler koennen sie nicht aendern.
 
 Stufe 1: Shoppreise und täglicher Unterhalt aller Kaufobjekte (Fahrzeuge, Geräte, Gebäude, Handwerkzeuge) - je Artikel, Mod, Kategorie oder Marke, als fester Wert oder Faktor. Aufpreise für Ausstattungen werden anteilig mitgerechnet. Aenderungen an der Datei uebernimmt der Server im laufenden Spiel.
@@ -28,7 +28,7 @@ Rollen je Hof mit Regeln für Kaufen, Aufträge, Kredite und Verkauf.
 
 Artikel lassen sich aus dem Shop nehmen, Lager von Gebäuden begrenzen und Einnahmen je Stunde ändern. Eingelagerte Waren gehen dabei nie verloren.
 
-Seite Unser Hof im Spielmenü: gemeinsame Aufgabenliste, Felder, Betriebe, Tiere, Monatsziele und Server-Regeln.]]></de>
+Seite Hof im Spielmenü: was heute los ist, Felder, Tiere, Betriebe, Monatsziele und Hilfe.]]></de>
     </description>
     <iconFilename>icon_serverRules.dds</iconFilename>
     <multiplayer supported="true"/>
@@ -75,6 +75,7 @@ Seite Unser Hof im Spielmenü: gemeinsame Aufgabenliste, Felder, Betriebe, Tiere
         <sourceFile filename="scripts/ServerRulesBoardRecipes.lua"/>
         <sourceFile filename="scripts/ServerRulesBoardChains.lua"/>
         <sourceFile filename="scripts/ServerRulesGuide.lua"/>
+        <sourceFile filename="scripts/ServerRulesToday.lua"/>
         <sourceFile filename="scripts/ServerRulesBoardMenu.lua"/>
         <sourceFile filename="scripts/ServerRulesHeute.lua"/>
         <sourceFile filename="scripts/ServerRulesMain.lua"/>

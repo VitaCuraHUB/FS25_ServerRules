@@ -152,7 +152,7 @@ small server that means somebody always has to log in as admin. Three switches (
   without the mod), a member who has no rights at that moment counts as new and gets the rights once - even if a manager
   had taken them away before. While the switch is off, changes of already known members are still recorded.
 - `found`: a player without a farm is asked once after loading whether to found an own farm ("Hof <player name>"), and
-  finds the same as a button on the page *Unser Hof*. One farm per person, at most `maxFarms` farms on the server.
+  finds the same as a button on the page *Farm*. One farm per person, at most `maxFarms` farms on the server.
 
 Everything is decided on the server from the player's connection; the player's game can only ask or request. Who has
 already joined (with which rights) and who founded which farm is saved with the savegame
@@ -391,21 +391,23 @@ player has not moved the window himself, his game moves it once to the free plac
 Courseplay's files stay untouched; it saves the new place like a place chosen by the player. Switch it off with
 `<courseplay moveInfoWindow="false"/>`.
 
-### Menu page "Our farm" (0.18.0)
+### Menu page "Farm" (0.18.0, reworked in 0.27.0)
 
 A page in the game menu for the whole farm, for every player:
 
-- **To do:** the server finds open work by itself (goods missing or store full in a production, feed,
-  water or straw running low, products to collect, vehicles with little fuel or in need of repair, field work,
-  accepted contracts). Players can add their own tasks.
-  "I'll do it" shows the others who takes care of it.
+- **Today:** one list in blocks: *must do before sleeping* (stables that lack something, contracts that end today),
+  *worth it* (goods missing or store full in a production, products to collect, vehicles with little fuel or damage,
+  ripe fields, accepted contracts), *bonus* (goals of the month), *in the long run* and *mail* (the messages of this
+  session). "I'll do it" shows the others who takes care of it, until the month changes. Own tasks are no longer shown;
+  old ones stay in the savegame file.
 - **Fields:** state, next step (harvest, plow, lime, sow, weeds, stones ...), usual harvest time and which crops can
   be sown this month, with a hint which of your factories needs them. A message tells you when a field is ripe.
 - **Factories** and **Animals:** state, stock, how long the goods last and what a building can make. If something
   is missing, the page says where the farm gets it: own factory, silo or field. If a factory takes goods from a silo next
   to it (only buildings that the game connects with silo extensions do), the page shows its own storage, each silo and the
   sum, and how long the sum lasts.
-- **Server:** who is online, roles and what the server changes.
+- **Help:** first steps, "Where do I find what?", who is online and what the server changes.
+- **Server** (admins only): roles, reload the rules, level ground.
 - "Show on map" opens the map page of the menu at the place and marks it (fields, buildings, animals, vehicles, contracts);
   "Remove marker" takes the mark away.
 - **Goal of the month:** one small goal for each farm, picked by the server (finish contracts, sell goods, have factories
@@ -417,6 +419,30 @@ A page in the game menu for the whole farm, for every player:
 
 Tasks and goals are saved in the savegame (`serverRules-board.xml`). Switches in the settings file:
 `<board enabled="true" warnings="true" goals="true"/>` (`goals` switches both goals).
+
+### One list "Today" for all mods (0.27.0)
+
+The tab "To do" is now "Today". After joining and at the start of a month one short message sums it up; single
+messages are collected in the mail. Other mods add their lines through `g_currentMission.hofMenu` (api 1, player PC):
+
+```lua
+g_currentMission.hofMenu = g_currentMission.hofMenu or { api = 1, heute = {}, ziel = {}, feld = {}, hoerer = {} }
+local h = g_currentMission.hofMenu
+h.heute = h.heute or {} -- same for ziel, feld, hoerer
+h.heute.mymod = function(farmId)   -- nil = not ready yet, {} = nothing
+    return { { key = "hof:mymod:1", block = "lohnt",   -- "muss", "lohnt", "dorf", "lang", "post"
+        revier = "feld",           -- "feld", "tiere", "beide"
+        text = "...", rechts = "2 000", ort = "Page, tab",
+        blatt = { { "What", "..." } }, x = 0, z = 0, ziel = "mymodPage", wer = nil,
+        aktion = { text = "...", disabled = false, run = function() end } } }
+end
+h.ziel.mymodPage = function() end                -- "Go there"
+h.feld.mymod = function(farmId, field) return {} end  -- extra lines under a field
+if h.neu then h.neu("mymod") end                  -- new data: draw again
+```
+
+`h.wirt == 1` means the page "Today" exists. The older lists `hofOffen` and `hofTun` of mods without `hofMenu` are
+still shown. The three "what next" lines of the old tab "To do" are gone; the ladders stay under *Factories*.
 
 ### Extra recipes are worth it (0.26.0)
 

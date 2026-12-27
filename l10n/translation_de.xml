@@ -61,8 +61,8 @@
         <text name="sr_sellDenied" text="Als %s darfst du hier %s nicht abladen oder verkaufen."/>
         <text name="sr_sellText" text="Verkaufen an fremden Stellen: %s"/>
         <text name="sr_yourFarm" text="Dein Hof: %s - Rolle: %s"/>
-        <text name="sr_board_title" text="Unser Hof"/>
-        <text name="sr_board_tab_todo" text="Zu tun"/>
+        <text name="sr_board_title" text="Hof – Was ist heute los?"/>
+        <text name="sr_board_tab_todo" text="Heute"/>
         <text name="sr_board_tab_factories" text="Betriebe"/>
         <text name="sr_board_tab_stables" text="Tiere"/>
         <text name="sr_board_tab_market" text="Markt"/>
@@ -74,14 +74,9 @@
         <text name="sr_board_task_straw" text="Stroh wird knapp: %s"/>
         <text name="sr_board_task_fuel" text="Tank fast leer: %s"/>
         <text name="sr_board_task_mission" text="Auftrag: %s"/>
-        <text name="sr_board_group_auto" text="Von selbst erkannt"/>
-        <text name="sr_board_group_own" text="Eigene Aufgaben"/>
         <text name="sr_board_open" text="noch frei"/>
         <text name="sr_board_does" text="macht: %s"/>
         <text name="sr_board_doneBy" text="Macht"/>
-        <text name="sr_board_createdBy" text="Eingetragen von"/>
-        <text name="sr_board_nothing" text="Nichts zu tun"/>
-        <text name="sr_board_nothing_text" text='Im Moment ist alles versorgt. Mit "Neue Aufgabe" kannst du selbst etwas eintragen.'/>
         <text name="sr_board_level" text="Füllstand"/>
         <text name="sr_board_tank" text="Tank"/>
         <text name="sr_board_field" text="Feld"/>
@@ -105,7 +100,6 @@
         <text name="sr_board_allGood" text="Alles versorgt"/>
         <text name="sr_board_noStable" text="Dein Hof hat noch keinen Stall."/>
         <text name="sr_board_online" text="Wer ist online"/>
-        <text name="sr_board_roles" text="Rollen und Regeln"/>
         <text name="sr_board_rules" text="Was der Server ändert"/>
         <text name="sr_board_rule_prices" text="Bei %d Artikeln hat der Server Preis oder Unterhalt angepasst."/>
         <text name="sr_board_rule_productions" text="Fabriken haben angepasste Rezepte, Kosten oder Lager."/>
@@ -129,21 +123,16 @@
         <text name="sr_board_rule_members_mrf" text="Für Mitglieder: Neue dürfen alles außer den Hof leiten, ein Hof ohne Leiter bekommt einen, und ohne Hof kann man selbst einen gründen."/>
         <text name="sr_board_btn_claim" text="Übernehme ich"/>
         <text name="sr_board_btn_release" text="Doch nicht"/>
-        <text name="sr_board_btn_new" text="Neue Aufgabe"/>
-        <text name="sr_board_btn_done" text="Erledigt"/>
-        <text name="sr_board_btn_delete" text="Löschen"/>
         <text name="sr_board_btn_role" text="Rolle wählen"/>
         <text name="sr_board_btn_reload" text="Regeln neu laden"/>
         <text name="sr_board_btn_level" text="Gelände"/>
         <text name="sr_board_level_do" text="Gelände an Gebäude angleichen (Gebäude ansehen)"/>
         <text name="sr_board_level_undo" text="Letztes Angleichen rückgängig machen"/>
-        <text name="sr_board_newPrompt" text="Was ist zu tun?"/>
-        <text name="sr_board_confirmDelete" text="Aufgabe wirklich löschen?&#10;%s"/>
         <text name="sr_board_note_claim" text="%s übernimmt: %s"/>
         <text name="sr_board_note_done" text="%s hat erledigt: %s"/>
         <text name="sr_board_warn_prod" text="Produktion steht: %s"/>
         <text name="sr_board_warn_stable" text="Stall ist leer (Futter oder Wasser): %s"/>
-        <text name="sr_board_warn_many" text="%s Betriebe und Ställe brauchen Hilfe - siehe Unser Hof."/>
+        <text name="sr_board_warn_many" text="%s Betriebe und Ställe brauchen Hilfe - siehe Hof, Heute."/>
         <text name="sr_board_help_input" text="Bringt die Ware zum Gebäude. Danach läuft die Produktion von allein weiter."/>
         <text name="sr_board_help_full" text="Holt die fertige Ware ab oder stellt im Produktionsmenü auf Verkaufen oder Verteilen um. Danach läuft es weiter."/>
         <text name="sr_board_help_food" text="Bringt Futter zum Stall. Welches Futter passt, steht im Spielmenü auf der Seite Tiere."/>
@@ -159,11 +148,7 @@
         <text name="sr_board_map_none" text="Diese Stelle lässt sich auf der Karte gerade nicht zeigen."/>
         <text name="sr_board_tab_fields" text="Felder"/>
         <text name="sr_board_task_field" text="Feld %s: %s"/>
-        <text name="sr_board_group_fields" text="Felder"/>
         <text name="sr_board_fieldName" text="Feld %s"/>
-        <text name="sr_board_moreFields" text="%d weitere Felder"/>
-        <text name="sr_board_seeFields" text="siehe Seite Felder"/>
-        <text name="sr_board_moreFields_text" text="Hier stehen nur die dringendsten Felder. Alle Felder mit Zustand und nächstem Schritt findest du auf der Seite Felder."/>
         <text name="sr_board_noField" text="Dein Hof hat noch kein eigenes Feld."/>
         <text name="sr_board_noField_text" text="Felder kaufst du auf der Karte: Grundstück anklicken und kaufen. Bis dahin helfen Aufträge."/>
         <text name="sr_board_next" text="Nächster Schritt"/>
@@ -228,7 +213,6 @@
         <text name="sr_board_getFrom" text="%s bekommt ihr hier: %s"/>
         <text name="sr_board_sourceField" text="Das wächst auf dem Feld. Im Moment steht es auf keinem eurer Felder und in keinem Silo."/>
         <text name="sr_board_sourceNone" text="Keiner eurer Betriebe stellt das her und in euren Silos liegt nichts davon."/>
-        <text name="sr_goal_group" text="Monatsziel eures Hofs"/>
         <text name="sr_goal_missions" text="Als Hof %s Aufträge schaffen"/>
         <text name="sr_goal_sales" text="Als Hof für %s € verkaufen"/>
         <text name="sr_goal_factories" text="%s Betriebe gleichzeitig am Laufen haben"/>
@@ -250,8 +234,7 @@
         <text name="sr_goal_new_factories" text="Neues Monatsziel für euren Hof: %s Betriebe gleichzeitig am Laufen haben (Prämie %s €)"/>
         <text name="sr_goal_done" text="Monatsziel eures Hofs geschafft! Der Hof bekommt %s €."/>
         <text name="sr_goal_who" text="Es zählt, was alle Mitglieder eures Hofs zusammen schaffen, egal wer. Die anderen Höfe haben ihr eigenes Monatsziel."/>
-        <text name="sr_goal_groupAll" text="Monatsziele eures Hofs"/>
-        <text name="sr_goal_newAll" text="Neue Monatsziele: %s. Alles dazu steht unter Unser Hof im Reiter Zu tun."/>
+        <text name="sr_goal_newAll" text="Neue Monatsziele: %s. Alles dazu steht unter Hof, Heute."/>
         <text name="sr_goal_special" text="Sonderaufgabe des Winters: %s"/>
         <text name="sr_goal_wood" text="Holz für %s € verkaufen"/>
         <text name="sr_goal_forest" text="Einen Waldauftrag abschließen (Totholz oder Baumtransport)"/>
@@ -271,7 +254,6 @@
         <text name="sr_goal_help_pair" text="So fangt ihr an: Im Menü Aufträge zwei Aufträge annehmen und zu Ende bringen."/>
         <text name="sr_goal_help_winterwood" text="So fangt ihr an: Bäume fällen und das Holz an eine Verkaufsstelle für Holz bringen, zum Beispiel ein Sägewerk. Die Verkaufsstellen findet ihr auf der Karte."/>
         <text name="sr_goal_help_winterjobs" text="So fangt ihr an: Im Menü Aufträge drei Aufträge annehmen und zu Ende bringen, zum Beispiel Pflügen, Grubbern oder Totholz."/>
-        <text name="sr_common_group" text="Gemeinsames Ziel aller Höfe"/>
         <text name="sr_common_sales" text="Alle Höfe zusammen: für %s € verkaufen"/>
         <text name="sr_common_missions" text="Alle Höfe zusammen: %s Aufträge schaffen"/>
         <text name="sr_common_pot" text="Prämie für alle zusammen"/>
@@ -292,7 +274,7 @@
         <text name="sr_board_inSilo" text="   davon in: %s"/>
         <text name="sr_board_silo" text="Silo daneben"/>
         <text name="sr_board_btn_unmark" text="Markierung entfernen"/>
-        <text name="sr_board_disabled" text="Unser Hof ist auf diesem Server abgeschaltet."/>
+        <text name="sr_board_disabled" text="Die Seite Hof ist auf diesem Server abgeschaltet."/>
         <text name="sr_board_offen_stall" text="%s: %s knapp"/>
         <text name="sr_board_offen_food" text="Futter"/>
         <text name="sr_board_offen_water" text="Wasser"/>
@@ -300,7 +282,7 @@
         <text name="sr_board_offen_and" text=" und "/>
         <text name="sr_board_offen_animals" text="die Tiere leisten sonst weniger"/>
         <text name="sr_board_offen_manure" text="sonst gibt es weniger Mist"/>
-        <text name="sr_board_offen_ort_stalls" text="Unser Hof, Tiere"/>
+        <text name="sr_board_offen_ort_stalls" text="Hof, Tiere"/>
         <text name="sr_board_offen_field" text="%s, Feld %s"/>
         <text name="sr_board_offen_mission" text="Auftrag: %s (%s %%)"/>
         <text name="sr_board_offen_nopay" text="endet heute, sonst gibt es keinen Lohn"/>
@@ -334,17 +316,17 @@
         <text name="sr_guide_s_goal" text="Ein Monatsziel geschafft."/>
         <text name="sr_guide_s_month" text="Den ersten Monatswechsel erlebt."/>
         <text name="sr_guide_s_own" text="Ein Feld mit Frucht oder Tiere im Stall."/>
-        <text name="sr_guide_p_farm" text="Unser Hof, Server"/>
+        <text name="sr_guide_p_farm" text="Hof, Heute"/>
         <text name="sr_guide_p_jobAk" text="Auftragsbuch, Angebote"/>
         <text name="sr_guide_p_jobGame" text="Aufträge im Spielmenü"/>
         <text name="sr_guide_p_sale" text="Verkaufsstelle auf der Karte"/>
-        <text name="sr_guide_p_goal" text="Unser Hof, Zu tun"/>
+        <text name="sr_guide_p_goal" text="Hof, Heute"/>
         <text name="sr_guide_p_month" text="Schlafen"/>
-        <text name="sr_guide_p_own" text="Unser Hof, Felder und Tiere"/>
+        <text name="sr_guide_p_own" text="Hof, Felder und Tiere"/>
         <text name="sr_guide_q_soon" text="Was muss bald erledigt werden?"/>
-        <text name="sr_guide_a_soon" text="Hofwirtschaft, Reiter Übersicht, Was steht an? Dort seht ihr auch, was abgebucht wird."/>
+        <text name="sr_guide_a_soon" text="Hof, Reiter Heute, ganz oben unter Muss sein. Was abgebucht wird, steht bei Hofwirtschaft."/>
         <text name="sr_guide_q_todo" text="Was gibt es zu tun? Welche Ziele?"/>
-        <text name="sr_guide_a_todo" text="Unser Hof, Reiter Zu tun. Dort stehen die Monatsziele und die Arbeit auf dem Hof."/>
+        <text name="sr_guide_a_todo" text="Hof, Reiter Heute. Oben steht, was sein muss, darunter was Geld bringt, und die Monatsziele."/>
         <text name="sr_guide_q_offers" text="Wo nehme ich einen Auftrag an?"/>
         <text name="sr_guide_a_offersAk" text="Auftragsbuch, Reiter Angebote."/>
         <text name="sr_guide_a_offersGame" text="Im Spielmenü auf der Seite Aufträge."/>
@@ -352,11 +334,11 @@
         <text name="sr_guide_a_runningAk" text="Auftragsbuch, Reiter Laufende."/>
         <text name="sr_guide_a_runningGame" text="Im Spielmenü auf der Seite Aufträge."/>
         <text name="sr_guide_q_machine" text="Zuschuss für eine Maschine?"/>
-        <text name="sr_guide_a_machine" text="Hofwirtschaft, Reiter Mein Hof, Förderprogramme. Dort die Maschine wählen und Zuschuss beantragen drücken."/>
+        <text name="sr_guide_a_machine" text="Seite Förderung, Reiter Zuschüsse. Dort Zuschuss beantragen drücken."/>
         <text name="sr_guide_q_build" text="Zuschuss für ein Gebäude?"/>
-        <text name="sr_guide_a_build" text="Im Baumenü das Gebäude wählen und Zuschuss beantragen drücken. Regeln und Aussichten stehen unter Hofwirtschaft, Mein Hof, Bau-Zuschüsse."/>
+        <text name="sr_guide_a_build" text="Im Baumenü das Gebäude wählen und Zuschuss beantragen drücken. Stand und Regeln: Seite Förderung, Reiter Zuschüsse."/>
         <text name="sr_guide_q_culture" text="Kultur des Jahres?"/>
-        <text name="sr_guide_a_culture" text="Den Stand seht ihr unter Hofwirtschaft, Mein Hof, Kultur des Jahres. Anmelden: Menü Papierkram, Reiter Förderprogramme."/>
+        <text name="sr_guide_a_culture" text="Seite Förderung, Reiter Angebote. Die Leihmaschine wählt ihr bei Hofwirtschaft, Hofmanagement."/>
         <text name="sr_guide_q_credit" text="Wo sind Kredite und Dispo?"/>
         <text name="sr_guide_a_credit" text="Hofwirtschaft, Reiter Bank und Verträge. Dort steht auch, wie die Bank euch einstuft."/>
         <text name="sr_guide_q_promise" text="Was haben wir der Bank versprochen?"/>
@@ -364,9 +346,9 @@
         <text name="sr_guide_q_change" text="Versicherung oder Berater ändern?"/>
         <text name="sr_guide_a_change" text="Hofwirtschaft, Reiter Hofmanagement. Dort ändert ihr Versicherung, Steuerberater und Leihmaschine."/>
         <text name="sr_guide_q_make" text="Was können wir herstellen?"/>
-        <text name="sr_guide_a_make" text="Unser Hof, Reiter Betriebe. Unter Wo gibt es das? sucht ihr nach einer Ware."/>
+        <text name="sr_guide_a_make" text="Hof, Reiter Betriebe. Unter Wo gibt es das? sucht ihr nach einer Ware."/>
         <text name="sr_guide_q_market" text="Was bringt gerade gutes Geld?"/>
-        <text name="sr_guide_a_market" text="Unser Hof, Reiter Markt. Dort gibt es auch die Festpreise."/>
+        <text name="sr_guide_a_market" text="Hof, Reiter Markt. Dort gibt es auch die Festpreise."/>
         <text name="sr_guide_q_solar" text="Bringt ein Solardach Geld?"/>
         <text name="sr_guide_a_solar" text="Ja. Manche Ställe und Hallen gibt es mit Solardach, das wählt ihr beim Bauen aus. Es bringt jede Stunde ein bisschen Geld, ganz von selbst."/>
         <text name="sr_guide_q_miss" text="Ich schaffe einen Auftrag nicht. Was passiert?"/>
@@ -374,8 +356,8 @@
         <text name="sr_guide_a_missSpecial" text="Lieferungen unter Besonderes dürft ihr einfach ablaufen lassen, das kostet nichts. Vor dem Kündigen sagt das Auftragsbuch, was es kostet."/>
         <text name="sr_guide_w_month" text="Monat und Schlafen"/>
         <text name="sr_guide_t_month" text="Ein Spieltag ist ein Monat. Schlaft ihr, beginnt der nächste, und zwar für alle auf dem Server."/>
-        <text name="sr_guide_w_paper" text="Papierkram (RedTape)"/>
-        <text name="sr_guide_t_paper" text="Das Menü für Vorschriften, Förderprogramme, Steuern und Zuschüsse. Im Text heißt es manchmal noch RedTape."/>
+        <text name="sr_guide_w_paper" text="Seite Richtlinien"/>
+        <text name="sr_guide_t_paper" text="Die Seite für Vorschriften und Steuern vom Amt. Förderungen und Zuschüsse stehen auf der Seite Förderung. Im Text heißt es manchmal noch RedTape."/>
         <text name="sr_guide_w_rules" text="Richtlinien"/>
         <text name="sr_guide_t_rules" text="Vorschriften vom Amt für Felder, Tiere und Maschinen. &quot;gilt&quot; heißt nur, dass die Vorschrift für euch zählt, nicht dass etwas falsch ist."/>
         <text name="sr_guide_w_grace" text="Schonfrist"/>
@@ -404,24 +386,16 @@
         <text name="sr_guide_t_luck" text="Ein freiwilliges Zusatzziel zu eurem Versprechen: Festpreise vollständig beliefern."/>
         <text name="sr_guide_w_outlook" text="Aussicht (Zuschuss)"/>
         <text name="sr_guide_t_outlook" text="So wahrscheinlich sagt das Amt den Zuschuss zu, nach dem Stand von heute. Entschieden wird erst im Prüfmonat."/>
-        <text name="sr_goal_whoHw" text="Fristen und Abbuchungen stehen unter Hofwirtschaft, Übersicht."/>
+        <text name="sr_goal_whoHw" text="Fristen stehen unter Hof, Heute."/>
         <text name="sr_goal_newOne" text="Neues Monatsziel: %s"/>
-        <text name="sr_goal_newMany" text="%s neue Monatsziele für euren Hof. Ihr findet sie unter Unser Hof, Zu tun."/>
-        <text name="sr_goal_newManySpecial" text="%s neue Monatsziele, dabei die Sonderaufgabe des Winters. Unser Hof, Zu tun."/>
+        <text name="sr_goal_newMany" text="%s neue Monatsziele für euren Hof. Ihr findet sie unter Hof, Heute."/>
+        <text name="sr_goal_newManySpecial" text="%s neue Monatsziele, dabei die Sonderaufgabe des Winters. Hof, Heute."/>
         <text name="sr_common_doneOthersShort" text="Gemeinsames Ziel geschafft. Nächsten Monat könnt ihr mithelfen und mitverdienen."/>
         <text name="sr_levelDoneShort" text="%s: Gelände angeglichen. Rand %s cm, steilste Stelle %s %%, %s Punkte gelassen."/>
         <text name="sr_mark_line" text="Neu hier: %s"/>
         <text name="sr_mark_more" text="(und %d weitere)"/>
         <text name="sr_mark_tab" text="Hofmarke"/>
         <text name="sr_mark_suffix" text=" +Rezepte"/>
-        <text name="sr_next_group" text="Als Nächstes"/>
-        <text name="sr_next_acker" text="Acker - als Nächstes"/>
-        <text name="sr_next_stall" text="Stall - als Nächstes"/>
-        <text name="sr_next_both" text="Zusammen - als Nächstes"/>
-        <text name="sr_next_wait" text="Alles wächst. Zeit für Aufträge."/>
-        <text name="sr_next_field" text="Ein Feld bestellen oder einen Auftrag nehmen"/>
-        <text name="sr_next_animals" text="Tiere halten, wenn ihr Lust habt"/>
-        <text name="sr_next_offers" text="Gemeinsam einen Auftrag annehmen"/>
         <text name="sr_chain_group" text="Nächste Schritte"/>
         <text name="sr_chain_have" text="Habt ihr: %s"/>
         <text name="sr_chain_next" text="Nächster Schritt: %s (%s), braucht dazu %s"/>
@@ -459,7 +433,7 @@
         <text name="sr_guide_n_what" text="Hofmarke: Was ist neu?"/>
         <text name="sr_guide_nt_what" text="Aus Ernte und Stallware macht ihr jetzt viele neue Hofprodukte. Im Baumenü zeigt ein Plus hinter dem Namen oder das Zeichen Hofmarke, wo es Neues gibt. Nichts davon ist Pflicht."/>
         <text name="sr_guide_n_where" text="Wo finde ich die neuen Rezepte?"/>
-        <text name="sr_guide_nt_where" text="Im Baumenü unter Produktion, Reiter Hofmarke. Ein Plus am Namen oder vor einem Rezept heißt: neu. Was aus eurer Ware wird: Unser Hof, Betriebe, Ware suchen."/>
+        <text name="sr_guide_nt_where" text="Im Baumenü unter Produktion, Reiter Hofmarke. Ein Plus am Namen oder vor einem Rezept heißt: neu. Was aus eurer Ware wird: Hof, Betriebe, Ware suchen."/>
         <text name="sr_guide_n_inside" text="Warum kommt meine Ware nicht heraus?"/>
         <text name="sr_guide_nt_inside" text="Manche Ware verbraucht das Gebäude selbst weiter, zum Beispiel die Hofküche ihr Mehl. Wollt ihr das Mehl haben? Dann lasst nur das Mehl-Rezept an und schaltet die anderen aus."/>
         <text name="sr_guide_n_kiosk" text="Der Kiosk ist euer erster Laden"/>
@@ -480,5 +454,67 @@
         <text name="sr_guide_nt_hofbrauerei" text="Aus Gerste und Hackschnitzeln wird hier Braumalz, daraus mit Wasser Hofbier. Hofbrand geht auch aus Korn, Kartoffeln, Rüben oder Obst. Es ist das größte der neuen Gebäude, fangt mit dem Malz an."/>
         <text name="sr_guide_n_hofladen" text="Hofladen"/>
         <text name="sr_guide_nt_hofladen" text="Euer eigener Laden: Stellt Paletten mit Hofprodukten in die Abladestelle und das Geld ist auf eurem Konto. Für eure Hofprodukte zahlt er mehr als die Händler auf der Karte. Auch Brennholz und Fisch nimmt er an."/>
+        <text name="sr_board_name" text="Hof"/>
+        <text name="sr_today_muss" text="Muss sein – vor dem Schlafen"/>
+        <text name="sr_today_lohnt" text="Lohnt sich – bringt Geld"/>
+        <text name="sr_today_bonus" text="Bonus – wenn ihr Lust habt"/>
+        <text name="sr_today_dorf" text="Dorfbrett – wenn ihr Lust habt"/>
+        <text name="sr_today_lang" text="Auf lange Sicht"/>
+        <text name="sr_today_post" text="Post"/>
+        <text name="sr_today_postNew" text="Post (%d neu)"/>
+        <text name="sr_today_nothing" text="Nichts offen. Ihr könnt beruhigt schlafen."/>
+        <text name="sr_today_loading" text="Stand wird geladen …"/>
+        <text name="sr_today_noFarm" text="Du hast noch keinen Hof. Hier gründen"/>
+        <text name="sr_today_noFarmOnly" text="Du hast noch keinen Hof."/>
+        <text name="sr_today_more" text="und %d weitere"/>
+        <text name="sr_today_revier_feld" text="[Feld]"/>
+        <text name="sr_today_revier_tiere" text="[Tiere]"/>
+        <text name="sr_today_revier_beide" text="[Beide]"/>
+        <text name="sr_today_stall" text="%s: %s fehlt"/>
+        <text name="sr_today_fill" text="%s in den Stall bringen"/>
+        <text name="sr_today_beforeSleep" text="vor dem Schlafen"/>
+        <text name="sr_today_today" text="heute"/>
+        <text name="sr_today_monthEnd" text="bis zum Monatswechsel"/>
+        <text name="sr_today_nothingHappens" text="Dann passiert nichts."/>
+        <text name="sr_today_hintOne" text="1 Hinweis bei Felder"/>
+        <text name="sr_today_hints" text="%d Hinweise bei Felder"/>
+        <text name="sr_today_what" text="Was"/>
+        <text name="sr_today_until" text="Bis"/>
+        <text name="sr_today_else" text="Sonst"/>
+        <text name="sr_today_who" text="Wer"/>
+        <text name="sr_today_where" text="Wo"/>
+        <text name="sr_today_state" text="Stand"/>
+        <text name="sr_today_damage" text="%s %% Schaden"/>
+        <text name="sr_today_tank" text="Tank %s %%"/>
+        <text name="sr_today_missing" text="Material fehlt"/>
+        <text name="sr_today_full" text="Lager voll"/>
+        <text name="sr_today_go" text="Dorthin"/>
+        <text name="sr_today_join" text="Heute: %s. (Hof, Heute)"/>
+        <text name="sr_today_mussOne" text="%d muss sein"/>
+        <text name="sr_today_mussMany" text="%d müssen sein"/>
+        <text name="sr_today_lohntOne" text="%d lohnt sich"/>
+        <text name="sr_today_lohntMany" text="%d lohnen sich"/>
+        <text name="sr_today_newOne" text="%d neue Post"/>
+        <text name="sr_today_newMany" text="%d neue Post"/>
+        <text name="sr_today_monthMessage" text="%s: %s. (Hof, Heute)"/>
+        <text name="sr_today_monthMoney" text="%s € Prämie bekommen"/>
+        <text name="sr_today_goalsOne" text="%d neues Monatsziel"/>
+        <text name="sr_today_goalsMany" text="%d neue Monatsziele"/>
+        <text name="sr_today_newMonth" text="Neuer Monat"/>
+        <text name="sr_guide_group_server" text="Server"/>
+        <text name="sr_board_server_admin" text="Server verwalten"/>
+        <text name="sr_board_server_text" text="Nur für Admins: Mit den Knöpfen unten wählt ihr Rollen, ladet die Regeln neu und gleicht Gelände an."/>
+        <text name="sr_today_month_1" text="Januar"/>
+        <text name="sr_today_month_2" text="Februar"/>
+        <text name="sr_today_month_3" text="März"/>
+        <text name="sr_today_month_4" text="April"/>
+        <text name="sr_today_month_5" text="Mai"/>
+        <text name="sr_today_month_6" text="Juni"/>
+        <text name="sr_today_month_7" text="Juli"/>
+        <text name="sr_today_month_8" text="August"/>
+        <text name="sr_today_month_9" text="September"/>
+        <text name="sr_today_month_10" text="Oktober"/>
+        <text name="sr_today_month_11" text="November"/>
+        <text name="sr_today_month_12" text="Dezember"/>
     </texts>
 </l10n>

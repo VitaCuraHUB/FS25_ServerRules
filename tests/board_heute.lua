@@ -26,7 +26,7 @@ check("main goal with its state", list[1].text == ServerRulesBoardGoal.title("sa
 check("side goal; the reached one is left out", list[2].text == ServerRulesBoardGoal.title("forest", 1))
 check("field with who does it", list[3].stand == D.text("sr_board_does", "Alex") and string.find(list[3].text, "sr_board_task_field", 1, true) == 1)
 check("stable hint; the lacking one of 'before sleeping' is not repeated", list[4].text == D.text("sr_board_task_food", "Weide"))
-check("place", list[1].ort == D.text("sr_board_title") .. ", " .. D.text("sr_board_tab_todo") and list[4].ort == list[1].ort)
+check("place", list[1].ort == D.text("sr_board_name") .. ", " .. D.text("sr_board_tab_todo") and list[4].ort == list[1].ort)
 check("other farm and no farm: nothing", #H.list(2) == 0 and #H.list(0) == 0 and #H.list(nil) == 0)
 table.insert(B.clientState.records, {"X"})
 check("board switched off: nothing", #H.list(1) == 0)

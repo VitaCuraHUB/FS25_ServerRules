@@ -46,11 +46,18 @@ check("record: own farm first", x[1] == "Y" and x[9] == "Hof 2" and x[10] == "99
 B.farms[2] = { auto = {} }
 local m = U.model(B.records(2, { uid = "u4", farmId = 2 }))
 check("model", m.common ~= nil and m.common.progress == 39999 and m.common.share == 1000 and m.common.takesPart)
-local list = U.entries("todo", m)
-check("own group on the page", list[1].title == "sr_common_group" and list[2].key == "commonGoal" and list[2].rows[1][3]:find("90 %%") ~= nil)
-check("no buttons for a goal", #U.buttons("todo", list[2], false, m) == 1)
+local function commonRow(list)
+    for _, e in ipairs(list) do if e.key == "hof:sr:ziel:alle" then return e end end
+end
+local function has(e, text)
+    for _, r in ipairs(e.rows) do if r[2] ~= nil and string.find(r[2] .. (r[3] or ""), text) then return true end end
+    return false
+end
+local row = commonRow(U.entries("todo", m))
+check("common goal in the block bonus", row ~= nil and row.block == "dorf" and has(row, "90 %%"))
+check("no buttons for a goal", #U.buttons("todo", row, false, m) == 0)
 m = U.model(B.records(3, { uid = "u9", farmId = 3 }))
-check("a farm without a part sees it too", m.common ~= nil and not m.common.takesPart and #U.entries("todo", m)[2].rows > 3)
+check("a farm without a part sees it too", m.common ~= nil and not m.common.takesPart and #commonRow(U.entries("todo", m)).rows > 3)
 
 -- save, restart, reached
 g_currentMission.missionInfo.savegameDirectory = TMP .. "/tempsavegame"

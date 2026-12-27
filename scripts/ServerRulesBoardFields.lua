@@ -3,7 +3,6 @@
 
 ServerRulesBoardFields = {
     GRID = 2,        -- points per side of the middle: 2 = 5 x 5 points
-    MAX_TODO = 8,    -- fields listed on "To do", the rest is on the page "Fields"
     MAX_CROPS = 16,  -- lines of the sowing calendar
 }
 local F = ServerRulesBoardFields

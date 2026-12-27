@@ -16,11 +16,11 @@ check("Knopf fragt nach", asked == 1)
 check("Knopf auch auf anderen Reitern", U.buttons("stables", nil, false, model)[1].id == "found")
 check("Knopf auch bei abgeschalteter Tafel", U.buttons("todo", nil, false, U.model({ { "X" } }))[1].id == "found")
 local entries = U.entries("todo", model)
-check("Hinweis fuer Hoflose", #entries == 1 and entries[1].title == D.text("sr_board_noFarm") and entries[1].rows[1][2] == D.text("sr_board_noFarm_text"))
+check("Hinweis fuer Hoflose", entries[1].title == D.text("sr_today_noFarm") and entries[1].rows[1][2] == D.text("sr_board_noFarm_text"))
 hofless = false
 buttons = U.buttons("todo", nil, false, model)
-check("mit Hof wie bisher", #buttons == 1 and buttons[1].id == "add")
-check("mit Hof kein Hinweis", #U.entries("todo", model) == 1 and U.entries("todo", model)[1].title ~= entries[1].title)
+check("mit Hof kein Knopf ohne Zeile", #buttons == 0)
+check("mit Hof kein Hinweis", U.entries("todo", model)[1].title ~= entries[1].title and U.entries("todo", model)[1].header == true)
 
 local function sentence(mem)
     ServerRules = { settings = { members = mem, board = { enabled = true } } }

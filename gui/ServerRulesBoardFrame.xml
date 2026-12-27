@@ -13,19 +13,19 @@
                 <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[2]" text="$l10n_sr_board_tab_fields" onClick="onClickTab2">
                     <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
                 </Button>
-                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[3]" text="$l10n_sr_board_tab_factories" onClick="onClickTab3">
+                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[3]" text="$l10n_sr_board_tab_stables" onClick="onClickTab3">
                     <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
                 </Button>
-                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[4]" text="$l10n_sr_board_tab_stables" onClick="onClickTab4">
+                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[4]" text="$l10n_sr_board_tab_factories" onClick="onClickTab4">
                     <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
                 </Button>
                 <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[5]" text="$l10n_sr_board_tab_market" onClick="onClickTab5">
                     <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
                 </Button>
-                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[6]" text="$l10n_sr_board_tab_server" onClick="onClickTab6">
+                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[6]" text="$l10n_sr_board_tab_help" onClick="onClickTab6">
                     <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
                 </Button>
-                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[7]" text="$l10n_sr_board_tab_help" onClick="onClickTab7">
+                <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[7]" text="$l10n_sr_board_tab_server" onClick="onClickTab7">
                     <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
                 </Button>
             </BoxLayout>
@@ -39,6 +39,7 @@
                     <ListItem profile="srbListItemHoch" name="entry">
                         <Text profile="srbListTitel" position="22px -3px" size="426px 30px" name="title"/>
                         <Text profile="srbListStatusUnten" position="22px -31px" size="426px 26px" name="status"/>
+                        <Text profile="srbListStatus" position="22px -31px" size="426px 26px" name="right"/>
                     </ListItem>
                 </SmoothList>
                 <ThreePartBitmap profile="srbSliderBoxLeft" position="488px -16px" size="6px 730px">

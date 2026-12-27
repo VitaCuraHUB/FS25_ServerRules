@@ -131,12 +131,15 @@ local user = { uid = "u2", farmId = 1, name = "Anna" }
 local m = U.model(B.records(1, user))
 check("model", m.goal ~= nil and m.goal.target == 45000 and m.goal.progress == 12000 and not m.goal.done)
 local list = U.entries("todo", m)
-local first
+local at, row
 for i, e in ipairs(list) do
-    if e.header and e.title == "sr_goal_group" then first = i break end
+    if e.header and e.title == "sr_today_bonus" then at = i end
+    if e.key == "hof:sr:ziel:1" then row = e end
 end
-check("goal group of the farm", first ~= nil and list[first + 1].key == "goal" and list[first + 1].rows[1][3]:find("26 %%") ~= nil)
-check("no task buttons on the goal", #U.buttons("todo", list[first + 1], false, m) == 1)
+local progress = false
+for _, r in ipairs(row ~= nil and row.rows or {}) do progress = progress or r[3] ~= nil and r[3]:find("26 %%") ~= nil end
+check("goal of the farm in the block bonus", at ~= nil and list[at + 1] == row and progress and row.right == "sr_goal_money")
+check("no task buttons on the goal", #U.buttons("todo", row, false, m) == 0)
 ServerRules = ServerRules or {}
 local oldSettings = ServerRules.settings
 ServerRules.settings = { board = { enabled = true, warnings = true, goals = false } }
@@ -289,10 +292,11 @@ check("records of the side goals", model.sideGoals ~= nil and #model.sideGoals =
 local l = U.entries("todo", model)
 local at
 for i, e in ipairs(l) do
-    if e.header and e.title == "sr_goal_groupAll" then at = i break end
+    if e.header and e.title == "sr_today_bonus" then at = i break end
 end
-check("own entries in one group", at ~= nil and l[at + 1].key == "goal" and l[at + 2].key == "goal:wood" and l[at + 3].key == "goal:winterwood")
-check("special task has its own title", l[at + 3].title == "sr_goal_special" and l[at + 2].title == "sr_goal_wood")
+check("own entries in one block", at ~= nil and l[at + 1].key == "hof:sr:ziel:1" and l[at + 2].key == "hof:sr:ziel:2:wood" and l[at + 3].key == "hof:sr:ziel:3:winterwood")
+check("special task has its own title", l[at + 3].title:find("sr_goal_special", 1, true) ~= nil and l[at + 2].title:find("sr_goal_wood", 1, true) ~= nil)
+check("side of the goal in front", l[at + 2].title:find("sr_today_revier_feld", 1, true) == 1)
 check("other farm sees only its own", U.model(B.records(2, { uid = "u3", farmId = 2, name = "Ben" })).sideGoals == nil or #G.sideRecords(2) == #(G.farms[2] and G.farms[2].extra or {}))
 env.currentPeriod = 1
 env.currentYear = 9

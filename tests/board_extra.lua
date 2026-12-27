@@ -20,6 +20,7 @@ g_inGameMenu = {controlIDs = {}, pageSettings = {}, pageFrames = {}, exposeContr
     addPageTab = function() end, rebuildTabList = function() end,
     pagingElement = {elements = {}, pages = {}, addElement = function() end, updateAbsolutePosition = function() end, updatePageMapping = function() end}}
 
+g_currentMission.isMasterUser = true
 check("page installed", U.install() == true)
 local frame = g_inGameMenu.srBoardFrame
 check("the page says it takes a tab of another mod", frame.srExtraApi == 1)
@@ -44,7 +45,7 @@ frame:onFrameOpen()
 check("no provider: tab hidden", frame.subCategoryTabs[5].visible == false and frame.subCategoryTabs[6].visible == true and count == 6)
 state = 5
 frame:updateSubCategoryPages(state)
-check("no provider: the fifth arrow position is the server tab", frame.srTab == 6)
+check("no provider: the fifth arrow position is the help tab", frame.srTab == 6)
 frame:srSetTab(1)
 
 -- a mod registers after the page was built
@@ -70,8 +71,12 @@ check("an error in the button does not reach the page", pcall(frame:getMenuButto
 check("board switched off: the market stays", #U.entries("extra", {disabled = true, tasks = {}}) == 2)
 
 -- the server tab still works behind it
-frame:srSetTab(6)
-check("server tab", frame.srTab == 6 and state == 6 and not frame:srExtraShown())
+frame:srSetTab(7)
+check("server tab", frame.srTab == 7 and state == 7 and not frame:srExtraShown())
+g_currentMission.isMasterUser = false
+frame:srSetupTabs()
+check("server tab for admins only", frame.subCategoryTabs[7].visible == false and frame.srTab == 1)
+g_currentMission.isMasterUser = true
 
 -- broken provider: tab gone, page fine, one log line
 frame:srSetTab(5)
@@ -86,7 +91,7 @@ check("nonsense instead of a list", pcall(frame.onFrameOpen, frame) and frame.su
 frame:onFrameClose()
 check("closed page: nothing to show", not frame:srExtraShown() and pcall(frame.srExtraChanged, frame))
 
-g_currentMission.srBoardTabs, g_currentMission.getFarmId = nil, old.farm
+g_currentMission.srBoardTabs, g_currentMission.getFarmId, g_currentMission.isMasterUser = nil, old.farm, nil
 g_gui, g_inGameMenu, g_dedicatedServer, TabbedMenuFrameElement = old.g_gui, old.g_inGameMenu, old.g_dedicatedServer, old.TabbedMenuFrameElement
 GuiUtils, Utils.getFilename, FocusManager, InputAction = old.GuiUtils, old.getFilename, old.FocusManager, old.InputAction
 ServerRules.log, g_pixelSizeScaledX = old.log, old.pixel
