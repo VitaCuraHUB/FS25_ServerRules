@@ -1026,6 +1026,56 @@ local function moveBefore(menu, frame, anchor)
     if menu.pageFrames ~= nil then move(menu.pageFrames, function(x) return x end) end
 end
 
+-- the pages Hof, Auftraege, Buero (and the funding page of an older Hofwirtschaft) side by side
+U.PAGE_ORDER = { "srBoardFrame", "akbBookFrame", "hwMenuFrame", "hwFoerderFrame" }
+
+---Moves the pages of the other mods behind "Hof". Never while a screen is open, never with updatePages().
+-- @return true if something was moved
+function U.orderPages()
+    local menu = g_inGameMenu
+    if g_dedicatedServer ~= nil or menu == nil or menu.srBoardFrame == nil then return false end
+    if g_gui == nil or g_gui.currentGui ~= nil then return false end
+    local paging = menu.pagingElement
+    if paging == nil or menu.pageFrames == nil then return false end
+    local current = paging.pages[paging.currentPageIndex or 0]
+    local moved = false
+    local function move(list, pick)
+        local function at(frame)
+            for i, item in ipairs(list) do
+                if pick(item) == frame then return i end
+            end
+        end
+        local anchor = menu.srBoardFrame
+        for i = 2, #U.PAGE_ORDER do
+            local frame = menu[U.PAGE_ORDER[i]]
+            local from, to = frame ~= nil and at(frame) or nil, at(anchor)
+            if from ~= nil and to ~= nil then
+                if from ~= to + 1 then
+                    local item = table.remove(list, from)
+                    table.insert(list, at(anchor) + 1, item)
+                    moved = true
+                end
+                anchor = frame
+            end
+        end
+    end
+    move(paging.elements, function(x) return x end)
+    move(paging.pages, function(x) return x.element end)
+    move(menu.pageFrames, function(x) return x end)
+    if not moved then return false end
+    -- the page that was open last stays the same one
+    for i, page in ipairs(paging.pages) do
+        if page == current then paging.currentPageIndex = i end
+    end
+    paging:updateAbsolutePosition()
+    paging.neuterPageUpdates = true
+    paging:updatePageMapping()
+    paging.neuterPageUpdates = false
+    menu:rebuildTabList()
+    ServerRules.log("Menueseiten Hof, Auftraege, Buero nebeneinander")
+    return true
+end
+
 function U.install()
     if g_dedicatedServer ~= nil or g_gui == nil then return false end
     local menu = g_inGameMenu

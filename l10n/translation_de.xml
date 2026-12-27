@@ -304,6 +304,10 @@
         <text name="sr_board_tab_help" text="Hilfe"/>
         <text name="sr_guide_group_steps" text="Erste Schritte"/>
         <text name="sr_guide_group_where" text="Wo finde ich was?"/>
+        <text name="sr_guide_q_pages" text="Welche Seiten gibt es?"/>
+        <text name="sr_guide_a_pagesHof" text="Hof: was heute los ist, dazu Felder, Tiere und Betriebe."/>
+        <text name="sr_guide_a_pagesAk" text="Aufträge: womit ihr Geld verdient."/>
+        <text name="sr_guide_a_pagesHw" text="Büro: Geld, Förderung, Amt und Jahr."/>
         <text name="sr_guide_group_words" text="Kurz erklärt"/>
         <text name="sr_guide_steps" text="Erste Schritte"/>
         <text name="sr_guide_stepsDone" text="Erste Schritte: geschafft"/>
@@ -324,7 +328,7 @@
         <text name="sr_guide_p_month" text="Schlafen"/>
         <text name="sr_guide_p_own" text="Hof, Felder und Tiere"/>
         <text name="sr_guide_q_soon" text="Was muss bald erledigt werden?"/>
-        <text name="sr_guide_a_soon" text="Hof, Reiter Heute, ganz oben unter Muss sein. Was abgebucht wird, steht bei Hofwirtschaft."/>
+        <text name="sr_guide_a_soon" text="Hof, Reiter Heute, ganz oben unter Muss sein. Was abgebucht wird, steht unter Büro, Geld."/>
         <text name="sr_guide_q_todo" text="Was gibt es zu tun? Welche Ziele?"/>
         <text name="sr_guide_a_todo" text="Hof, Reiter Heute. Oben steht, was sein muss, darunter was Geld bringt, und die Monatsziele."/>
         <text name="sr_guide_q_offers" text="Wo nehme ich einen Auftrag an?"/>
@@ -334,17 +338,17 @@
         <text name="sr_guide_a_runningAk" text="Aufträge, Reiter Laufende."/>
         <text name="sr_guide_a_runningGame" text="Im Spielmenü auf der Seite Aufträge."/>
         <text name="sr_guide_q_machine" text="Zuschuss für eine Maschine?"/>
-        <text name="sr_guide_a_machine" text="Seite Förderung, Reiter Zuschüsse. Dort Zuschuss beantragen drücken."/>
+        <text name="sr_guide_a_machine" text="Büro, Förderung, unter Zuschüsse. Dort Zuschuss beantragen drücken."/>
         <text name="sr_guide_q_build" text="Zuschuss für ein Gebäude?"/>
-        <text name="sr_guide_a_build" text="Im Baumenü das Gebäude wählen und Zuschuss beantragen drücken. Stand und Regeln: Seite Förderung, Reiter Zuschüsse."/>
+        <text name="sr_guide_a_build" text="Im Baumenü das Gebäude wählen und Zuschuss beantragen drücken. Stand und Regeln: Büro, Förderung."/>
         <text name="sr_guide_q_culture" text="Kultur des Jahres?"/>
-        <text name="sr_guide_a_culture" text="Seite Förderung, Reiter Angebote. Die Leihmaschine wählt ihr bei Hofwirtschaft, Hofmanagement."/>
+        <text name="sr_guide_a_culture" text="Büro, Förderung, auf der Karte Kultur des Jahres. Dort geht es auch um die Leihmaschine."/>
         <text name="sr_guide_q_credit" text="Wo sind Kredite und Dispo?"/>
-        <text name="sr_guide_a_credit" text="Hofwirtschaft, Reiter Bank und Verträge. Dort steht auch, wie die Bank euch einstuft."/>
+        <text name="sr_guide_a_credit" text="Büro, Geld. Wie die Bank euch einstuft, steht unter Büro, Jahr."/>
         <text name="sr_guide_q_promise" text="Was haben wir der Bank versprochen?"/>
-        <text name="sr_guide_a_promise" text="Hofwirtschaft, Reiter Startpaket, Euer Versprechen. Den Reiter gibt es nur mit Startpaket."/>
+        <text name="sr_guide_a_promise" text="Büro, Startpaket. Den Reiter gibt es nur mit Startpaket."/>
         <text name="sr_guide_q_change" text="Versicherung oder Berater ändern?"/>
-        <text name="sr_guide_a_change" text="Hofwirtschaft, Reiter Hofmanagement. Dort ändert ihr Versicherung, Steuerberater und Leihmaschine."/>
+        <text name="sr_guide_a_change" text="Versicherung: Büro, Geld. Steuerberater: Büro, Amt. Leihmaschine: Büro, Förderung."/>
         <text name="sr_guide_q_make" text="Was können wir herstellen?"/>
         <text name="sr_guide_a_make" text="Hof, Reiter Betriebe. Unter Wo gibt es das? sucht ihr nach einer Ware."/>
         <text name="sr_guide_q_market" text="Was bringt gerade gutes Geld?"/>
@@ -356,8 +360,8 @@
         <text name="sr_guide_a_missSpecial" text="Lieferungen unter Besonderes dürft ihr einfach ablaufen lassen, das kostet nichts. Vor dem Kündigen steht bei den Aufträgen, was es kostet."/>
         <text name="sr_guide_w_month" text="Monat und Schlafen"/>
         <text name="sr_guide_t_month" text="Ein Spieltag ist ein Monat. Schlaft ihr, beginnt der nächste, und zwar für alle auf dem Server."/>
-        <text name="sr_guide_w_paper" text="Seite Richtlinien"/>
-        <text name="sr_guide_t_paper" text="Die Seite für Regeln und Steuern vom Amt. Förderungen und Zuschüsse stehen auf der Seite Förderung. Im Text heißt es manchmal noch RedTape."/>
+        <text name="sr_guide_w_paper" text="Das Amt"/>
+        <text name="sr_guide_t_paper" text="Regeln, Steuern und euer Stand beim Amt stehen unter Büro, Amt. Förderungen und Zuschüsse stehen unter Büro, Förderung."/>
         <text name="sr_guide_w_rules" text="Regeln vom Amt"/>
         <text name="sr_guide_t_rules" text="Regeln vom Amt für Felder, Tiere und Maschinen. &quot;gilt&quot; heißt nur, dass die Regel für euch zählt, nicht dass etwas falsch ist."/>
         <text name="sr_guide_w_grace" text="Schonfrist"/>
@@ -498,7 +502,11 @@
         <text name="sr_today_lohntMany" text="%d lohnen sich"/>
         <text name="sr_today_newOne" text="%d neue Post"/>
         <text name="sr_today_newMany" text="%d neue Post"/>
+        <text name="sr_today_zettelOne" text="%d neuer Zettel"/>
+        <text name="sr_today_zettelMany" text="%d neue Zettel"/>
         <text name="sr_today_monthMessage" text="%s: %s. (Hof, Heute)"/>
+        <text name="sr_today_monthFirst" text="%s: %s."/>
+        <text name="sr_today_monthSecond" text="%s. (Hof, Heute)"/>
         <text name="sr_today_monthMoney" text="%s € Prämie bekommen"/>
         <text name="sr_today_goalsOne" text="%d neues Monatsziel"/>
         <text name="sr_today_goalsMany" text="%d neue Monatsziele"/>

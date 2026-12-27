@@ -304,6 +304,10 @@
         <text name="sr_board_tab_help" text="Help"/>
         <text name="sr_guide_group_steps" text="First steps"/>
         <text name="sr_guide_group_where" text="Where do I find it?"/>
+        <text name="sr_guide_q_pages" text="Which pages are there?"/>
+        <text name="sr_guide_a_pagesHof" text="Farm: what is up today, plus fields, animals and factories."/>
+        <text name="sr_guide_a_pagesAk" text="Contracts: how you earn money."/>
+        <text name="sr_guide_a_pagesHw" text="Office: money, funding, authority and year."/>
         <text name="sr_guide_group_words" text="In short"/>
         <text name="sr_guide_steps" text="First steps"/>
         <text name="sr_guide_stepsDone" text="First steps: done"/>
@@ -324,7 +328,7 @@
         <text name="sr_guide_p_month" text="Sleeping"/>
         <text name="sr_guide_p_own" text="Farm, Fields and Animals"/>
         <text name="sr_guide_q_soon" text="What has to be done soon?"/>
-        <text name="sr_guide_a_soon" text="Farm, tab Today, at the top under Must do. What gets booked off is under Hofwirtschaft."/>
+        <text name="sr_guide_a_soon" text="Farm, tab Today, at the top under Must do. What gets booked off is under Office, Money."/>
         <text name="sr_guide_q_todo" text="What is there to do? Which goals?"/>
         <text name="sr_guide_a_todo" text="Farm, tab Today. On top what must be done, below what earns money, and the goals of the month."/>
         <text name="sr_guide_q_offers" text="Where do I accept a contract?"/>
@@ -334,17 +338,17 @@
         <text name="sr_guide_a_runningAk" text="Contracts, tab Running."/>
         <text name="sr_guide_a_runningGame" text="In the game menu on the contracts page."/>
         <text name="sr_guide_q_machine" text="Grant for a machine?"/>
-        <text name="sr_guide_a_machine" text="Page Funding, tab Grants. Press apply for grant there."/>
+        <text name="sr_guide_a_machine" text="Office, Funding, under Grants. Press apply for grant there."/>
         <text name="sr_guide_q_build" text="Grant for a building?"/>
-        <text name="sr_guide_a_build" text="Choose the building in the build menu and press apply for grant. State and rules: page Funding, tab Grants."/>
+        <text name="sr_guide_a_build" text="Choose the building in the build menu and press apply for grant. State and rules: Office, Funding."/>
         <text name="sr_guide_q_culture" text="Crop of the year?"/>
-        <text name="sr_guide_a_culture" text="Page Funding, tab Offers. You choose the lent machine under Hofwirtschaft, Farm management."/>
+        <text name="sr_guide_a_culture" text="Office, Funding, on the card Crop of the year. It is also about the lent machine."/>
         <text name="sr_guide_q_credit" text="Where are loans and overdraft?"/>
-        <text name="sr_guide_a_credit" text="Farm Economy, tab Bank and contracts. It also shows how the bank rates you."/>
+        <text name="sr_guide_a_credit" text="Office, Money. How the bank rates you is under Office, Year."/>
         <text name="sr_guide_q_promise" text="What did we promise the bank?"/>
-        <text name="sr_guide_a_promise" text="Farm Economy, tab Start package. The tab is only there with a start package."/>
+        <text name="sr_guide_a_promise" text="Office, Start package. The tab is only there with a start package."/>
         <text name="sr_guide_q_change" text="Change insurance or adviser?"/>
-        <text name="sr_guide_a_change" text="Farm Economy, tab Farm management. You change insurance, tax adviser and loan machine there."/>
+        <text name="sr_guide_a_change" text="Insurance: Office, Money. Tax adviser: Office, Authority. Lent machine: Office, Funding."/>
         <text name="sr_guide_q_make" text="What can we produce?"/>
         <text name="sr_guide_a_make" text="Farm, tab Factories. Under Where is it? you can search for a good."/>
         <text name="sr_guide_q_market" text="What pays well right now?"/>
@@ -356,8 +360,8 @@
         <text name="sr_guide_a_missSpecial" text="Deliveries under Special may simply run out, that costs nothing. Before you cancel, the contract shows what it costs."/>
         <text name="sr_guide_w_month" text="Month and sleeping"/>
         <text name="sr_guide_t_month" text="One game day is one month. When you sleep, the next one starts, for everybody on the server."/>
-        <text name="sr_guide_w_paper" text="Page Policies"/>
-        <text name="sr_guide_t_paper" text="The page for rules and taxes of the office. Funding and grants are on the page Funding. Some texts still call it RedTape."/>
+        <text name="sr_guide_w_paper" text="The authority"/>
+        <text name="sr_guide_t_paper" text="Rules, taxes and how you stand with the authority are under Office, Authority. Funding and grants are under Office, Funding."/>
         <text name="sr_guide_w_rules" text="Rules of the office"/>
         <text name="sr_guide_t_rules" text="Rules of the office for fields, animals and machines. &quot;Applies&quot; only means the rule counts for you, not that something is wrong."/>
         <text name="sr_guide_w_grace" text="Grace period"/>
@@ -498,7 +502,11 @@
         <text name="sr_today_lohntMany" text="%d worth it"/>
         <text name="sr_today_newOne" text="%d new mail"/>
         <text name="sr_today_newMany" text="%d new mail"/>
+        <text name="sr_today_zettelOne" text="%d new note"/>
+        <text name="sr_today_zettelMany" text="%d new notes"/>
         <text name="sr_today_monthMessage" text="%s: %s. (Farm, Today)"/>
+        <text name="sr_today_monthFirst" text="%s: %s."/>
+        <text name="sr_today_monthSecond" text="%s. (Farm, Today)"/>
         <text name="sr_today_monthMoney" text="%s € bonus received"/>
         <text name="sr_today_goalsOne" text="%d new goal of the month"/>
         <text name="sr_today_goalsMany" text="%d new goals of the month"/>

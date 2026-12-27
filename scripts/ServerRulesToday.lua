@@ -11,7 +11,7 @@ local function T(key, ...) return D.text(key, ...) end
 
 Y.BLOCKS = { "muss", "lohnt", "dorf", "lang" }
 Y.COLOR = { muss = "warn", lohnt = "good", dorf = "blue", lang = "grey", post = "grey" }
-Y.MAX = { lohnt = 6, dorf = 5 }
+Y.MAX = { lohnt = 6 } -- the village board is never cut: every note with its button has to be reachable
 Y.ORDER = { "sr", "ak", "hw", "hwBrett" }
 -- the old lists of the same mods: not read again for a mod that uses hofMenu
 Y.OLD = { serverRules = "sr", auftragsketten = "ak", hofwirtschaft = "hw" }
@@ -268,7 +268,7 @@ local function clean(r, id)
     if type(r) ~= "table" or r.text == nil or tostring(r.text) == "" then return nil end
     local out = { text = tostring(r.text), key = str(r.key) or ("hof:" .. id .. ":" .. tostring(r.text)),
         block = str(r.block), revier = REVIER[r.revier] and r.revier or nil, rechts = str(r.rechts), ort = str(r.ort),
-        ziel = str(r.ziel), wer = str(r.wer), folge = str(r.folge), x = tonumber(r.x), z = tonumber(r.z), field = str(r.field),
+        ziel = str(r.ziel), wer = str(r.wer), folge = str(r.folge), kurz = str(r.kurz), x = tonumber(r.x), z = tonumber(r.z), field = str(r.field),
         task = type(r.task) == "table" and r.task or nil, neu = r.neu, besonders = r.besonders == true, from = id,
         blatt = {}, mehr = {} }
     if out.block ~= "post" then
@@ -440,9 +440,12 @@ local function detail(r, claim)
     return rows
 end
 
--- a note of the village board without a button is finished or failed: that must be seen without opening it
+-- what a note of the village board says in its line, without opening it: how far it is (taken: it names who does it)
+-- or how it ended (finished or failed: no button left). A short form of the provider (kurz) goes first
 local function outcome(r)
-    if r.from == "hwBrett" and r.aktion == nil and r.folge ~= "" then return r.folge end
+    if r.from ~= "hwBrett" then return nil end
+    if r.kurz ~= nil and r.kurz ~= "" then return r.kurz end
+    if (r.aktion == nil or r.wer ~= nil) and r.folge ~= "" then return r.folge end
     return nil
 end
 
@@ -622,6 +625,11 @@ local function counts(farmId)
     count(parts, #all.blocks.lohnt, "sr_today_lohntOne", "sr_today_lohntMany")
     local _, new = postEntry(all.post)
     count(parts, new, "sr_today_newOne", "sr_today_newMany")
+    local notes = 0 -- notes of the village board nobody has taken yet and that can still be taken
+    for _, r in ipairs(all.blocks.dorf) do
+        if r.from == "hwBrett" and r.wer == nil and r.aktion ~= nil and not r.aktion.disabled then notes = notes + 1 end
+    end
+    count(parts, notes, "sr_today_zettelOne", "sr_today_zettelMany")
     return parts
 end
 
@@ -665,21 +673,45 @@ function Y.monthMessage(farmId, lines)
     if #parts == 0 then return end
     local period = g_currentMission.environment ~= nil and g_currentMission.environment.currentPeriod or nil
     local name = period ~= nil and T("sr_today_month_" .. ((period + 1) % 12 + 1)) or T("sr_today_newMonth")
-    local function message(list) return T("sr_today_monthMessage", name, table.concat(list, between)) end
-    -- the game shows one line: sentences that no longer fit stay in the post
-    local shown = {}
-    for _, part in ipairs(parts) do
-        shown[#shown + 1] = part
-        if #shown > 1 and B.textLength(message(shown)) > B.NOTICE_MAX then shown[#shown] = nil end
+    local lines, all = Y.twoLines(name, parts, between)
+    if not all then Y.addPost(T("sr_today_monthMessage", name, table.concat(parts, between))) end
+    for _, line in ipairs(lines) do show(line) end
+end
+
+---The one message of a month as at most two lines (the game shows a notification without a break).
+-- @return lines, true if every sentence is in them
+function Y.twoLines(name, parts, between)
+    local function join(from, to) return table.concat(parts, between, from, to) end
+    local whole = T("sr_today_monthMessage", name, join(1, #parts))
+    if B.textLength(whole) <= B.NOTICE_MAX or #parts == 1 then return { whole }, true end
+    -- first line: as many sentences as fit, at least one
+    local n = 1
+    while n < #parts - 1 and B.textLength(T("sr_today_monthFirst", name, join(1, n + 1))) <= B.NOTICE_MAX do n = n + 1 end
+    -- second line: what still fits, the rest only in the post
+    local second, all = {}, true
+    for i = n + 1, #parts do
+        second[#second + 1] = parts[i]
+        if #second > 1 and B.textLength(T("sr_today_monthSecond", table.concat(second, between))) > B.NOTICE_MAX then
+            second[#second], all = nil, false
+        end
     end
-    if #shown < #parts then Y.addPost(message(parts)) end
-    show(message(shown))
+    return { T("sr_today_monthFirst", name, join(1, n)), T("sr_today_monthSecond", table.concat(second, between)) }, all
 end
 
 ---Player PC, every frame: one message after joining, one for each new month
 function Y.update(dt)
     local m = g_currentMission
     if m == nil or m.getFarmId == nil or ServerRulesBoardGoal == nil then return end
+    -- the other mods add their pages whenever they are ready: look once a second whether all stand side by side
+    Y.pageLook = (Y.pageLook or 0) + dt
+    if Y.pageLook >= 1000 and ServerRulesBoardMenu ~= nil then
+        Y.pageLook = 0
+        local ok, err = pcall(ServerRulesBoardMenu.orderPages)
+        if not ok and not Y.failed.pages then
+            Y.failed.pages = true
+            ServerRules.log("Unser Hof: Seitenfolge: %s", tostring(err))
+        end
+    end
     local farmId = m:getFarmId()
     local month = ServerRulesBoardGoal.month()
     if month ~= nil and month ~= Y.month then

@@ -127,7 +127,7 @@ for _, x in ipairs(list) do
     if x.block == "dorf" then shown = shown + 1 end
     if x.key == "today:more:dorf" then more = x end
 end
-check("at most five lines in the block", shown == 4 and more ~= nil and #more.rows == 2)
+check("the board is never cut", shown == 6 and more == nil)
 board.frei = 0
 head = dorf(page())
 check("nothing left to take: " .. tostring(head), head == t.sr_today_dorfVoll)
@@ -156,13 +156,12 @@ check("finished: the sentence is on the sheet", said(done, t.sr_today_now, DONE)
 check("failed: too", said(empty, t.sr_today_now, EMPTY) == 1)
 check("and both say it in the line", done.status == DONE and empty.status == EMPTY and done.right == "900")
 check("who does it is on the sheet", said(doing, t.sr_today_now, "Katie macht das: 1 von 3") == 1)
-check("a running one keeps its line", doing.status == "")
+check("an offered one keeps its line free", doing.status == "")
 check("nothing twice on a sheet", said(twice, nil, "Nichts passiert.") == 1 and said(twice, t.sr_today_now, "Nichts passiert.") == 0)
 board = { note("T01", "x", true), note("T02", "x", true), note("T03", "x", true), note("T04", "x", true), note("T05", DONE), note("T06", "x", true) }
-local rest = entry(page(), "today:more:dorf")
-local told = false
-for _, r in ipairs(rest.rows) do told = told or r[1] == "text" and r[2] == DONE end
-check("a finished one among the rest says so too", told)
+list = page()
+check("a finished one further down says so in its line", entry(list, "hof:hwBrett:T05").status == DONE
+    and entry(list, "today:more:dorf") == nil)
 
 ---------------------------------------------------------------------------------------------------
 -- one message for the new month with the lines of the mods
@@ -188,17 +187,125 @@ env.currentPeriod = 6
 h.monat.hw = function() return { "\226\130\172 2.416 abgebucht" } end
 thanks = { "Katie sagt Danke: \226\130\172 2.300", "Drei neue Zettel am Dorfbrett", "Und noch ein ziemlich langer Satz, der nicht mehr passt" }
 for _ = 1, 40 do Y.update(1000) end
-check("too long: the rest stays in the post: " .. tostring(toasts[1]), #toasts == 1 and B.textLength(toasts[1]) <= B.NOTICE_MAX
-    and toasts[1]:find("abgebucht", 1, true) ~= nil and toasts[1]:find("ziemlich", 1, true) == nil
-    and Y.post[1] ~= nil and Y.post[1].text:find("ziemlich", 1, true) ~= nil)
+local function screen() return table.concat(toasts, " | ") end
+check("too long for one line: two, none longer than the screen: " .. screen(), #toasts == 2
+    and B.textLength(toasts[1]) <= B.NOTICE_MAX and B.textLength(toasts[2]) <= B.NOTICE_MAX
+    and toasts[1]:find("August", 1, true) ~= nil and toasts[1]:find("abgebucht", 1, true) ~= nil
+    and toasts[1]:find("(Hof, Heute)", 1, true) == nil and toasts[2]:find("(Hof, Heute)", 1, true) ~= nil)
+check("all three things are on the screen", screen():find("abgebucht", 1, true) ~= nil
+    and screen():find("Danke", 1, true) ~= nil and screen():find("neue Zettel", 1, true) ~= nil)
+settle()
+env.currentPeriod = 4
+thanks = { "Katie sagt Danke: \226\130\172 2.300", "Drei neue Zettel am Dorfbrett", "Ein ziemlich langer Satz, der hier gar nichts verloren hat",
+    "Und noch einer, der ebenfalls nirgends mehr auf den Bildschirm passen kann" }
+for _ = 1, 40 do Y.update(1000) end
+check("never more than two, the rest stays in the post: " .. screen(), #toasts == 2
+    and screen():find("ebenfalls", 1, true) == nil and Y.post[1] ~= nil and Y.post[1].text:find("ebenfalls", 1, true) ~= nil)
 settle()
 env.currentPeriod = 7
 h.monat.hw = function() return nil end
 for _ = 1, 45 do Y.update(1000) end
 check("a mod that never answers: not before the end", #toasts == 0)
 for _ = 1, 25 do Y.update(1000) end
-check("but then it comes", #toasts == 1 and toasts[1]:find("Katie", 1, true) ~= nil)
+check("but then it comes", #toasts >= 1 and screen():find("Katie", 1, true) ~= nil)
 h.monat.hw, h.monat.hwBrett, h.monat.kaputt = nil, nil, nil
+
+---------------------------------------------------------------------------------------------------
+-- a special note, three new ones and two taken ones of last month: every one with its button, the special one first
+local function full(id, extra)
+    local r = note(id, "Ihr könnt noch 2 annehmen.", true)
+    for k, v in pairs(extra or {}) do r[k] = v end
+    return r
+end
+board = { full("B1", { besonders = true }), full("N1"), full("N2"), full("N3"),
+    full("V1", { wer = "euer Hof", folge = "400 von 600 l Ziegenmilch an Bäckerei" }),
+    full("V2", { wer = "Kim", folge = "Kim macht das: 2 von 3 Maschinen repariert", kurz = "2 von 3" }) }
+board.frei = 2
+h.heute.hwBrett = function() return board end
+B.clientState = { farmId = 1, records = {} }
+list = page()
+local order, buttons = {}, 0
+for _, x in ipairs(list) do
+    if x.block == "dorf" then
+        order[#order + 1] = x.key
+        if x.today ~= nil and x.today.aktion ~= nil then buttons = buttons + 1 end
+    end
+end
+check("six notes, six buttons, special first: " .. table.concat(order, " "), #order == 6 and buttons == 6
+    and order[1] == "hof:hwBrett:B1" and entry(list, "today:more:dorf") == nil)
+check("how far a taken one is, in its line", entry(list, "hof:hwBrett:V1").status == "400 von 600 l Ziegenmilch an Bäckerei")
+check("the short form of the provider goes first", entry(list, "hof:hwBrett:V2").status == "2 von 3")
+check("an offered one says nothing there", entry(list, "hof:hwBrett:N1").status == "" and entry(list, "hof:hwBrett:B1").status == "")
+-- after joining: what has to be done, what pays, new mail and new notes
+Y.reset(); toasts = {}
+h.heute.hw = function() return { { key = "hof:hw:a", block = "muss", text = "A" }, { key = "hof:hw:b", block = "lohnt", text = "B" },
+    { key = "hof:hw:post", block = "lang", text = "Post", neu = 2, blatt = { { "", "x" } } } } end
+Y.joinMessage(1)
+check("the message after joining: " .. tostring(toasts[1]), toasts[1] == "Heute: 1 muss sein, 1 lohnt sich, 2 neue Post, 4 neue Zettel. (Hof, Heute)")
+h.heute.hw = nil
+
+---------------------------------------------------------------------------------------------------
+-- old places are gone from every text, the help knows the three pages
+for _, lang in ipairs({ "de", "en" }) do
+    local bad = {}
+    for key, value in pairs(L10N[lang]) do
+        for _, old in ipairs({ "Hofwirtschaft,", "bei Hofwirtschaft", "Seite Förderung", "Hofmanagement", "Seite Richtlinien",
+            "Farm Economy,", "under Hofwirtschaft", "Page Funding", "page Funding", "Farm management", "Page Policies" }) do
+            if value:find(old, 1, true) ~= nil then bad[#bad + 1] = key end
+        end
+    end
+    check("no old place (" .. lang .. "): " .. table.concat(bad, " "), #bad == 0)
+end
+for key, place in pairs({ soon = "Büro, Geld", machine = "Büro, Förderung", build = "Büro, Förderung", culture = "Büro, Förderung",
+    credit = "Büro, Jahr", promise = "Büro, Startpaket", change = "Büro, Amt" }) do
+    check("help names " .. place, t["sr_guide_a_" .. key]:find(place, 1, true) ~= nil)
+end
+check("the office is under Büro", t.sr_guide_t_paper:find("Büro, Amt", 1, true) ~= nil)
+g_modIsLoaded = { FS25_Hofwirtschaft = true, FS25_Auftragsketten = true }
+local pages
+for _, x in ipairs(H.entries({})) do if x.key == "guide:q:pages" then pages = x end end
+check("where is what: three pages", pages ~= nil and #pages.rows == 3 and pages.rows[1][2] == t.sr_guide_a_pagesHof
+    and pages.rows[3][2] == t.sr_guide_a_pagesHw)
+g_modIsLoaded = {}
+
+---------------------------------------------------------------------------------------------------
+-- Hof, Auftraege, Buero side by side
+local oldMenu, oldGui, oldDedicated = g_inGameMenu, g_gui, g_dedicatedServer
+local sr, ak, hw, fo, map, set = { "sr" }, { "ak" }, { "hw" }, { "fo" }, { "map" }, { "set" }
+local rebuilt, mapped = 0, 0
+local function menuWith(order)
+    local m = { srBoardFrame = sr, akbBookFrame = ak, hwMenuFrame = hw, hwFoerderFrame = fo, pageFrames = {},
+        pagingElement = { elements = {}, pages = {}, currentPageIndex = 1, updateAbsolutePosition = function() end,
+            updatePageMapping = function() mapped = mapped + 1 end },
+        rebuildTabList = function() rebuilt = rebuilt + 1 end,
+        updatePages = function() error("never while the menu is closed") end }
+    for i, f in ipairs(order) do
+        m.pageFrames[i], m.pagingElement.elements[i], m.pagingElement.pages[i] = f, f, { element = f }
+    end
+    return m
+end
+local function names(m)
+    local a, b, c = {}, {}, {}
+    for i, f in ipairs(m.pageFrames) do
+        a[i], b[i], c[i] = f[1], m.pagingElement.elements[i][1], m.pagingElement.pages[i].element[1]
+    end
+    a = table.concat(a, " ")
+    return a == table.concat(b, " ") and a == table.concat(c, " ") and a or "lists differ"
+end
+g_dedicatedServer = nil
+g_inGameMenu = menuWith({ map, ak, fo, hw, sr, set })
+g_gui = { currentGui = {} }
+check("never while a screen is open", not U.orderPages() and names(g_inGameMenu) == "map ak fo hw sr set" and rebuilt == 0)
+g_gui = {}
+g_inGameMenu.pagingElement.currentPageIndex = 2
+check("moved", U.orderPages() and rebuilt == 1 and mapped == 1)
+check("side by side: " .. names(g_inGameMenu), names(g_inGameMenu) == "map sr ak hw fo set")
+check("the open page stays", g_inGameMenu.pagingElement.pages[g_inGameMenu.pagingElement.currentPageIndex].element == ak)
+check("once is enough", not U.orderPages() and rebuilt == 1)
+g_inGameMenu = menuWith({ sr, map, hw, set })
+g_inGameMenu.akbBookFrame, g_inGameMenu.hwFoerderFrame = nil, nil
+check("without the contract book", U.orderPages() and names(g_inGameMenu) == "sr hw map set")
+g_inGameMenu, g_gui, g_dedicatedServer = oldMenu, oldGui, oldDedicated
 
 ---------------------------------------------------------------------------------------------------
 -- first steps and help

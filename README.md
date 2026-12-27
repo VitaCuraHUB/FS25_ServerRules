@@ -448,6 +448,14 @@ mail calls `h.ziel.hwPostGelesen()` when there is new mail (0.27.1).
 `h.wirt == 1` means the page "Today" exists. The older lists `hofOffen` and `hofTun` of mods without `hofMenu` are
 still shown: `hofOffen` under *must do*, `hofTun` under *worth it*. The three "what next" lines of the old tab "To do" are gone; the ladders stay under *Factories*.
 
+### Where is what (0.29.0)
+
+- Help and directions name the three pages *Farm*, *Contracts* and *Office* (the office page belongs to
+  FS25_Hofwirtschaft), and the help has a new entry that says what each page is for.
+- The three pages stand next to each other in the game menu.
+- The village board block shows every note, and a taken note says in its line how far it is.
+- The message after joining also names new notes; the message of a new month may use two lines.
+
 ### Village board and month change (0.28.0)
 
 A village board is brought by another mod; this one only shows it. Nothing here depends on that mod: without it
@@ -465,15 +473,17 @@ everything stays as before.
 - `h.heute.hwBrett(farmId)` returns the rows of the board with `block = "dorf"`. Two extra fields on the list itself:
   `frei` (number of notes the farm can still take, shown in the block title) and `kopf` (finished line shown on top of
   the page, two halves separated by `" · "`, a middle dot). A row with `besonders = true` comes first and
-  is marked "Special". The block shows at most five lines; the rows of the board come before all others, so put the
-  most important ones first.
+  is marked "Special". The block is never cut, so every note keeps its button; the rows of the board come before all
+  others. A row of the board with `wer` (taken) shows `folge` under its title; an optional `kurz` is shown there
+  instead, for a very short "how far is it". A row without `wer` and with an `aktion` counts as a new note in the
+  message after joining.
 - `folge` of any row is one sentence about how it stands right now. It is shown on the sheet unless `blatt` already has
   it. A row of the board without `aktion` (finished or failed) also shows it under its title.
 - `h.feld.mymod(farmId, field) -> { { label, value }, ... }` adds lines to a field on the tab *Fields*.
 - `h.monat.mymod = function(farmId) ... end` (optional): short finished sentences for the one message at a new month,
   for example money taken off the account or a thank-you. Return `nil` as long as the data of the new month has not
   arrived, `{}` for nothing to say. What is returned here should not pop up as a message of its own. The order is
-  `hw`, then `hwBrett`; sentences that no longer fit on the one line of the game go to the mail.
+  `hw`, then `hwBrett`; the message is at most two lines of the game, sentences beyond that go to the mail.
 
 ### Extra recipes are worth it (0.26.0)
 

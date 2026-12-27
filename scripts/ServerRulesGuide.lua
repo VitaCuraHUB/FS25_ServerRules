@@ -23,6 +23,7 @@ H.STEPS = {
 }
 -- Question: left sr_guide_q_<id>, right one text sr_guide_a_<key> per line
 H.QUESTIONS = {
+    { id = "pages", lines = { { "pagesHof" }, { "pagesAk", needs = "ak" }, { "pagesHw", needs = "hw" } } },
     { id = "soon", needs = "hw", lines = { { "soon" } } },
     { id = "todo", brett = false, lines = { { "todo" } } },
     { id = "todo", brett = true, lines = { { "todoBrett" } } },
