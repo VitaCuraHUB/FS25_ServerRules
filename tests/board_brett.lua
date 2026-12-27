@@ -118,6 +118,7 @@ local special
 for _, x in ipairs(list) do if x.key == "hof:hw:brett:T03" then special = x end end
 check("marked as special: " .. special.title, special.title == string.format(t.sr_today_besonders, t.sr_today_revier_tiere .. " Zettel 3"))
 check("line on top in two halves", list[1].key == "today:kopf" and list[1].title == "Im Dorf: Maibaum" and list[1].status == "Nächsten Monat: Heu" and list[1].intro)
+check("line on top: its sheet explains the board instead of repeating the title", #list[1].rows == 1 and list[1].rows[1][2] == L10N.de.sr_today_kopf)
 check("not the chosen one when the page opens", U.firstChoice(list, 1) > 2 and not list[U.firstChoice(list, 1)].header)
 check("two headers in a row are passed", U.firstChoice({ { header = true }, { header = true }, {} }, 1) == 3)
 board[5] = { key = "hof:hw:brett:T05", block = "dorf", text = "Zettel 5" }

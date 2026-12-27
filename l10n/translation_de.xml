@@ -467,6 +467,7 @@
         <text name="sr_today_post" text="Post"/>
         <text name="sr_today_postNew" text="Post (%d neu)"/>
         <text name="sr_today_nothing" text="Nichts offen. Ihr könnt beruhigt schlafen."/>
+        <text name="sr_today_kopf" text="Danach richten sich die Zettel am Dorfbrett weiter unten. Jeden Monat hängen neue da. Ihr sucht euch aus, was ihr machen wollt, keiner ist Pflicht."/>
         <text name="sr_today_loading" text="Stand wird geladen …"/>
         <text name="sr_today_noFarm" text="Du hast noch keinen Hof. Hier gründen"/>
         <text name="sr_today_noFarmOnly" text="Du hast noch keinen Hof."/>

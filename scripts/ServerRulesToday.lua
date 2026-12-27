@@ -520,9 +520,7 @@ function Y.page(farmId, model)
         local head, tail = all.kopf, ""
         local at, to = all.kopf:find(" \194\183 ", 1, true)
         if at ~= nil then head, tail = all.kopf:sub(1, at - 1), all.kopf:sub(to + 1) end
-        local rows = { { "text", head } }
-        if tail ~= "" then rows[2] = { "text", tail } end
-        list[#list + 1] = { key = "today:kopf", title = head, status = tail, color = "grey", rows = rows, intro = true }
+        list[#list + 1] = { key = "today:kopf", title = head, status = tail, color = "grey", rows = { { "text", T("sr_today_kopf") } }, intro = true }
     end
     group("sr_today_muss", "muss")
     for _, r in ipairs(all.blocks.muss) do list[#list + 1] = line(r, "muss", claims) end

@@ -467,6 +467,7 @@
         <text name="sr_today_post" text="Mail"/>
         <text name="sr_today_postNew" text="Mail (%d new)"/>
         <text name="sr_today_nothing" text="Nothing open. You can sleep well."/>
+        <text name="sr_today_kopf" text="The notes on the village board further down follow this. New ones are put up every month. You pick what you want to do, none of them is a must."/>
         <text name="sr_today_loading" text="Loading …"/>
         <text name="sr_today_noFarm" text="You have no farm yet. Found one here"/>
         <text name="sr_today_noFarmOnly" text="You have no farm yet."/>
