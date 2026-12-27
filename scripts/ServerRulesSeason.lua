@@ -49,7 +49,7 @@ S.CURVES = {
 -- Not here: things a farm buys (fertilizer, herbicide, diesel, salt, mineral feed, silage additive) and power, gas and coins
 S.GOODS = {
     summer = "SALAD_2 SALAD_3 SALAD_4 SALAD_5 SALAD_6 SANDWICH_2 SANDWICH_3 SANDWICH_4 SANDWICH_5 SANDWICH_6 BAKERYFACTORY_6 CREAMERY_1 RASPBERRYJUICE_PALLET",
-    winter = "NOODLESOUP READYMEAL_2 READYMEAL_3 READYMEAL_4 READYMEAL_5 READYMEAL_6 SOUPCANSMIXED SOUPCANSBEETROOT SOUPCANSPARSNIP CREAMERY_2 FERMENTEDNAPACABBAGE SOUPCANSCARROTS SOUPCANSPOTATO COAL",
+    winter = "TEA_WINTERFRUITS NOODLESOUP READYMEAL_2 READYMEAL_3 READYMEAL_4 READYMEAL_5 READYMEAL_6 SOUPCANSMIXED SOUPCANSBEETROOT SOUPCANSPARSNIP CREAMERY_2 FERMENTEDNAPACABBAGE SOUPCANSCARROTS SOUPCANSPOTATO COAL",
     dairy = "DAIRY_6 CREAMERY_4 CREAMERY_3 DAIRY_2 DAIRY_3 DAIRY_4 DAIRY_5",
     snacks = "POTATOCHIPS CRISPS_3 CRISPS_5 CRISPS_2 CRISPS_4 CRISPS_6",
     cereal = "CEREAL_4 CEREAL_2 CEREAL_3 CEREAL_5 CEREAL_6",
@@ -65,6 +65,9 @@ S.GOODS = {
     silage = "SILAGE ALFALFA_FERMENTED GRASS_FERMENTED",
     seedlings = "RICESAPLINGS"
 }
+
+-- Goods whose own curve makes no sense: this tea is worth nothing in eleven months of the year. They get our curve although they have one
+S.FORCED = {TEA_WINTERFRUITS = true}
 
 -- goods somebody buys, but the game or their mod keeps them out of the price list
 S.SHOW = "PIGFOOD CHAFF ORGANICWASTE COMPOST_BOXED OILFACTORY_2 TEASEED CO2"
@@ -109,7 +112,8 @@ function S.apply()
     for curve, names in pairs(S.GOODS) do
         for name in string.gmatch(names, "%S+") do
             local fillType = g_fillTypeManager:getFillTypeByName(name)
-            if S.originals[fillType or name] == nil and isUsable(fillType) and isFlat(fillType.economy.factors) then
+            if S.originals[fillType or name] == nil and isUsable(fillType)
+                and (S.FORCED[name] or isFlat(fillType.economy.factors)) then
                 local e = fillType.economy
                 S.originals[fillType] = {factors = copy(e.factors), history = copy(e.history)}
                 for i = 1, 12 do

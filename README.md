@@ -407,6 +407,10 @@ A page in the game menu for the whole farm, for every player:
 Tasks and goals are saved in the savegame (`serverRules-board.xml`). Switches in the settings file:
 `<board enabled="true" warnings="true" goals="true"/>` (`goals` switches both goals).
 
+### Winter fruit tea has a price all year (0.25.1)
+
+Its mod makes it worthless in eleven months of the year. It now follows the winter curve like the soups.
+
 ### Seasonal prices for goods without a season (0.25.0)
 
 Many processed goods of the game and of other mods cost the same all year, their line in the price list is flat. 99 such goods get
