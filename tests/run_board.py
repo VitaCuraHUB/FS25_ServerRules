@@ -39,6 +39,15 @@ try:
     for name in missing:
         print("FEHLER: Text", name)
     g.RESULT_OK, g.RESULT_FAILED = g.RESULT_OK + (0 if missing else 1), g.RESULT_FAILED + len(missing)
+    # ServerRules.VERSION belongs to the version of modDesc.xml
+    desc = re.search(r"<version>([0-9.]+)</version>", open(os.path.join(ROOT, "modDesc.xml"), encoding="utf-8").read()).group(1)
+    lua_version = re.search(r'ServerRules\.VERSION\s*=\s*"([0-9.]+)"',
+                            open(os.path.join(ROOT, "scripts", "ServerRules.lua"), encoding="utf-8").read()).group(1)
+    if lua_version + ".0" == desc:
+        g.RESULT_OK += 1
+    else:
+        print("FEHLER: ServerRules.VERSION %s, modDesc %s" % (lua_version, desc))
+        g.RESULT_FAILED += 1
     print("Board-Tests: %d ok, %d fehlgeschlagen" % (g.RESULT_OK, g.RESULT_FAILED))
     sys.exit(1 if g.RESULT_FAILED or g.RESULT_OK == 0 else 0)
 finally:
