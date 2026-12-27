@@ -163,6 +163,9 @@ function ServerRulesSettings.loadAll(dir)
     if merged.hiddenNpcs == nil then
         merged.hiddenNpcs = auto.hiddenNpcs
     end
+    if merged.trees == nil then
+        merged.trees = auto.trees
+    end
     if merged.palletMoves == nil then
         merged.palletMoves = auto.palletMoves
     end
@@ -268,6 +271,8 @@ function ServerRulesSettings.load(path)
     settings.hiddenNpcs = ServerRulesNpcs.readSettings(xml, "serverRules.npcs")
     -- <pallets><move building="sheepGoatBarn.xml" x="5" z="-12"/></pallets>: move pallet places (server only)
     settings.palletMoves = ServerRulesPallets.readSettings(xml, "serverRules.pallets")
+    -- <trees growthFactor="3" minHours="432"/>: planted trees grow faster (server only)
+    settings.trees = ServerRulesTrees.readSettings(xml, "serverRules.trees")
 
     local i = 0
     while true do

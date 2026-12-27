@@ -326,6 +326,17 @@ their map icon is hidden. The NPC itself stays: land, contracts and the savegame
 base game file is touched. The server writes `NPC ausgeblendet: <name>` to the log. Removing a name
 shows the NPC again after the next restart.
 
+### Planted trees grow faster
+
+```xml
+<trees growthFactor="3" minHours="432"/>
+```
+
+Default: as in the game. With one day per month a sapling needs four to ten years until it is a big tree. The factor divides
+the hours per growth stage, on the server only. `minHours` is the shortest total time of any species (432 hours are 18 months
+with one day per month); species that are quicker in the game keep their time. Growth stages and wood stay the same. Trees that
+are already growing wait at most one new stage time.
+
 ### Move the pallet place of a building (tested on a dedicated server, not yet by a player)
 
 ```xml

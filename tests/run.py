@@ -114,6 +114,7 @@ try:
     run_file(os.path.join(ROOT, "tests", "recipes.lua"))
     run_file(os.path.join(ROOT, "tests", "house_goods.lua"))
     run_file(os.path.join(ROOT, "tests", "season.lua"))
+    run_file(os.path.join(ROOT, "tests", "trees.lua"))
     run_file(os.path.join(ROOT, "tests", "marks.lua"))
     run_file(os.path.join(ROOT, "tests", "members.lua"))
     run_file(os.path.join(ROOT, "tests", "owners.lua"))

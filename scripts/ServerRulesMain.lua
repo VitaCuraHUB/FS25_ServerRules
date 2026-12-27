@@ -90,6 +90,7 @@ function ServerRules.reloadSettings(isStart)
     if not isStart then
         ServerRules.applyNpcs()
         ServerRules.applyPallets()
+        ServerRules.applyTrees()
         ServerRules.broadcastSnapshot()
     end
     return not broken
@@ -117,6 +118,14 @@ function ServerRules.applyPallets()
         ServerRules.log("Warnung: Palettenplatz: %s", tostring(err))
     end
     ServerRulesPallets.loaded = true
+end
+
+---Planted trees grow faster (server only, after loading and after a changed file)
+function ServerRules.applyTrees()
+    local ok, err = pcall(ServerRulesTrees.apply)
+    if not ok then
+        ServerRules.log("Warnung: Baumwachstum: %s", tostring(err))
+    end
 end
 
 ---Hide the NPCs of the list (server: after loading and after a changed file; players: when the rules arrive)
@@ -487,6 +496,7 @@ function ServerRules.onAllLoaded()
     ServerRules.applyNpcs()
     -- moved pallet places
     ServerRules.applyPallets()
+    ServerRules.applyTrees()
     -- the fill levels of the savegame are loaded: now the storages may get smaller
     ServerRulesPlaced.rulesChanged(true)
     ServerRulesHidden.protect("Gebrauchtmarkt", ServerRulesHidden.cleanMarket)
@@ -543,6 +553,7 @@ function listener:deleteMap()
     pcall(ServerRulesNpcs.reset)
     if ServerRulesBoardRecipes ~= nil then pcall(ServerRulesBoardRecipes.reset) end
     pcall(ServerRulesPallets.reset)
+    pcall(ServerRulesTrees.reset)
     pcall(ServerRulesHidden.reset)
     pcall(ServerRulesPlaced.reset)
     pcall(ServerRulesCourseplay.reset)
