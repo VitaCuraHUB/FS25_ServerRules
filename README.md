@@ -412,7 +412,7 @@ A page in the game menu for the whole farm, for every player:
   "Remove marker" takes the mark away.
 - **Goal of the month:** one small goal for each farm, picked by the server (finish contracts, sell goods, have factories
   running). All members of the farm count, other farms have their own goal. Reaching it pays a small bonus once, missing
-  it costs nothing.
+  it costs nothing. With a village board on the server the goals run out (see below).
 - **Goal of all farms together:** only if at least two farms had a player online in this or the last month. Every farm
   adds what it sells or the contracts it finishes; when the goal is reached, every farm that helped gets a part of a small
   bonus by its share (at least 500). Missing it costs nothing.
@@ -441,12 +441,37 @@ h.feld.mymod = function(farmId, field) return {} end  -- extra lines under a fie
 if h.neu then h.neu("mymod") end                  -- new data: draw again
 ```
 
-In each block the mods take turns and keep their own order; keys ending in `:angebote` come last. "I'll do it" on a
+In each block (except the village board, see below) the mods take turns and keep their own order; keys ending in `:angebote` come last. "I'll do it" on a
 row of another mod lasts until the month changes, also while the player is away (saved in the savegame). Looking at the
 mail calls `h.ziel.hwPostGelesen()` when there is new mail (0.27.1).
 
 `h.wirt == 1` means the page "Today" exists. The older lists `hofOffen` and `hofTun` of mods without `hofMenu` are
 still shown: `hofOffen` under *must do*, `hofTun` under *worth it*. The three "what next" lines of the old tab "To do" are gone; the ladders stay under *Factories*.
+
+### Village board and month change (0.28.0)
+
+A village board is brought by another mod; this one only shows it. Nothing here depends on that mod: without it
+everything stays as before.
+
+**Server**
+
+- `g_currentMission.hofBrettAktiv = true` (set by the board's engine, before the first farm is looked at): the goals
+  of the month run out. No new ones are made, running ones are counted and paid until the month ends.
+- `g_currentMission.hofZettelGeschafft(farmId)` (offered by this mod): the engine calls it when a farm has finished a
+  note; it ticks the first step "Finished a note from the village board" in the help.
+
+**Player PC**
+
+- `h.heute.hwBrett(farmId)` returns the rows of the board with `block = "dorf"`. Two extra fields on the list itself:
+  `frei` (number of notes the farm can still take, shown in the block title) and `kopf` (finished line shown on top of
+  the page, two halves separated by `" · "`, a middle dot). A row with `besonders = true` comes first and
+  is marked "Special". The block shows at most five lines; the rows of the board come before all others, so put the
+  most important ones first.
+- `h.feld.mymod(farmId, field) -> { { label, value }, ... }` adds lines to a field on the tab *Fields*.
+- `h.monat.mymod = function(farmId) ... end` (optional): short finished sentences for the one message at a new month,
+  for example money taken off the account or a thank-you. Return `nil` as long as the data of the new month has not
+  arrived, `{}` for nothing to say. What is returned here should not pop up as a message of its own. The order is
+  `hw`, then `hwBrett`; sentences that no longer fit on the one line of the game go to the mail.
 
 ### Extra recipes are worth it (0.26.0)
 

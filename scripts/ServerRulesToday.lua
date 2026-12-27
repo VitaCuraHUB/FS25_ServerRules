@@ -11,13 +11,14 @@ local function T(key, ...) return D.text(key, ...) end
 
 Y.BLOCKS = { "muss", "lohnt", "dorf", "lang" }
 Y.COLOR = { muss = "warn", lohnt = "good", dorf = "blue", lang = "grey", post = "grey" }
-Y.MAX = { lohnt = 6, dorf = 4 }
+Y.MAX = { lohnt = 6, dorf = 5 }
 Y.ORDER = { "sr", "ak", "hw", "hwBrett" }
 -- the old lists of the same mods: not read again for a mod that uses hofMenu
 Y.OLD = { serverRules = "sr", auftragsketten = "ak", hofwirtschaft = "hw" }
 Y.POST_MAX = 60
 Y.JOIN_MIN_MS, Y.JOIN_MAX_MS = 8000, 60000      -- the one message after joining
 Y.MONTH_WAIT_MS, Y.MONTH_SETTLE_MS = 40000, 5000 -- the one message of a new month (the server looks every 30 s)
+Y.MONTH_LINES_MS, Y.MONTH_MAX_MS = 35000, 60000  -- with hofMenu.monat: earliest without new goals, latest at all
 
 local REVIER = { feld = true, tiere = true, beide = true }
 local ROW_TYPES = { text = true, header = true, row = true, three = true }
@@ -42,6 +43,7 @@ function Y.menu()
     local h = m.hofMenu
     h.api = h.api or 1
     h.heute, h.ziel, h.feld, h.hoerer = h.heute or {}, h.ziel or {}, h.feld or {}, h.hoerer or {}
+    h.monat = h.monat or {}
     return h
 end
 
@@ -228,8 +230,9 @@ function Y.rows(model)
         end
     end
     -- the goals of the month, counted and paid as before
+    local last = model.guide ~= nil and model.guide.brett == true -- with the village board no goal follows
     local function goal(g, module, key, revier, money)
-        local e = module.entry(g)
+        local e = module.entry(g, last)
         add({ key = key, block = "dorf", revier = revier, text = e.title, rechts = g.done and T("sr_goal_reached") or money,
             ort = place("sr_board_tab_todo"), mehr = copy(e.rows),
             blatt = sheet(e.title, "sr_today_state", e.status, "sr_today_until", not g.done and T("sr_today_monthEnd") or nil,
@@ -266,7 +269,8 @@ local function clean(r, id)
     local out = { text = tostring(r.text), key = str(r.key) or ("hof:" .. id .. ":" .. tostring(r.text)),
         block = str(r.block), revier = REVIER[r.revier] and r.revier or nil, rechts = str(r.rechts), ort = str(r.ort),
         ziel = str(r.ziel), wer = str(r.wer), folge = str(r.folge), x = tonumber(r.x), z = tonumber(r.z), field = str(r.field),
-        task = type(r.task) == "table" and r.task or nil, neu = r.neu, blatt = {}, mehr = {} }
+        task = type(r.task) == "table" and r.task or nil, neu = r.neu, besonders = r.besonders == true, from = id,
+        blatt = {}, mehr = {} }
     if out.block ~= "post" then
         local known = false
         for _, block in ipairs(Y.BLOCKS) do known = known or out.block == block end
@@ -368,7 +372,13 @@ function Y.collect(farmId, model)
     for _, id in ipairs(sortedIds(h.heute, Y.ORDER)) do
         local rows
         if id == "sr" and model ~= nil then rows = Y.rows(model) else rows = ask(id, h.heute[id]) end
-        if rows ~= nil then take(rows, id) end
+        if rows ~= nil then
+            take(rows, id)
+            if id == "hwBrett" then
+                out.frei = tonumber(rows.frei)
+                out.kopf = str(rows.kopf)
+            end
+        end
     end
     local m = g_currentMission
     for _, source in ipairs({ { m.hofOffen, "folge" }, { m.hofTun, "stand" } }) do
@@ -395,6 +405,15 @@ function Y.collect(farmId, model)
         end
     end
     for _, block in ipairs(Y.BLOCKS) do merge(sources[block], out.blocks[block]) end
+    -- village board block: the special note first, then the notes, then everything else; no taking turns here
+    local first, notes, rest = {}, {}, {}
+    for _, r in ipairs(out.blocks.dorf) do
+        local list = r.besonders and first or r.from == "hwBrett" and notes or rest
+        list[#list + 1] = r
+    end
+    for _, r in ipairs(notes) do first[#first + 1] = r end
+    for _, r in ipairs(rest) do first[#first + 1] = r end
+    out.blocks.dorf = first
     return out
 end
 
@@ -421,7 +440,9 @@ local function line(r, block, claims)
     local claim = claims[r.key]
     local who = claim ~= nil and claim.name or r.wer
     local prefix = r.revier ~= nil and T("sr_today_revier_" .. r.revier) .. " " or ""
-    return { key = r.key, title = prefix .. r.text, status = who ~= nil and T("sr_board_does", who) or "", right = r.rechts or "",
+    local title = prefix .. r.text
+    if block == "dorf" and r.besonders then title = T("sr_today_besonders", title) end
+    return { key = r.key, title = title, status = who ~= nil and T("sr_board_does", who) or "", right = r.rechts or "",
         color = Y.COLOR[block], rows = detail(r, claim), today = r, block = block, claim = claim, x = r.x, z = r.z, field = r.field, task = r.task }
 end
 
@@ -469,6 +490,15 @@ function Y.page(farmId, model)
     if not real then return list end
     local all = Y.collect(farmId, model)
     local claims = own ~= nil and own.claims or {}
+    -- "In the village: ... - next month: ..." of the village board: one line on top, two halves
+    if all.kopf ~= nil and all.kopf ~= "" then
+        local head, tail = all.kopf, ""
+        local at, to = all.kopf:find(" \194\183 ", 1, true)
+        if at ~= nil then head, tail = all.kopf:sub(1, at - 1), all.kopf:sub(to + 1) end
+        local rows = { { "text", head } }
+        if tail ~= "" then rows[2] = { "text", tail } end
+        list[#list + 1] = { key = "today:kopf", title = head, status = tail, color = "grey", rows = rows, intro = true }
+    end
     group("sr_today_muss", "muss")
     for _, r in ipairs(all.blocks.muss) do list[#list + 1] = line(r, "muss", claims) end
     if not all.ready then
@@ -479,7 +509,12 @@ function Y.page(farmId, model)
     for _, block in ipairs({ "lohnt", "dorf", "lang" }) do
         local rows = all.blocks[block]
         if #rows > 0 then
-            group(block == "lohnt" and "sr_today_lohnt" or block == "lang" and "sr_today_lang" or all.brett and "sr_today_dorf" or "sr_today_bonus", block)
+            if block == "dorf" and all.brett and all.frei ~= nil then
+                local title = all.frei > 0 and T("sr_today_dorfFrei", all.frei) or T("sr_today_dorfVoll")
+                list[#list + 1] = { header = true, title = title, color = Y.COLOR.dorf }
+            else
+                group(block == "lohnt" and "sr_today_lohnt" or block == "lang" and "sr_today_lang" or all.brett and "sr_today_dorf" or "sr_today_bonus", block)
+            end
             local max = Y.MAX[block]
             local shown = max ~= nil and #rows > max and max - 1 or #rows
             for i = 1, shown do list[#list + 1] = line(rows[i], block, claims) end
@@ -581,10 +616,34 @@ function Y.joinMessage(farmId)
     if #parts > 0 then show(T("sr_today_join", table.concat(parts, ", "))) end
 end
 
-function Y.monthMessage(farmId)
+---Short sentences of all mods for the new month (hofMenu.monat); ready = false while one has no data yet
+function Y.monthLines(farmId)
+    local h, lines, ready = Y.menu(), {}, true
+    if h == nil then return lines, ready end
+    for _, id in ipairs(sortedIds(h.monat, Y.ORDER)) do
+        local ok, list = pcall(h.monat[id], farmId)
+        if not ok then
+            if not Y.failed["monat:" .. id] then
+                Y.failed["monat:" .. id] = true
+                ServerRules.log("Unser Hof: Monatsmeldung, %s: %s", id, tostring(list))
+            end
+        elseif list == nil then
+            ready = false
+        else
+            for _, line in ipairs(type(list) == "table" and list or {}) do
+                local text = tostring(line):gsub("[%.%s]+$", "")
+                if text ~= "" then lines[#lines + 1] = text end
+            end
+        end
+    end
+    return lines, ready
+end
+
+function Y.monthMessage(farmId, lines)
     local w, parts = Y.window, {}
     Y.window = nil
     if w == nil then return end
+    for _, line in ipairs(lines or {}) do parts[#parts + 1] = line end
     if w.money > 0 then parts[#parts + 1] = T("sr_today_monthMoney", D.thousands(w.money)) end
     count(parts, w.goals, "sr_today_goalsOne", "sr_today_goalsMany")
     local between = ". "
@@ -592,7 +651,15 @@ function Y.monthMessage(farmId)
     if #parts == 0 then return end
     local period = g_currentMission.environment ~= nil and g_currentMission.environment.currentPeriod or nil
     local name = period ~= nil and T("sr_today_month_" .. ((period + 1) % 12 + 1)) or T("sr_today_newMonth")
-    show(T("sr_today_monthMessage", name, table.concat(parts, between)))
+    local function message(list) return T("sr_today_monthMessage", name, table.concat(list, between)) end
+    -- the game shows one line: sentences that no longer fit stay in the post
+    local shown = {}
+    for _, part in ipairs(parts) do
+        shown[#shown + 1] = part
+        if #shown > 1 and B.textLength(message(shown)) > B.NOTICE_MAX then shown[#shown] = nil end
+    end
+    if #shown < #parts then Y.addPost(message(parts)) end
+    show(message(shown))
 end
 
 ---Player PC, every frame: one message after joining, one for each new month
@@ -617,7 +684,15 @@ function Y.update(dt)
         end
     elseif Y.window ~= nil then
         local w = Y.window
-        w.time, w.quiet = w.time + dt, w.quiet + dt
-        if w.time >= Y.MONTH_WAIT_MS or w.got and w.quiet >= Y.MONTH_SETTLE_MS then Y.monthMessage(farmId) end
+        w.time, w.quiet, w.look = w.time + dt, w.quiet + dt, (w.look or 0) + dt
+        local settled = w.got and w.quiet >= Y.MONTH_SETTLE_MS
+        local h = Y.menu()
+        if h == nil or next(h.monat) == nil then
+            if settled or w.time >= Y.MONTH_WAIT_MS then Y.monthMessage(farmId) end
+        elseif w.look >= 1000 then
+            w.look = 0
+            local lines, ready = Y.monthLines(farmId)
+            if ready and (settled or w.time >= Y.MONTH_LINES_MS) or w.time >= Y.MONTH_MAX_MS then Y.monthMessage(farmId, lines) end
+        end
     end
 end

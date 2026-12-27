@@ -116,7 +116,7 @@ function C.update(online)
     end
     if goal ~= nil and goal.month ~= month then goal, C.goal = nil, nil end
     if goal ~= nil and not goal.done and #active < 2 then goal, C.goal = nil, nil end
-    if goal == nil and #active >= 2 then
+    if goal == nil and #active >= 2 and not G.phasingOut() then
         goal = C.next(active, month)
         tell("sr_common_new_" .. goal.kind, D.thousands(goal.target), D.thousands(goal.pot))
     end
@@ -232,7 +232,7 @@ function C.fromRecord(x)
 end
 
 ---Entry of the list "to do"
-function C.entry(c)
+function C.entry(c, last)
     local money = c.kind == "sales"
     local function amount(v) return money and T("sr_goal_money", D.thousands(v)) or D.thousands(v) end
     local state = c.done and T("sr_goal_reached")
@@ -252,7 +252,7 @@ function C.entry(c)
         end
     end
     rows[#rows + 1] = { "text", "" }
-    rows[#rows + 1] = { "text", T(c.done and "sr_common_help_done" or "sr_common_help_" .. c.kind) }
-    if not c.done then rows[#rows + 1] = { "text", T("sr_common_help") } end
+    rows[#rows + 1] = { "text", T(c.done and (last and "sr_goal_lastDone" or "sr_common_help_done") or "sr_common_help_" .. c.kind) }
+    if not c.done then rows[#rows + 1] = { "text", T(last and "sr_goal_last" or "sr_common_help") } end
     return { key = "commonGoal", title = T("sr_common_" .. c.kind, D.thousands(c.target)), status = state, color = c.done and "good" or nil, rows = rows }
 end

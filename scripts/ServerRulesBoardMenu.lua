@@ -474,6 +474,13 @@ function U.wrapCells(out, row)
     end
 end
 
+---Entry to select when the page opens: from index on, no header and not the introducing line ("In the village")
+function U.firstChoice(entries, index)
+    local i = index
+    while entries[i] ~= nil and (entries[i].header or entries[i].intro) do i = i + 1 end
+    return entries[i] ~= nil and i or U.nextEntry(entries, index, 1)
+end
+
 ---Next entry that is not a header, from index in direction dir (else the other way)
 function U.nextEntry(entries, index, dir)
     for _, d in ipairs({ dir, -dir }) do
@@ -839,8 +846,7 @@ local function createFrame()
         for i, e in ipairs(self.srEntries) do
             if not e.header and U.key(e) == self.srSelectedKey then sel = i break end
         end
-        sel = sel or math.min(self.srSelected, math.max(1, #self.srEntries))
-        if self.srEntries[sel] ~= nil and self.srEntries[sel].header then sel = sel + 1 end
+        sel = sel or U.firstChoice(self.srEntries, math.min(self.srSelected, math.max(1, #self.srEntries)))
         self.srSelected, self.srSelectedKey = sel, U.key(self.srEntries[sel])
         self.srList:reloadData(true)
         pcall(function() self.srList:setSelectedIndex(sel) end)

@@ -505,6 +505,16 @@
         <text name="sr_guide_group_server" text="Server"/>
         <text name="sr_board_server_admin" text="Server verwalten"/>
         <text name="sr_board_server_text" text="Nur für Admins: Mit den Knöpfen unten wählt ihr Rollen, ladet die Regeln neu und gleicht Gelände an."/>
+        <text name="sr_today_besonders" text="Besonders: %s"/>
+        <text name="sr_today_dorfFrei" text="Dorfbrett – ihr könnt noch %d annehmen"/>
+        <text name="sr_today_dorfVoll" text="Dorfbrett – mehr geht diesen Monat nicht"/>
+        <text name="sr_goal_last" text="Klappt es nicht, passiert nichts. Danach kommt kein Monatsziel mehr, sondern das Dorfbrett."/>
+        <text name="sr_goal_lastDone" text="Stark! Das Geld ist schon auf dem Hofkonto. Ab jetzt hängt Neues am Dorfbrett."/>
+        <text name="sr_guide_s_zettel" text="Einen Zettel vom Dorfbrett geschafft."/>
+        <text name="sr_guide_a_todoBrett" text="Hof, Reiter Heute. Oben steht, was sein muss, darunter was Geld bringt, und das Dorfbrett."/>
+        <text name="sr_guide_q_board" text="Was ist das Dorfbrett?"/>
+        <text name="sr_guide_a_board" text="Jeden Monat hängen dort Bitten aus dem Dorf. Ihr sucht euch aus, was ihr annehmt. Wer hilft, bekommt ein Dankeschön. Wer nicht hilft, verliert nichts."/>
+        <text name="sr_guide_a_boardCounts" text="Gezählt wird erst, nachdem ihr &quot;Mach ich&quot; gedrückt habt. Ihr findet alles unter Hof, Heute."/>
         <text name="sr_today_month_1" text="Januar"/>
         <text name="sr_today_month_2" text="Februar"/>
         <text name="sr_today_month_3" text="März"/>

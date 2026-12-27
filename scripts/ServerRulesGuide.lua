@@ -10,19 +10,23 @@ local function T(key, ...) return ServerRulesBoardData.text(key, ...) end
 H.MODS = { hw = "FS25_Hofwirtschaft", ak = "FS25_Auftragsketten", hm = "FS25_Hofmarke" }
 
 -- The contents. needs / without = "hw", "ak" or "hm": shown only with / without that mod.
--- Step: { id, flag of the server (nil = being on a farm), place = { { text key, needs, without } } }
+-- Step: { id, flag of the server (nil = being on a farm), brett = only with (true) / without (false) the village board,
+--   place = { { text key, needs, without } } }
 H.STEPS = {
     { id = "farm", place = { { "farm" } } },
     { id = "job", flag = "j", place = { { "jobAk", needs = "ak" }, { "jobGame", without = "ak" } } },
     { id = "sale", flag = "s", place = { { "sale" } } },
-    { id = "goal", flag = "g", place = { { "goal" } } },
+    { id = "goal", flag = "g", brett = false, place = { { "goal" } } },
+    { id = "zettel", flag = "z", brett = true, place = { { "goal" } } },
     { id = "month", flag = "m", place = { { "month" } } },
     { id = "own", flag = "o", place = { { "own" } } },
 }
 -- Question: left sr_guide_q_<id>, right one text sr_guide_a_<key> per line
 H.QUESTIONS = {
     { id = "soon", needs = "hw", lines = { { "soon" } } },
-    { id = "todo", lines = { { "todo" } } },
+    { id = "todo", brett = false, lines = { { "todo" } } },
+    { id = "todo", brett = true, lines = { { "todoBrett" } } },
+    { id = "board", brett = true, lines = { { "board" }, { "boardCounts" } } },
     { id = "offers", lines = { { "offersAk", needs = "ak" }, { "offersGame", without = "ak" } } },
     { id = "running", lines = { { "runningAk", needs = "ak" }, { "runningGame", without = "ak" } } },
     { id = "miss", needs = "ak", lines = { { "miss" }, { "missSpecial" } } },
@@ -133,18 +137,23 @@ function H.update(farmId, snap)
     end
 end
 
----Record for the players of the farm: "H", flags, goals of the month on
+---Server: the village board says a farm finished a note (g_currentMission.hofZettelGeschafft)
+function H.noteDone(farmId)
+    if B.isRealFarm(farmId) then H.mark(farmId, "z") end
+end
+
+---Record for the players of the farm: "H", flags, goals of the month on, village board runs
 function H.record(farmId)
     local h = H.farms[farmId]
     local list = {}
     for _, step in ipairs(H.STEPS) do
         if step.flag ~= nil and h ~= nil and h.flags[step.flag] then list[#list + 1] = step.flag end
     end
-    return "H", table.concat(list), ServerRulesBoardGoal.enabled() and "1" or "0"
+    return "H", table.concat(list), ServerRulesBoardGoal.enabled() and "1" or "0", ServerRulesBoardGoal.phasingOut() and "1" or "0"
 end
 
 function H.fromRecord(x)
-    return { flags = x[2] or "", goals = x[3] ~= "0" }
+    return { flags = x[2] or "", goals = x[3] ~= "0", brett = x[4] == "1" }
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -197,7 +206,7 @@ function H.firstSteps(model)
     if state == nil or farmId == nil or not B.isRealFarm(farmId) then return nil end
     local rows, done, total = {}, 0, 0
     for _, step in ipairs(H.STEPS) do
-        if step.id ~= "goal" or state.goals then
+        if (step.brett == nil or step.brett == state.brett) and (step.id ~= "goal" or state.goals) then
             local ok = step.flag == nil or string.find(state.flags, step.flag, 1, true) ~= nil
             local place = ""
             for _, p in ipairs(step.place) do
@@ -218,6 +227,7 @@ function H.entries(model)
     local list = {}
     local function group(key) list[#list + 1] = { header = true, title = T(key) } end
     local steps, all = H.firstSteps(model)
+    local brett = model.guide ~= nil and model.guide.brett == true
     local function first()
         group("sr_guide_group_steps")
         list[#list + 1] = steps
@@ -232,7 +242,7 @@ function H.entries(model)
     end
     group("sr_guide_group_where")
     for _, q in ipairs(H.QUESTIONS) do
-        if fits(q) then
+        if fits(q) and (q.brett == nil or q.brett == brett) then
             local rows = {}
             for _, line in ipairs(q.lines) do
                 if fits(line) then rows[#rows + 1] = { "text", T("sr_guide_a_" .. line[1]) } end

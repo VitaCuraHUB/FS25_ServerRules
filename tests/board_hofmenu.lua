@@ -86,7 +86,7 @@ list = page()
 local more, moreBonus = find(list, "today:more:lohnt"), find(list, "today:more:dorf")
 check("at most six lines that pay", keys(list, "lohnt"):find("hof:ak:l5", 1, true) ~= nil and keys(list, "lohnt"):find("hof:ak:l6", 1, true) == nil
     and more ~= nil and #more.rows == 4 and more.title == string.format(t.sr_today_more, 4))
-check("at most four bonus lines", keys(list, "dorf") == "hof:ak:d1 hof:ak:d2 hof:ak:d3" and #moreBonus.rows == 2)
+check("five bonus lines all fit", keys(list, "dorf") == "hof:ak:d1 hof:ak:d2 hof:ak:d3 hof:ak:d4 hof:ak:d5" and moreBonus == nil)
 
 -- old lists of mods without hofMenu
 provide("ak", nil); h.heute.ak, h.heute.hw = nil, nil

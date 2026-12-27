@@ -505,6 +505,16 @@
         <text name="sr_guide_group_server" text="Server"/>
         <text name="sr_board_server_admin" text="Manage server"/>
         <text name="sr_board_server_text" text="For admins only: use the buttons below to choose roles, reload the rules and level ground."/>
+        <text name="sr_today_besonders" text="Special: %s"/>
+        <text name="sr_today_dorfFrei" text="Village board – you can take %d more"/>
+        <text name="sr_today_dorfVoll" text="Village board – no more this month"/>
+        <text name="sr_goal_last" text="If it does not work out, nothing happens. After this there is no goal of the month, but the village board."/>
+        <text name="sr_goal_lastDone" text="Well done! The money is on the farm account. From now on new things hang on the village board."/>
+        <text name="sr_guide_s_zettel" text="Finished a note from the village board."/>
+        <text name="sr_guide_a_todoBrett" text="Farm, tab Today. On top what must be done, below what earns money, and the village board."/>
+        <text name="sr_guide_q_board" text="What is the village board?"/>
+        <text name="sr_guide_a_board" text="Every month the village pins requests on it. You choose what to take on. Helping earns you a thank-you. Not helping costs nothing."/>
+        <text name="sr_guide_a_boardCounts" text="Counting starts only after you pressed &quot;I'll do it&quot;. You find everything under Farm, Today."/>
         <text name="sr_today_month_1" text="January"/>
         <text name="sr_today_month_2" text="February"/>
         <text name="sr_today_month_3" text="March"/>

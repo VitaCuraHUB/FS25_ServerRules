@@ -57,6 +57,12 @@ function G.enabled()
     return B.settings().enabled ~= false and B.settings().goals ~= false
 end
 
+---Goals run out as soon as the village board runs on the server: its engine (another mod, no dependency) sets
+-- g_currentMission.hofBrettAktiv = true. No new goals then; running ones are counted and paid until the month ends.
+function G.phasingOut()
+    return g_currentMission ~= nil and g_currentMission.hofBrettAktiv == true
+end
+
 local function clamp(v, low, high) return math.max(low, math.min(high, v)) end
 
 ---Running number of the month; nil without a calendar
@@ -373,15 +379,20 @@ function G.update(farmId, snap)
         settleExtra()
         g.extra = nil
     end
-    local newMain = false
+    local newMain, last = false, G.phasingOut()
     if g == nil or g.kind == nil or g.month ~= month then
         -- reached just before the month ended or while nobody was online: the bonus still comes
         if g ~= nil and g.kind ~= nil then settle() end
-        g = G.next(farmId, g, snap, month)
-        newMain = g.kind ~= nil
+        if not last then
+            g = G.next(farmId, g, snap, month)
+            newMain = g.kind ~= nil
+        elseif g ~= nil then
+            g.kind = nil -- the month of the last goal is over
+        end
     end
+    if g == nil then return out end
     -- also in the middle of a month: a savegame without side goals gets them at once
-    local newExtra = g.extraMonth ~= month and G.nextExtra(farmId, g, snap, month) or {}
+    local newExtra = not last and g.extraMonth ~= month and G.nextExtra(farmId, g, snap, month) or {}
     if #newExtra > 0 then
         local message = { "sr_goal_newAll" }
         if newMain then message[#message + 1] = string.format("%s:%.0f", g.kind, g.target) end
@@ -615,8 +626,8 @@ function G.sideFromRecord(x)
     return { kind = x[2], target = tonumber(x[3]) or 1, progress = tonumber(x[4]) or 0, reward = tonumber(x[5]) or 0, done = x[6] == "1", side = true }
 end
 
----Entry of the list "to do": main goal, side goal or special task
-function G.entry(g)
+---Entry of the list "to do": main goal, side goal or special task. last = no further goal follows (village board)
+function G.entry(g, last)
     local target, progress = D.thousands(g.target), D.thousands(math.min(g.progress, g.target))
     local money = g.kind == "sales" or G.SIDE[g.kind] ~= nil and G.SIDE[g.kind].money
     local state = g.done and T("sr_goal_reached") or T(money and "sr_goal_ofMoney" or "sr_goal_of", progress, target)
@@ -628,8 +639,8 @@ function G.entry(g)
     if not g.side and g.wins > 0 then rows[#rows + 1] = { "row", T("sr_goal_wins"), tostring(g.wins) } end
     if not g.side and g.streak > 1 then rows[#rows + 1] = { "row", T("sr_goal_streak"), T("sr_goal_months", g.streak), nil, "good" } end
     rows[#rows + 1] = { "text", "" }
-    rows[#rows + 1] = { "text", T(g.done and "sr_goal_help_done" or "sr_goal_help_" .. g.kind) }
-    if not g.done then rows[#rows + 1] = { "text", T("sr_goal_help") } end
+    rows[#rows + 1] = { "text", T(g.done and (last and "sr_goal_lastDone" or "sr_goal_help_done") or "sr_goal_help_" .. g.kind) }
+    if not g.done then rows[#rows + 1] = { "text", T(last and "sr_goal_last" or "sr_goal_help") } end
     rows[#rows + 1] = { "text", T("sr_goal_who") }
     if ServerRulesGuide.has("hw") then rows[#rows + 1] = { "text", T("sr_goal_whoHw") } end
     return { key = g.side and "goal:" .. g.kind or "goal", title = G.title(g.kind, g.target), status = state, color = g.done and "good" or nil, rows = rows }

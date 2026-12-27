@@ -674,6 +674,8 @@ function B.onMissionLoaded()
     if g_server ~= nil then
         B.guard("laden", B.load)
         pcall(ServerRulesBoardGoal.install)
+        -- the engine of the village board calls this when a farm has finished a note
+        if ServerRulesGuide ~= nil then g_currentMission.hofZettelGeschafft = ServerRulesGuide.noteDone end
     end
     if g_client ~= nil and g_dedicatedServer == nil and ServerRulesBoardMenu ~= nil then
         if ServerRulesToday ~= nil then ServerRulesToday.register() end
