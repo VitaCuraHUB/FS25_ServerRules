@@ -517,5 +517,12 @@
         <text name="sr_today_month_10" text="October"/>
         <text name="sr_today_month_11" text="November"/>
         <text name="sr_today_month_12" text="December"/>
+        <text name="sr_next_acker" text="Fields - what next"/>
+        <text name="sr_next_stall" text="Animals - what next"/>
+        <text name="sr_next_both" text="Together - what next"/>
+        <text name="sr_next_wait" text="All is growing. Time for contracts."/>
+        <text name="sr_next_field" text="Sow a field or take a contract"/>
+        <text name="sr_next_animals" text="Keep animals if you feel like it"/>
+        <text name="sr_next_offers" text="Take on a contract together"/>
     </texts>
 </l10n>

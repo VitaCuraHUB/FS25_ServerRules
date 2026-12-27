@@ -197,4 +197,94 @@ function C.entries(farmId, model)
     return {}
 end
 
-----------------------------------------------------------------------------------------------
+---------------------------------------------------------------------------------------------------
+-- the three lines "what next"
+
+local function ladderOf(list, area)
+    for _, ladder in ipairs(list) do
+        if ladder.area == area then return ladder end
+    end
+    return nil
+end
+
+local function ladderText(ladder)
+    local names = titles(ladder)
+    return names[1] .. " > " .. names[2]
+end
+
+local function ladderRows(ladder)
+    return { T("sr_chain_have", ladderText(ladder)), C.nextText(ladder) }
+end
+
+---Field work first, then wood (only without a crop), then the next step of a ladder
+local function fieldLine(model, list)
+    local jobs = {}
+    for i, t in ipairs(model.tasks) do
+        if t.key == "field" and t.args[2] ~= "fert" then jobs[#jobs + 1] = { t = t, order = (F.PRIO[t.args[2]] or 9) * 1000 + i } end
+    end
+    table.sort(jobs, function(a, b) return a.order < b.order end)
+    if jobs[1] ~= nil then
+        local a = jobs[1].t.args
+        return { what = T("sr_board_fieldName", a[1]) .. ": " .. F.jobText(a[2], a[3]), field = a[1] }
+    end
+    local growing = false
+    for _, f in ipairs(model.fields) do growing = growing or (tonumber(f.fruit) or 0) > 0 end
+    local ladder = not growing and ladderOf(list, "wald") or ladderOf(list, "acker")
+    if ladder ~= nil then return { what = ladderText(ladder), more = ladderRows(ladder) } end
+    return { what = T(growing and "sr_next_wait" or "sr_next_field") }
+end
+
+---A stable that needs something, then something to collect, then the next step of a ladder
+local function stallLine(model, list)
+    for _, s in ipairs(model.stables) do
+        local lacking = {}
+        for what in string.gmatch(s.missing or "", "[^,]+") do lacking[#lacking + 1] = T("sr_board_" .. what) end
+        if #lacking > 0 then
+            return { what = s.name .. ": " .. T("sr_board_lacks", table.concat(lacking, ", ")), x = s.x, z = s.z }
+        end
+    end
+    for _, s in ipairs(model.stables) do
+        for _, info in ipairs(s.infos or {}) do
+            if info.out and info.percent >= ServerRulesBoardData.FULL then
+                return { what = s.name .. ": " .. T("sr_board_collect", info.title), x = s.x, z = s.z }
+            end
+        end
+    end
+    local ladder = ladderOf(list, "stall")
+    if ladder ~= nil then return { what = ladderText(ladder), more = ladderRows(ladder) } end
+    return { what = T(#model.stables > 0 and "sr_board_allGood" or "sr_next_animals") }
+end
+
+---A goal that all can work on: the one of all farms, else the one of the farm
+local function bothLine(model)
+    local c, g = model.common, model.goal
+    if c ~= nil and not c.done then return { what = ServerRulesBoardCommon.entry(c).title } end
+    if g ~= nil and not g.done then return { what = ServerRulesBoardGoal.title(g.kind, g.target) } end
+    return { what = T("sr_next_offers") }
+end
+
+---Entries at the top of "to do": field, animals, together. Nothing for a farm without fields, stables and goals
+function C.nextLines(model, farmId)
+    if farmId == nil or farmId == 0 then return {} end
+    if #model.fields + #model.stables == 0 and model.goal == nil and model.common == nil then return {} end
+    local ok, out = pcall(function()
+        local list = g_dedicatedServer == nil and ladders(farmId, model.fields) or {}
+        local lines = {}
+        for _, x in ipairs({ { "acker", fieldLine }, { "stall", stallLine }, { "both", bothLine } }) do
+            local line = x[2](model, list)
+            local rows = {}
+            for _, text in ipairs(line.more or { line.what }) do
+                if text ~= line.what then rows[#rows + 1] = { "text", text } end     -- the status says it already
+            end
+            lines[#lines + 1] = { key = "next:" .. x[1], title = T("sr_next_" .. x[1]), status = line.what, rows = rows,
+                x = line.x, z = line.z, field = line.field }
+        end
+        return lines
+    end)
+    if ok then return out end
+    if not C.warnedNext then
+        C.warnedNext = true
+        ServerRules.log("Unser Hof: Als Naechstes: %s", tostring(out))
+    end
+    return {}
+end

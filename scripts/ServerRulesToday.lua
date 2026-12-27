@@ -111,6 +111,8 @@ local function goalSide(kind)
     return "beide"
 end
 
+local NEXT = { ["next:acker"] = "feld", ["next:stall"] = "tiere" }
+
 ---Rows of hofMenu out of one model (records of the own farm)
 function Y.rows(model)
     local out = {}
@@ -212,6 +214,18 @@ function Y.rows(model)
         local text = #hints == 1 and T("sr_today_hintOne") or T("sr_today_hints", #hints)
         add({ key = "hof:sr:hinweis:felder", block = "lang", revier = "feld", text = text, ziel = "srFields", ort = place("sr_board_tab_fields"),
             blatt = sheet(text), mehr = hints })
+    end
+    -- where the farm could grow next (field, animals). Work, needs and goals have their own line already
+    local start = { [T("sr_next_field")] = true, [T("sr_next_animals")] = true }
+    local own = B.clientState ~= nil and B.clientState.farmId or nil
+    if own == nil and g_currentMission ~= nil and g_currentMission.getFarmId ~= nil then own = g_currentMission:getFarmId() end
+    local chains = ServerRulesBoardChains
+    for _, e in ipairs(chains ~= nil and chains.nextLines(model, own) or {}) do
+        local side = NEXT[e.key]
+        if side ~= nil and (e.status or "") ~= "" and (#(e.rows or {}) > 0 or start[e.status]) then
+            add({ key = "hof:sr:" .. e.key, block = "lang", revier = side, text = e.status, x = e.x, z = e.z, mehr = copy(e.rows),
+                blatt = sheet(e.status, "sr_today_else", T("sr_today_nothingHappens")) })
+        end
     end
     -- the goals of the month, counted and paid as before
     local function goal(g, module, key, revier, money)
