@@ -3,21 +3,21 @@
     "mods":  [
                  {
                      "datei":  "FS25_ServerRules.zip",
-                     "version":  "0.26.0.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_ServerRules/releases/download/v0.26.0/FS25_ServerRules.zip",
-                     "sha256":  "A3A1C654BB5479DDA10958484F6F3FC97C72698A4880A8E6F9097116C4C87C6E"
+                     "version":  "0.29.0.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_ServerRules/releases/download/v0.29.0/FS25_ServerRules.zip",
+                     "sha256":  "AE8D088398044D328BD240FA2003AB620B3DD682762CD0CCE8BC663F4B2B93DD"
                  },
                  {
                      "datei":  "FS25_Auftragsketten.zip",
-                     "version":  "0.13.2.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_Auftragsketten/releases/download/v0.13.2/FS25_Auftragsketten.zip",
-                     "sha256":  "B73050F56499DA75418D254DB7BD5590D9DA704BF60ACCCED5395542D6F9D97A"
+                     "version":  "0.15.0.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_Auftragsketten/releases/download/v0.15.0/FS25_Auftragsketten.zip",
+                     "sha256":  "3FC44CC5B5437AAAE41A14200176F88A90C8F1238DEB7169E6E44F08D0DCB2C0"
                  },
                  {
                      "datei":  "FS25_Hofwirtschaft.zip",
-                     "version":  "1.6.0.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_Hofwirtschaft/releases/download/v1.6.0/FS25_Hofwirtschaft.zip",
-                     "sha256":  "4CAFD3CEECA3AEFFD0E7821C2ADB8BD37947F55D03B806F133B89915DB4E938F"
+                     "version":  "1.9.0.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_Hofwirtschaft/releases/download/v1.9.0/FS25_Hofwirtschaft.zip",
+                     "sha256":  "04BD43F45E30A7DAB672A804B9F25EF41D2863B244BB7644807F99345EB77A1A"
                  },
                  {
                      "datei":  "FS25_Hofmarke.zip",
