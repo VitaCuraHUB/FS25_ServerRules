@@ -407,6 +407,11 @@ A page in the game menu for the whole farm, for every player:
 Tasks and goals are saved in the savegame (`serverRules-board.xml`). Switches in the settings file:
 `<board enabled="true" warnings="true" goals="true"/>` (`goals` switches both goals).
 
+### Extra recipes are worth it (0.26.0)
+
+The extra recipes were rebalanced as whole production chains, from raw material to finished product and with prices
+month by month. Processing pays better than before, but not every recipe pays the same: finding out is part of the game.
+
 ### Winter fruit tea has a price all year (0.25.1)
 
 Its mod makes it worthless in eleven months of the year. It now follows the winter curve like the soups.
