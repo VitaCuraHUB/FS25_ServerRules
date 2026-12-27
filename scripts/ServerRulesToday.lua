@@ -481,6 +481,14 @@ local function postEntry(provided)
     return { key = "today:post", title = title, status = "", color = "grey", rows = rows, post = true, unseen = unseen }, new
 end
 
+-- is a note of the village board still on offer with a button that works? (a taken one names who does it)
+function Y.canTake(rows)
+    for _, r in ipairs(rows) do
+        if r.from == "hwBrett" and r.wer == nil and r.aktion ~= nil and not r.aktion.disabled then return true end
+    end
+    return false
+end
+
 ---The list "Heute" of a farm
 function Y.page(farmId, model)
     local m = g_currentMission
@@ -523,7 +531,8 @@ function Y.page(farmId, model)
         local rows = all.blocks[block]
         if #rows > 0 then
             if block == "dorf" and all.brett and all.frei ~= nil then
-                local title = all.frei > 0 and T("sr_today_dorfFrei", all.frei) or T("sr_today_dorfVoll")
+                local title = all.frei > 0 and T("sr_today_dorfFrei", all.frei)
+                    or T(Y.canTake(rows) and "sr_today_dorf" or "sr_today_dorfVoll")
                 list[#list + 1] = { header = true, title = title, color = Y.COLOR.dorf }
             else
                 group(block == "lohnt" and "sr_today_lohnt" or block == "lang" and "sr_today_lang" or all.brett and "sr_today_dorf" or "sr_today_bonus", block)

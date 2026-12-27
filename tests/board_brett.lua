@@ -131,6 +131,19 @@ check("the board is never cut", shown == 6 and more == nil)
 board.frei = 0
 head = dorf(page())
 check("nothing left to take: " .. tostring(head), head == t.sr_today_dorfVoll)
+-- "no more" only while nothing on the board can still be taken: the special note goes on top of the others
+local function offer(id, wer, disabled, special)
+    return { key = "hof:hwBrett:" .. id, block = "dorf", text = id, besonders = special, wer = wer,
+        aktion = { text = "x", disabled = disabled, run = function() end } }
+end
+local plain = board
+board = { offer("B", nil, false, true), offer("N1", "Kim"), offer("N2", "Kim"), frei = 0 }
+head = dorf(page())
+check("the special one still hangs: " .. tostring(head), head == t.sr_today_dorf)
+board = { offer("B", "Kim", false, true), offer("N1", "Kim"), offer("N2", nil, true), frei = 0 }
+head = dorf(page())
+check("taken and locked ones only: " .. tostring(head), head == t.sr_today_dorfVoll)
+board = plain
 board.frei = nil
 head = dorf(page())
 check("no number: plain title", head == t.sr_today_dorf)
