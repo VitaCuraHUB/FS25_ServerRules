@@ -28,6 +28,7 @@ function Y.reset()
     Y.month, Y.window = nil, nil
     Y.failed = {}        -- provider id -> logged
     Y.busy = false
+    Y.seen = 0           -- new mail of another mod that it was already told about
 end
 Y.reset()
 
@@ -179,7 +180,7 @@ function Y.rows(model)
                 r = nil
             else
                 r.revier = (a[2] or "") ~= "" and "feld" or "beide"
-                r.ort = T("sr_board_offen_ort_missions")
+                r.ort = T(a[5] == "1" and "sr_today_ortRunningAk" or "sr_board_offen_ort_missions")
                 if a[4] == "1" then
                     r.block, r.rechts, r.folge = "muss", T("sr_today_today"), T("sr_board_offen_nopay")
                     r.blatt = sheet(title, "sr_today_until", r.rechts, "sr_today_else", r.folge)
@@ -287,6 +288,26 @@ local function sortedIds(list, first)
     return ids
 end
 
+-- the mods take turns, so that none fills all places of a block; collective lines ("9 offers") come last
+local function merge(mods, out)
+    local own, last, more = {}, {}, true
+    for m, rows in ipairs(mods) do
+        own[m] = {}
+        for _, r in ipairs(rows) do
+            local list = r.key:sub(-9) == ":angebote" and last or own[m]
+            list[#list + 1] = r
+        end
+    end
+    local i = 0
+    while more do
+        i, more = i + 1, false
+        for _, rows in ipairs(own) do
+            if rows[i] ~= nil then more, out[#out + 1] = true, rows[i] end
+        end
+    end
+    for _, r in ipairs(last) do out[#out + 1] = r end
+end
+
 ---All rows of a farm: { blocks = { muss, lohnt, dorf, lang }, post = {}, ready, brett }
 -- @param model records of the page itself instead of asking the provider of this mod (nil = ask it)
 function Y.collect(farmId, model)
@@ -295,14 +316,23 @@ function Y.collect(farmId, model)
     if h == nil then return out end
     h.heute.sr = h.heute.sr or Y.provider
     out.brett = h.heute.hwBrett ~= nil
-    local seen = {}
+    local seen, sources = {}, {}
+    for _, block in ipairs(Y.BLOCKS) do sources[block] = { of = {} } end
     local function take(rows, id)
         for _, raw in ipairs(rows) do
             local ok, r = pcall(clean, raw, id)
             if ok and r ~= nil and not seen[r.key] then
                 seen[r.key] = true
-                local list = r.block == "post" and out.post or out.blocks[r.block]
-                list[#list + 1] = r
+                if r.block == "post" then
+                    out.post[#out.post + 1] = r
+                else -- the order of each mod stays
+                    local mods = sources[r.block]
+                    if mods.of[id] == nil then
+                        mods.of[id] = {}
+                        mods[#mods + 1] = mods.of[id]
+                    end
+                    table.insert(mods.of[id], r)
+                end
             end
         end
     end
@@ -340,18 +370,17 @@ function Y.collect(farmId, model)
                         if extra ~= nil and extra ~= "" then
                             blatt[2] = { T(source[2] == "folge" and "sr_today_else" or "sr_today_state"), extra }
                         end
-                        made[#made + 1] = { key = "hof:alt:" .. id .. ":" .. tostring(r.text), text = r.text, ort = r.ort, blatt = blatt,
-                            rechts = source[2] == "stand" and extra or nil }
+                        local due = source[2] == "folge" -- hofOffen: deadlines of this month
+                        made[#made + 1] = { key = "hof:alt:" .. id .. ":" .. tostring(r.text), block = due and "muss" or "lohnt",
+                            text = r.text, ort = r.ort, blatt = blatt, folge = due and extra or nil,
+                            rechts = not due and extra or nil }
                     end
                 end
                 take(made, id)
             end
         end
     end
-    for _, block in ipairs(Y.BLOCKS) do
-        table.sort(out.blocks[block], function(a, b) return a.key < b.key end)
-    end
-    table.sort(out.post, function(a, b) return a.key < b.key end)
+    for _, block in ipairs(Y.BLOCKS) do merge(sources[block], out.blocks[block]) end
     return out
 end
 
@@ -384,22 +413,24 @@ end
 
 -- the newest messages: what a mod keeps for the farm, then what this PC has shown
 local function postEntry(provided)
-    local rows, new = {}, 0
+    local rows, new, unseen = {}, 0, 0
     for _, r in ipairs(provided) do
         if #r.blatt > 0 then
             for _, pair in ipairs(r.blatt) do rows[#rows + 1] = { "text", pair[2] ~= "" and pair[1] .. "  " .. pair[2] or pair[1] } end
         else
             rows[#rows + 1] = { "text", r.text .. (r.rechts ~= nil and "  " .. r.rechts or "") }
         end
-        new = new + (tonumber(r.neu) or r.neu == true and 1 or 0)
+        unseen = unseen + (tonumber(r.neu) or r.neu == true and 1 or 0)
     end
+    if unseen == 0 then Y.seen = 0 end
+    new = unseen
     for _, p in ipairs(Y.post) do
         rows[#rows + 1] = { "text", p.text }
         if p.unread then new = new + 1 end
     end
     if #rows == 0 then return nil, 0 end
     local title = new > 0 and T("sr_today_postNew", new) or T("sr_today_post")
-    return { key = "today:post", title = title, status = "", color = "grey", rows = rows, post = true }, new
+    return { key = "today:post", title = title, status = "", color = "grey", rows = rows, post = true, unseen = unseen }, new
 end
 
 ---The list "Heute" of a farm
@@ -470,6 +501,16 @@ end
 
 function Y.markRead()
     for _, p in ipairs(Y.post) do p.unread = false end
+end
+
+---The player looks at the mail: this list and the mod that keeps the mail of the farm
+function Y.seeMail(entry)
+    Y.markRead()
+    local h, unseen = Y.menu(), entry.unseen or 0
+    if h == nil or unseen == 0 or unseen == Y.seen or type(h.ziel.hwPostGelesen) ~= "function" then return end
+    Y.seen = unseen -- before the call: it may draw the page again at once
+    local ok, err = pcall(h.ziel.hwPostGelesen)
+    if not ok then ServerRules.log("Unser Hof: Heute, Post: %s", tostring(err)) end
 end
 
 -- never on the screen by themselves

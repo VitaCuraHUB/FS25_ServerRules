@@ -139,7 +139,7 @@
         <text name="sr_board_help_water" text="Bringt Wasser zum Stall, zum Beispiel mit einem Wasserfass."/>
         <text name="sr_board_help_straw" text="Bringt Stroh in den Stall, lose oder als Ballen."/>
         <text name="sr_board_help_fuel" text="Fahrt zur Tankstelle oder tankt am Hof nach."/>
-        <text name="sr_board_help_mission" text="Dieser Auftrag ist schon angenommen. Steht [Vertrag] davor, findest du ihn im Auftragsbuch unter Laufende, sonst im Menü Aufträge."/>
+        <text name="sr_board_help_mission" text="Dieser Auftrag ist schon angenommen. Steht [Vertrag] davor, findest du ihn unter Aufträge, Laufende, sonst im Spielmenü unter Aufträge."/>
         <text name="sr_board_canMake" text="Kann auch herstellen"/>
         <text name="sr_board_from" text="aus %s"/>
         <text name="sr_board_players" text="%d Spieler"/>
@@ -246,14 +246,14 @@
         <text name="sr_goal_winterwood" text="Holz für %s € verkaufen"/>
         <text name="sr_goal_winterjobs" text="Drei Aufträge abschließen"/>
         <text name="sr_goal_help_wood" text="So fangt ihr an: Bäume fällen und das Holz an eine Verkaufsstelle für Holz bringen, zum Beispiel ein Sägewerk. Die Verkaufsstellen findet ihr auf der Karte."/>
-        <text name="sr_goal_help_forest" text="So fangt ihr an: Im Menü Aufträge einen Auftrag mit Totholz oder Baumtransport annehmen und zu Ende bringen."/>
+        <text name="sr_goal_help_forest" text="So fangt ihr an: Im Spielmenü unter Aufträge einen Auftrag mit Totholz oder Baumtransport annehmen und zu Ende bringen."/>
         <text name="sr_goal_help_products" text="So fangt ihr an: Holt Waren aus euren Betrieben ab und bringt sie an eine Verkaufsstelle."/>
         <text name="sr_goal_help_animals" text="So fangt ihr an: Milch an eine Verkaufsstelle bringen oder Tiere im Menü eures Stalls verkaufen. Zugekaufte Tiere werden vom Erlös abgezogen."/>
         <text name="sr_goal_help_bales" text="So fangt ihr an: Stroh-, Heu- oder Silageballen aufladen und an eine Verkaufsstelle bringen."/>
-        <text name="sr_goal_help_variety" text="So fangt ihr an: Im Menü Aufträge zwei unterschiedliche Arbeiten annehmen und zu Ende bringen. Nur fertige Aufträge zählen."/>
-        <text name="sr_goal_help_pair" text="So fangt ihr an: Im Menü Aufträge zwei Aufträge annehmen und zu Ende bringen."/>
+        <text name="sr_goal_help_variety" text="So fangt ihr an: Im Spielmenü unter Aufträge zwei unterschiedliche Arbeiten annehmen und zu Ende bringen. Nur fertige Aufträge zählen."/>
+        <text name="sr_goal_help_pair" text="So fangt ihr an: Im Spielmenü unter Aufträge zwei Aufträge annehmen und zu Ende bringen."/>
         <text name="sr_goal_help_winterwood" text="So fangt ihr an: Bäume fällen und das Holz an eine Verkaufsstelle für Holz bringen, zum Beispiel ein Sägewerk. Die Verkaufsstellen findet ihr auf der Karte."/>
-        <text name="sr_goal_help_winterjobs" text="So fangt ihr an: Im Menü Aufträge drei Aufträge annehmen und zu Ende bringen, zum Beispiel Pflügen, Grubbern oder Totholz."/>
+        <text name="sr_goal_help_winterjobs" text="So fangt ihr an: Im Spielmenü unter Aufträge drei Aufträge annehmen und zu Ende bringen, zum Beispiel Pflügen, Grubbern oder Totholz."/>
         <text name="sr_common_sales" text="Alle Höfe zusammen: für %s € verkaufen"/>
         <text name="sr_common_missions" text="Alle Höfe zusammen: %s Aufträge schaffen"/>
         <text name="sr_common_pot" text="Prämie für alle zusammen"/>
@@ -286,7 +286,7 @@
         <text name="sr_board_offen_field" text="%s, Feld %s"/>
         <text name="sr_board_offen_mission" text="Auftrag: %s (%s %%)"/>
         <text name="sr_board_offen_nopay" text="endet heute, sonst gibt es keinen Lohn"/>
-        <text name="sr_board_offen_ort_missions" text="Aufträge"/>
+        <text name="sr_board_offen_ort_missions" text="Aufträge im Spielmenü"/>
         <text name="sr_recipe_group" text="Neue Rezepte"/>
         <text name="sr_recipe_line" text="Neue Rezepte: %s"/>
         <text name="sr_recipe_owned" text="gehört euch"/>
@@ -317,7 +317,7 @@
         <text name="sr_guide_s_month" text="Den ersten Monatswechsel erlebt."/>
         <text name="sr_guide_s_own" text="Ein Feld mit Frucht oder Tiere im Stall."/>
         <text name="sr_guide_p_farm" text="Hof, Heute"/>
-        <text name="sr_guide_p_jobAk" text="Auftragsbuch, Angebote"/>
+        <text name="sr_guide_p_jobAk" text="Aufträge, Angebote"/>
         <text name="sr_guide_p_jobGame" text="Aufträge im Spielmenü"/>
         <text name="sr_guide_p_sale" text="Verkaufsstelle auf der Karte"/>
         <text name="sr_guide_p_goal" text="Hof, Heute"/>
@@ -328,10 +328,10 @@
         <text name="sr_guide_q_todo" text="Was gibt es zu tun? Welche Ziele?"/>
         <text name="sr_guide_a_todo" text="Hof, Reiter Heute. Oben steht, was sein muss, darunter was Geld bringt, und die Monatsziele."/>
         <text name="sr_guide_q_offers" text="Wo nehme ich einen Auftrag an?"/>
-        <text name="sr_guide_a_offersAk" text="Auftragsbuch, Reiter Angebote."/>
+        <text name="sr_guide_a_offersAk" text="Aufträge, Reiter Angebote."/>
         <text name="sr_guide_a_offersGame" text="Im Spielmenü auf der Seite Aufträge."/>
         <text name="sr_guide_q_running" text="Wo sind unsere Aufträge?"/>
-        <text name="sr_guide_a_runningAk" text="Auftragsbuch, Reiter Laufende."/>
+        <text name="sr_guide_a_runningAk" text="Aufträge, Reiter Laufende."/>
         <text name="sr_guide_a_runningGame" text="Im Spielmenü auf der Seite Aufträge."/>
         <text name="sr_guide_q_machine" text="Zuschuss für eine Maschine?"/>
         <text name="sr_guide_a_machine" text="Seite Förderung, Reiter Zuschüsse. Dort Zuschuss beantragen drücken."/>
@@ -353,13 +353,13 @@
         <text name="sr_guide_a_solar" text="Ja. Manche Ställe und Hallen gibt es mit Solardach, das wählt ihr beim Bauen aus. Es bringt jede Stunde ein bisschen Geld, ganz von selbst."/>
         <text name="sr_guide_q_miss" text="Ich schaffe einen Auftrag nicht. Was passiert?"/>
         <text name="sr_guide_a_miss" text="Eine Strafe gibt es nicht, und bezahlte Arbeit bleibt bezahlt. Bei Verträgen entfällt aber der Bonus, und euer Ruf beim Kunden kann etwas sinken."/>
-        <text name="sr_guide_a_missSpecial" text="Lieferungen unter Besonderes dürft ihr einfach ablaufen lassen, das kostet nichts. Vor dem Kündigen sagt das Auftragsbuch, was es kostet."/>
+        <text name="sr_guide_a_missSpecial" text="Lieferungen unter Besonderes dürft ihr einfach ablaufen lassen, das kostet nichts. Vor dem Kündigen steht bei den Aufträgen, was es kostet."/>
         <text name="sr_guide_w_month" text="Monat und Schlafen"/>
         <text name="sr_guide_t_month" text="Ein Spieltag ist ein Monat. Schlaft ihr, beginnt der nächste, und zwar für alle auf dem Server."/>
         <text name="sr_guide_w_paper" text="Seite Richtlinien"/>
-        <text name="sr_guide_t_paper" text="Die Seite für Vorschriften und Steuern vom Amt. Förderungen und Zuschüsse stehen auf der Seite Förderung. Im Text heißt es manchmal noch RedTape."/>
-        <text name="sr_guide_w_rules" text="Richtlinien"/>
-        <text name="sr_guide_t_rules" text="Vorschriften vom Amt für Felder, Tiere und Maschinen. &quot;gilt&quot; heißt nur, dass die Vorschrift für euch zählt, nicht dass etwas falsch ist."/>
+        <text name="sr_guide_t_paper" text="Die Seite für Regeln und Steuern vom Amt. Förderungen und Zuschüsse stehen auf der Seite Förderung. Im Text heißt es manchmal noch RedTape."/>
+        <text name="sr_guide_w_rules" text="Regeln vom Amt"/>
+        <text name="sr_guide_t_rules" text="Regeln vom Amt für Felder, Tiere und Maschinen. &quot;gilt&quot; heißt nur, dass die Regel für euch zählt, nicht dass etwas falsch ist."/>
         <text name="sr_guide_w_grace" text="Schonfrist"/>
         <text name="sr_guide_t_grace" text="Eine Anlaufzeit, in der Verstöße nur angezeigt werden. Es wird dabei nichts abgezogen."/>
         <text name="sr_guide_w_winter" text="Winterbedeckung"/>
@@ -489,6 +489,7 @@
         <text name="sr_today_missing" text="Material fehlt"/>
         <text name="sr_today_full" text="Lager voll"/>
         <text name="sr_today_go" text="Dorthin"/>
+        <text name="sr_today_ortRunningAk" text="Aufträge, Laufende"/>
         <text name="sr_today_join" text="Heute: %s. (Hof, Heute)"/>
         <text name="sr_today_mussOne" text="%d muss sein"/>
         <text name="sr_today_mussMany" text="%d müssen sein"/>

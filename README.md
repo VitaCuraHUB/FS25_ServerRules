@@ -441,8 +441,12 @@ h.feld.mymod = function(farmId, field) return {} end  -- extra lines under a fie
 if h.neu then h.neu("mymod") end                  -- new data: draw again
 ```
 
+In each block the mods take turns and keep their own order; keys ending in `:angebote` come last. "I'll do it" on a
+row of another mod lasts until the month changes, also while the player is away (saved in the savegame). Looking at the
+mail calls `h.ziel.hwPostGelesen()` when there is new mail (0.27.1).
+
 `h.wirt == 1` means the page "Today" exists. The older lists `hofOffen` and `hofTun` of mods without `hofMenu` are
-still shown. The three "what next" lines of the old tab "To do" are gone; the ladders stay under *Factories*.
+still shown: `hofOffen` under *must do*, `hofTun` under *worth it*. The three "what next" lines of the old tab "To do" are gone; the ladders stay under *Factories*.
 
 ### Extra recipes are worth it (0.26.0)
 

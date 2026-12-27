@@ -463,13 +463,13 @@ function B.refreshFarm(farmId, users)
     B.sendFarm(farmId, users)
 end
 
--- claims of players who left the farm or the game
+-- claims of players who left the farm or the game; on rows of other mods ("hof:") only who went to another farm
 function B.dropAbsentClaims(users)
-    local online = {}
-    for _, u in ipairs(users) do online[u.farmId .. "/" .. u.uid] = true end
+    local online, there = {}, {}
+    for _, u in ipairs(users) do online[u.farmId .. "/" .. u.uid], there[u.uid] = true, true end
     for farmId, claims in pairs(B.claims) do
         for id, c in pairs(claims) do
-            if not online[farmId .. "/" .. c.uid] then claims[id] = nil end
+            if not online[farmId .. "/" .. c.uid] and (not isForeign(id) or there[c.uid]) then claims[id] = nil end
         end
     end
 end
@@ -551,7 +551,7 @@ function B.send(action, id, text)
 end
 
 ---------------------------------------------------------------------------------------------------
--- save / load (own tasks only; claims end when a player leaves)
+-- save / load (own tasks, and "I take it" on rows of other mods: that lasts until the month changes)
 
 local function savegameDir()
     local info = g_currentMission ~= nil and g_currentMission.missionInfo or nil
@@ -590,6 +590,20 @@ function B.save()
             n = n + 1
         end
     end
+    if B.claimMonth ~= nil then setXMLInt(xml, "serverRulesBoard#claimMonth", B.claimMonth) end
+    local c = 0
+    for farmId, claims in pairs(B.claims) do
+        for id, claim in pairs(claims) do
+            if isForeign(id) then
+                local key = string.format("serverRulesBoard.claim(%d)", c)
+                setXMLInt(xml, key .. "#farmId", farmId)
+                setXMLString(xml, key .. "#id", id)
+                setXMLString(xml, key .. "#uid", tostring(claim.uid))
+                setXMLString(xml, key .. "#name", tostring(claim.name))
+                c = c + 1
+            end
+        end
+    end
     ServerRulesBoardGoal.save(xml, "serverRulesBoard")
     ServerRulesBoardCommon.save(xml, "serverRulesBoard")
     ServerRulesGuide.save(xml, "serverRulesBoard")
@@ -624,6 +638,19 @@ function B.load()
                 creatorName = getXMLString(xml, key .. "#creatorName") or "" })
         end
         n = n + 1
+    end
+    B.claimMonth = getXMLInt(xml, "serverRulesBoard#claimMonth")
+    local c = 0
+    while true do
+        local key = string.format("serverRulesBoard.claim(%d)", c)
+        if not hasXMLProperty(xml, key) then break end
+        local farmId, id = getXMLInt(xml, key .. "#farmId"), getXMLString(xml, key .. "#id")
+        local uid = getXMLString(xml, key .. "#uid")
+        if farmId ~= nil and id ~= nil and isForeign(id) and uid ~= nil then
+            B.claims[farmId] = B.claims[farmId] or {}
+            B.claims[farmId][id] = { uid = uid, name = getXMLString(xml, key .. "#name") or "" }
+        end
+        c = c + 1
     end
     ServerRulesBoardGoal.load(xml, "serverRulesBoard")
     ServerRulesBoardCommon.load(xml, "serverRulesBoard")

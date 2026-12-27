@@ -24,6 +24,35 @@ g_inGameMenu = {controlIDs = {}, pageSettings = {}, pageFrames = {}, exposeContr
 
 check("page installed", U.install() == true)
 local frame = g_inGameMenu.srBoardFrame
+do -- looking at the mail tells the mod that keeps it, once
+    local Y, m = ServerRulesToday, g_currentMission
+    local oldMenu, oldFarm = m.hofMenu, m.getFarmId
+    m.hofMenu, m.getFarmId = nil, function() return 1 end
+    Y.reset()
+    local h = Y.menu()
+    local neu, told = 2, 0
+    h.heute.hw = function() return { { key = "hof:hw:post", block = "lang", text = "Post", neu = neu, blatt = { { "Mai", "Brief" } } } } end
+    h.ziel.hwPostGelesen = function() told = told + 1 end
+    local function post()
+        for _, e in ipairs(Y.page(1)) do if e.post then return e end end
+    end
+    frame.srDetailList = {reloadData = function() end}
+    frame.setMenuButtonInfoDirty = function() end
+    frame.srEntries, frame.srSelected = {post()}, 1
+    check("not told before it is looked at", told == 0)
+    frame:srShowDetail()
+    frame.srEntries = {post()}
+    frame:srShowDetail()
+    check("mail seen: told once", told == 1)
+    neu = 0
+    check("read: no new mail", post().title == Y.page(1)[#Y.page(1)].title and post().unseen == 0)
+    neu = 2
+    frame.srEntries = {post()}
+    frame:srShowDetail()
+    check("new mail later: told again", told == 2)
+    Y.reset()
+    m.hofMenu, m.getFarmId = oldMenu, oldFarm
+end
 local sel, original = nil, 0
 frame.srList = {setSelectedIndex = function(_, i) sel = i end, reloadData = function() end, shouldFocusChange = function() original = original + 1; return false end}
 frame.srDetailList = {reloadData = function() end}

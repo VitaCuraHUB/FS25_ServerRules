@@ -139,7 +139,7 @@
         <text name="sr_board_help_water" text="Bring water to the barn, for example with a water tank."/>
         <text name="sr_board_help_straw" text="Bring straw to the barn, loose or as bales."/>
         <text name="sr_board_help_fuel" text="Drive to the gas station or refuel at the farm."/>
-        <text name="sr_board_help_mission" text="This contract is already accepted. With [Contract] in front of it, you find it in the Contract Book under Running, otherwise in the Contracts menu."/>
+        <text name="sr_board_help_mission" text="This contract is already accepted. With [Contract] in front of it, you find it under Contracts, Running, otherwise in the game menu under Contracts."/>
         <text name="sr_board_canMake" text="Can also make"/>
         <text name="sr_board_from" text="from %s"/>
         <text name="sr_board_players" text="%d players"/>
@@ -246,14 +246,14 @@
         <text name="sr_goal_winterwood" text="Sell wood for %s €"/>
         <text name="sr_goal_winterjobs" text="Finish three contracts"/>
         <text name="sr_goal_help_wood" text="How to start: cut trees and take the wood to a selling point for wood, for example a sawmill. You find the selling points on the map."/>
-        <text name="sr_goal_help_forest" text="How to start: accept a deadwood or tree transport contract in the Contracts menu and finish it."/>
+        <text name="sr_goal_help_forest" text="How to start: accept a deadwood or tree transport contract in the game menu under Contracts and finish it."/>
         <text name="sr_goal_help_products" text="How to start: collect goods from your factories and take them to a selling point."/>
         <text name="sr_goal_help_animals" text="How to start: take milk to a selling point or sell animals in the menu of your stable. Animals you buy are deducted from the income."/>
         <text name="sr_goal_help_bales" text="How to start: load straw, hay or silage bales and take them to a selling point."/>
-        <text name="sr_goal_help_variety" text="How to start: accept two different jobs in the Contracts menu and finish them. Only finished contracts count."/>
-        <text name="sr_goal_help_pair" text="How to start: accept two contracts in the Contracts menu and finish them."/>
+        <text name="sr_goal_help_variety" text="How to start: accept two different jobs in the game menu under Contracts and finish them. Only finished contracts count."/>
+        <text name="sr_goal_help_pair" text="How to start: accept two contracts in the game menu under Contracts and finish them."/>
         <text name="sr_goal_help_winterwood" text="How to start: cut trees and take the wood to a selling point for wood, for example a sawmill. You find the selling points on the map."/>
-        <text name="sr_goal_help_winterjobs" text="How to start: accept three contracts in the Contracts menu and finish them, for example ploughing, cultivating or deadwood."/>
+        <text name="sr_goal_help_winterjobs" text="How to start: accept three contracts in the game menu under Contracts and finish them, for example ploughing, cultivating or deadwood."/>
         <text name="sr_common_sales" text="All farms together: sell goods for %s €"/>
         <text name="sr_common_missions" text="All farms together: finish %s contracts"/>
         <text name="sr_common_pot" text="Bonus for all together"/>
@@ -286,7 +286,7 @@
         <text name="sr_board_offen_field" text="%s, field %s"/>
         <text name="sr_board_offen_mission" text="Contract: %s (%s %%)"/>
         <text name="sr_board_offen_nopay" text="ends today, otherwise there is no pay"/>
-        <text name="sr_board_offen_ort_missions" text="Contracts"/>
+        <text name="sr_board_offen_ort_missions" text="Contracts in the game menu"/>
         <text name="sr_recipe_group" text="New recipes"/>
         <text name="sr_recipe_line" text="New recipes: %s"/>
         <text name="sr_recipe_owned" text="yours"/>
@@ -317,7 +317,7 @@
         <text name="sr_guide_s_month" text="Seen the first change of month."/>
         <text name="sr_guide_s_own" text="A field with a crop or animals in a stable."/>
         <text name="sr_guide_p_farm" text="Farm, Today"/>
-        <text name="sr_guide_p_jobAk" text="Contract Book, Offers"/>
+        <text name="sr_guide_p_jobAk" text="Contracts, Offers"/>
         <text name="sr_guide_p_jobGame" text="Contracts in the game menu"/>
         <text name="sr_guide_p_sale" text="A selling point on the map"/>
         <text name="sr_guide_p_goal" text="Farm, Today"/>
@@ -328,10 +328,10 @@
         <text name="sr_guide_q_todo" text="What is there to do? Which goals?"/>
         <text name="sr_guide_a_todo" text="Farm, tab Today. On top what must be done, below what earns money, and the goals of the month."/>
         <text name="sr_guide_q_offers" text="Where do I accept a contract?"/>
-        <text name="sr_guide_a_offersAk" text="Contract Book, tab Offers."/>
+        <text name="sr_guide_a_offersAk" text="Contracts, tab Offers."/>
         <text name="sr_guide_a_offersGame" text="In the game menu on the contracts page."/>
         <text name="sr_guide_q_running" text="Where are our contracts?"/>
-        <text name="sr_guide_a_runningAk" text="Contract Book, tab Running."/>
+        <text name="sr_guide_a_runningAk" text="Contracts, tab Running."/>
         <text name="sr_guide_a_runningGame" text="In the game menu on the contracts page."/>
         <text name="sr_guide_q_machine" text="Grant for a machine?"/>
         <text name="sr_guide_a_machine" text="Page Funding, tab Grants. Press apply for grant there."/>
@@ -353,12 +353,12 @@
         <text name="sr_guide_a_solar" text="Yes. Some stables and halls are available with a solar roof, you choose it when building. It brings in a little money every hour, all by itself."/>
         <text name="sr_guide_q_miss" text="I cannot finish a contract. What happens?"/>
         <text name="sr_guide_a_miss" text="There is no fine, and work already paid stays paid. With contracts you lose the bonus, though, and your reputation with the customer may drop a little."/>
-        <text name="sr_guide_a_missSpecial" text="Deliveries under Special may simply run out, that costs nothing. Before you cancel, the Contract Book tells you what it costs."/>
+        <text name="sr_guide_a_missSpecial" text="Deliveries under Special may simply run out, that costs nothing. Before you cancel, the contract shows what it costs."/>
         <text name="sr_guide_w_month" text="Month and sleeping"/>
         <text name="sr_guide_t_month" text="One game day is one month. When you sleep, the next one starts, for everybody on the server."/>
         <text name="sr_guide_w_paper" text="Page Policies"/>
         <text name="sr_guide_t_paper" text="The page for rules and taxes of the office. Funding and grants are on the page Funding. Some texts still call it RedTape."/>
-        <text name="sr_guide_w_rules" text="Guidelines"/>
+        <text name="sr_guide_w_rules" text="Rules of the office"/>
         <text name="sr_guide_t_rules" text="Rules of the office for fields, animals and machines. &quot;Applies&quot; only means the rule counts for you, not that something is wrong."/>
         <text name="sr_guide_w_grace" text="Grace period"/>
         <text name="sr_guide_t_grace" text="A starting time in which breaches are only shown. Nothing is taken from you."/>
@@ -489,6 +489,7 @@
         <text name="sr_today_missing" text="material missing"/>
         <text name="sr_today_full" text="storage full"/>
         <text name="sr_today_go" text="Go there"/>
+        <text name="sr_today_ortRunningAk" text="Contracts, Running"/>
         <text name="sr_today_join" text="Today: %s. (Farm, Today)"/>
         <text name="sr_today_mussOne" text="%d must be done"/>
         <text name="sr_today_mussMany" text="%d must be done"/>

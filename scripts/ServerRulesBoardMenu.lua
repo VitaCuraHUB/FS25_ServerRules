@@ -851,7 +851,6 @@ local function createFrame()
         local e = self.srEntries[self.srSelected] or { title = "", status = "", rows = {} }
         setText(self.srDetailTitle, e.title)
         setText(self.srDetailStatus, (e.right or "") ~= "" and e.right or e.status)
-        if e.post then ServerRulesToday.markRead() end
         self.srRows = U.wrap(e.rows or {}, 80)
         self.srDetailList:reloadData(true)
         local buttons = { { inputAction = InputAction.MENU_BACK } }
@@ -868,6 +867,7 @@ local function createFrame()
         end
         self.srButtons = buttons
         self:setMenuButtonInfoDirty()
+        if e.post then ServerRulesToday.seeMail(e) end -- last: the answer may draw the page again
     end
 
     function cls:getMenuButtonInfo() return self.srButtons end

@@ -62,7 +62,7 @@ provide("ak", { row("hof:ak:b", "lohnt"), row("hof:ak:a", "lohnt"), row("hof:ak:
     row("hof:ak:n", "neu_erfunden", { aktion = { text = "x" }, blatt = "nein" }), row("hof:ak:l", "lang"), { block = "muss" } })
 provide("hw", { row("hof:ak:a", "muss"), row("hof:hw:d", "dorf") })
 local list = page()
-check("sorted by key, unknown block counts as lohnt, a key only once: " .. keys(list, "lohnt"), keys(list, "lohnt") == "hof:ak:a hof:ak:b hof:ak:n")
+check("the order of the mod stays, unknown block counts as lohnt, a key only once: " .. keys(list, "lohnt"), keys(list, "lohnt") == "hof:ak:b hof:ak:a hof:ak:n")
 check("must, bonus, long run", keys(list, "muss") == "hof:ak:m" and keys(list, "dorf") == "hof:hw:d" and keys(list, "lang") == "hof:ak:l")
 local heads = {}
 for _, e in ipairs(list) do if e.header then heads[#heads + 1] = e.title end end
@@ -96,7 +96,8 @@ g_currentMission.hofTun = { fremd = function() return { { text = "Angeln", stand
     serverRules = function() return { { text = "doppelt" } } end }
 list = page()
 local oldRow = find(list, "hof:alt:auftragsketten:Stroh pressen")
-check("old lists appear as worth it", oldRow ~= nil and oldRow.block == "lohnt" and find(list, "hof:alt:fremd:Angeln").right == "2 von 3")
+check("old deadlines are musts, old offers are worth it", oldRow ~= nil and oldRow.block == "muss" and find(list, "hof:alt:fremd:Angeln").block == "lohnt"
+    and find(list, "hof:alt:fremd:Angeln").right == "2 von 3" and find(list, "today:nothing") == nil)
 check("own old lists are not read twice", find(list, "hof:alt:serverRules:doppelt") == nil)
 provide("ak", {})
 check("a mod with hofMenu: its old list is left alone", find(page(), "hof:alt:auftragsketten:Stroh pressen") == nil)
@@ -256,6 +257,58 @@ env.currentPeriod = 6
 Y.markRead()
 Y.update(16); Y.update(Y.MONTH_WAIT_MS)
 check("a quiet month: " .. tostring(toasts[1]) .. " " .. #toasts, #toasts == 1 and toasts[1] == "August: 1 muss sein, 2 lohnen sich. (Hof, Heute)")
+
+-- the places for lines are shared between the mods, collective lines come last
+h.heute.ak = function() return { row("hof:ak:angebote", "lohnt"), row("hof:ak:c2", "lohnt"), row("hof:ak:c10", "lohnt"),
+    row("hof:ak:c3", "lohnt"), row("hof:ak:c4", "lohnt") } end
+h.heute.hw = function() return { row("hof:hw:f1", "lohnt"), row("hof:hw:f2", "lohnt") } end
+B.clientState = { farmId = 1, records = { { "T", "a:f:1:harvest", "field", "", "0", "0", "", "7", "harvest", "1", "ready" },
+    { "T", "a:rep:1", "repair", "", "0", "0", "", "Traktor", "70" } } }
+list = page()
+check("eight lines of three mods: " .. keys(list, "lohnt"),
+    keys(list, "lohnt") == "hof:sr:a:f:1:harvest hof:ak:c2 hof:hw:f1 hof:sr:a:rep:1 hof:ak:c10")
+local restRows = find(list, "today:more:lohnt").rows
+check("the offers are the last of the rest", #restRows == 4 and restRows[4][2] == "hof:ak:angebote")
+h.heute.ak, h.heute.hw = nil, nil
+
+-- "I take it" stays when the player leaves and over a restart, until the month changes
+B.reset()
+env.currentPeriod = 4
+B.dropMonthClaims()
+B.runAction(user, "claim", "hof:ak:c1", "")
+B.dropAbsentClaims({})
+check("claim stays while the player is away", B.claims[1]["hof:ak:c1"] ~= nil)
+g_currentMission.missionInfo.savegameDirectory = TMP .. "/tempsavegame"
+B.loaded, B.blocked, B.source = true, false, nil
+check("save with claim", B.save())
+B.reset(); B.load(); B.dropMonthClaims()
+local kept = (B.claims[1] or {})["hof:ak:c1"]
+check("claim is read again", kept ~= nil and kept.uid == "u2" and kept.name == "Anna")
+env.currentPeriod = 5
+B.reset(); B.load(); B.dropMonthClaims()
+check("a claim of last month is gone", (B.claims[1] or {})["hof:ak:c1"] == nil)
+g_currentMission.missionInfo.savegameDirectory = TMP .. "/savegame1"
+B.runAction(user, "claim", "hof:ak:c2", "")
+B.dropAbsentClaims({ { uid = "u2", farmId = 2, name = "Anna" } })
+check("another farm: the claim ends", B.claims[1]["hof:ak:c2"] == nil)
+
+-- places are named like the tabs that exist
+for _, lang in ipairs({ "de", "en" }) do
+    local bad = {}
+    for k, v in pairs(L10N[lang]) do
+        if k:find("^sr_") and (v:find("Menü Aufträge") or v:find("Contracts menu") or v:find("Auftragsbuch, ") or v:find("Contract Book, ")
+                or v:find("Auftragsbuch unter") or v:find("Contract Book under")) then bad[#bad + 1] = k end
+    end
+    table.sort(bad)
+    check(lang .. ": old place names " .. table.concat(bad, " "), #bad == 0)
+end
+check("one word for rules", t.sr_guide_w_rules:find("Regel") ~= nil and t.sr_guide_t_rules:find("Vorschrift") == nil)
+B.clientState = { farmId = 1, records = { { "T", "a:m:1", "mission", "", "0", "0", "", "Pressen", "7", "0", "0", "1" },
+    { "T", "a:m:2", "mission", "", "0", "0", "", "Dreschen", "7", "50", "0", "0" } } }
+list = page()
+check("chain contract and contract of the game have their own place",
+    find(list, "hof:sr:a:m:1").today.ort == t.sr_today_ortRunningAk and find(list, "hof:sr:a:m:2").today.ort == t.sr_board_offen_ort_missions
+    and t.sr_board_offen_ort_missions ~= "Aufträge")
 
 -- "wirt" is set when the page stands, on player PCs only
 local oldClient, oldServer, oldDed, oldInstall = g_client, g_server, g_dedicatedServer, U.install
