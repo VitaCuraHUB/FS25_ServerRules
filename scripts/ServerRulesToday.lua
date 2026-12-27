@@ -197,7 +197,11 @@ function Y.rows(model)
         else
             local more = { { "text", T("sr_board_help_" .. t.key) } }
             if t.key == "input" then
-                r.revier, r.ziel, r.ort, r.rechts = "tiere", "srFactories", place("sr_board_tab_factories"), T("sr_today_missing")
+                -- processing belongs to the animals side; wood comes from the field side (as in goalSide)
+                local isWood = g_fillTypeManager ~= nil and g_fillTypeManager.getFillTypeNameByIndex ~= nil
+                    and g_fillTypeManager:getFillTypeNameByIndex(tonumber(a[1]) or 0) == "WOOD"
+                r.revier = isWood and "feld" or "tiere"
+                r.ziel, r.ort, r.rechts = "srFactories", place("sr_board_tab_factories"), T("sr_today_missing")
                 for _, row in ipairs(F.sourceRows(a[1], model, a[2])) do more[#more + 1] = row end
             elseif t.key == "full" then
                 r.revier, r.ziel, r.ort, r.rechts = "tiere", "srFactories", place("sr_board_tab_factories"), T("sr_today_full")

@@ -44,3 +44,21 @@ B.onMissionLoaded()
 check("player PC: registered", g_currentMission.hofTun.serverRules == H.list)
 g_client, g_server, g_dedicatedServer, U.install = oldClient, oldServer, oldDed, oldInstall
 g_currentMission.hofTun, g_currentMission.hofOffen = nil, nil
+
+-- missing goods of a factory: wood belongs to the field side, everything else to the animals side
+do
+    local Y, names = ServerRulesToday, { [10] = "WOOD", [11] = "WOOL" }
+    local oldManager = g_fillTypeManager
+    g_fillTypeManager = setmetatable({ getFillTypeNameByIndex = function(_, i) return names[i] end, getFillTypeByIndex = function(_, i) return { name = names[i], title = names[i] } end }, { __index = oldManager })
+    local function side(ft)
+        local old = B.clientState
+        B.clientState = {farmId = 1, records = { {"T", "a:in:1:" .. ft, "input", "", "0", "0", "", ft, "Werk"} }}
+        local got
+        for _, r in ipairs(Y.rows(U.model(B.clientState.records))) do if r.ziel == "srFactories" then got = r.revier end end
+        B.clientState = old
+        return got
+    end
+    check("wood is missing: field", side("10") == "feld")
+    check("wool is missing: animals", side("11") == "tiere")
+    g_fillTypeManager = oldManager
+end
