@@ -467,6 +467,8 @@ everything stays as before.
   the page, two halves separated by `" · "`, a middle dot). A row with `besonders = true` comes first and
   is marked "Special". The block shows at most five lines; the rows of the board come before all others, so put the
   most important ones first.
+- `folge` of any row is one sentence about how it stands right now. It is shown on the sheet unless `blatt` already has
+  it. A row of the board without `aktion` (finished or failed) also shows it under its title.
 - `h.feld.mymod(farmId, field) -> { { label, value }, ... }` adds lines to a field on the tab *Fields*.
 - `h.monat.mymod = function(farmId) ... end` (optional): short finished sentences for the one message at a new month,
   for example money taken off the account or a thank-you. Return `nil` as long as the data of the new month has not

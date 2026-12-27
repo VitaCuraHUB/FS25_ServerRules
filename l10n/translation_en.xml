@@ -484,6 +484,7 @@
         <text name="sr_today_who" text="Who"/>
         <text name="sr_today_where" text="Where"/>
         <text name="sr_today_state" text="State"/>
+        <text name="sr_today_now" text="Now"/>
         <text name="sr_today_damage" text="%s %% damage"/>
         <text name="sr_today_tank" text="Tank %s %%"/>
         <text name="sr_today_missing" text="material missing"/>

@@ -136,6 +136,35 @@ head = dorf(page())
 check("no number: plain title", head == t.sr_today_dorf)
 
 ---------------------------------------------------------------------------------------------------
+-- what a row says about itself right now (folge) is readable, not only in a message
+local function note(id, folge, button)
+    return { key = "hof:hwBrett:" .. id, block = "dorf", revier = "tiere", text = "Zettel " .. id, rechts = "900", folge = folge,
+        blatt = { { "Stand", "3 von 3" }, { "Sonst", "Nichts passiert." } },
+        aktion = button and { text = "Nicht", run = function() end } or nil }
+end
+local DONE, EMPTY = "Geschafft. Morgen früh kommt das Dankeschön.", "Ein Trog war leer."
+board = { note("T01", DONE), note("T02", EMPTY), note("T03", "Katie macht das: 1 von 3", true), note("T04", "Nichts passiert.", true) }
+local function entry(list, key) for _, x in ipairs(list) do if x.key == key then return x end end end
+local function said(e, label, value)
+    local n = 0
+    for _, r in ipairs(e.rows) do if (label == nil or r[2] == label) and r[3] == value then n = n + 1 end end
+    return n
+end
+list = page()
+local done, empty, doing, twice = entry(list, "hof:hwBrett:T01"), entry(list, "hof:hwBrett:T02"), entry(list, "hof:hwBrett:T03"), entry(list, "hof:hwBrett:T04")
+check("finished: the sentence is on the sheet", said(done, t.sr_today_now, DONE) == 1)
+check("failed: too", said(empty, t.sr_today_now, EMPTY) == 1)
+check("and both say it in the line", done.status == DONE and empty.status == EMPTY and done.right == "900")
+check("who does it is on the sheet", said(doing, t.sr_today_now, "Katie macht das: 1 von 3") == 1)
+check("a running one keeps its line", doing.status == "")
+check("nothing twice on a sheet", said(twice, nil, "Nichts passiert.") == 1 and said(twice, t.sr_today_now, "Nichts passiert.") == 0)
+board = { note("T01", "x", true), note("T02", "x", true), note("T03", "x", true), note("T04", "x", true), note("T05", DONE), note("T06", "x", true) }
+local rest = entry(page(), "today:more:dorf")
+local told = false
+for _, r in ipairs(rest.rows) do told = told or r[1] == "text" and r[2] == DONE end
+check("a finished one among the rest says so too", told)
+
+---------------------------------------------------------------------------------------------------
 -- one message for the new month with the lines of the mods
 local function settle() Y.reset(); toasts = {}; Y.joined = true; Y.month = G.month() end
 h.heute.hwBrett = function() return {} end

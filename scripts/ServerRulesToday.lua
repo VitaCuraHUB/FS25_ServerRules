@@ -426,6 +426,10 @@ local function detail(r, claim)
         rows[#rows + 1] = { "row", pair[1], pair[2] }
         has[pair[1]] = true
     end
+    -- what the row says about itself right now ("done, thanks tomorrow"), unless the sheet already has the sentence
+    local said = r.folge == nil or r.folge == ""
+    for _, pair in ipairs(r.blatt) do said = said or pair[2] == r.folge end
+    if not said then rows[#rows + 1] = { "row", T("sr_today_now"), r.folge } end
     local who = claim ~= nil and claim.name or r.wer
     if who ~= nil and not has[T("sr_today_who")] then rows[#rows + 1] = { "row", T("sr_today_who"), who, nil, "good" } end
     if r.ort ~= nil and r.ort ~= "" and not has[T("sr_today_where")] then rows[#rows + 1] = { "row", T("sr_today_where"), r.ort } end
@@ -436,13 +440,19 @@ local function detail(r, claim)
     return rows
 end
 
+-- a note of the village board without a button is finished or failed: that must be seen without opening it
+local function outcome(r)
+    if r.from == "hwBrett" and r.aktion == nil and r.folge ~= "" then return r.folge end
+    return nil
+end
+
 local function line(r, block, claims)
     local claim = claims[r.key]
     local who = claim ~= nil and claim.name or r.wer
     local prefix = r.revier ~= nil and T("sr_today_revier_" .. r.revier) .. " " or ""
     local title = prefix .. r.text
     if block == "dorf" and r.besonders then title = T("sr_today_besonders", title) end
-    return { key = r.key, title = title, status = who ~= nil and T("sr_board_does", who) or "", right = r.rechts or "",
+    return { key = r.key, title = title, status = outcome(r) or who ~= nil and T("sr_board_does", who) or "", right = r.rechts or "",
         color = Y.COLOR[block], rows = detail(r, claim), today = r, block = block, claim = claim, x = r.x, z = r.z, field = r.field, task = r.task }
 end
 
@@ -520,7 +530,11 @@ function Y.page(farmId, model)
             for i = 1, shown do list[#list + 1] = line(rows[i], block, claims) end
             if shown < #rows then -- nothing is lost: the rest in one line
                 local rest = {}
-                for i = shown + 1, #rows do rest[#rest + 1] = { "row", rows[i].text, rows[i].rechts or "" } end
+                for i = shown + 1, #rows do
+                    rest[#rest + 1] = { "row", rows[i].text, rows[i].rechts or "" }
+                    local told = outcome(rows[i])
+                    if told ~= nil then rest[#rest + 1] = { "text", told } end
+                end
                 list[#list + 1] = { key = "today:more:" .. block, title = T("sr_today_more", #rest), status = "", color = Y.COLOR[block], rows = rest }
             end
         end
