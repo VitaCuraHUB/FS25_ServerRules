@@ -3,9 +3,9 @@
     "mods":  [
                  {
                      "datei":  "FS25_ServerRules.zip",
-                     "version":  "0.29.0.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_ServerRules/releases/download/v0.29.0/FS25_ServerRules.zip",
-                     "sha256":  "AE8D088398044D328BD240FA2003AB620B3DD682762CD0CCE8BC663F4B2B93DD"
+                     "version":  "0.30.0.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_ServerRules/releases/download/v0.30.0/FS25_ServerRules.zip",
+                     "sha256":  "EE8AFA6BC7B21EC1140151D629F211C63D79E90870D344E518B23F75A66133E5"
                  },
                  {
                      "datei":  "FS25_Auftragsketten.zip",
