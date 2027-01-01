@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <modDesc descVersion="114">
     <author>FS25_ServerRules contributors</author>
-    <version>0.29.0.0</version>
+    <version>0.30.0.0</version>
     <title>
         <en>Server Rules: Balance and Roles</en>
         <de>Server-Regeln: Balance und Rollen</de>
@@ -63,6 +63,7 @@ Seite Hof im Spielmenü: was heute los ist, Felder, Tiere, Betriebe, Monatsziele
         <sourceFile filename="scripts/ServerRulesTrees.lua"/>
         <sourceFile filename="scripts/ServerRulesHidden.lua"/>
         <sourceFile filename="scripts/ServerRulesPlaced.lua"/>
+        <sourceFile filename="scripts/ServerRulesFences.lua"/>
         <sourceFile filename="scripts/ServerRulesCourseplay.lua"/>
         <sourceFile filename="scripts/ServerRulesBuying.lua"/>
         <sourceFile filename="scripts/ServerRulesSeason.lua"/>
@@ -74,6 +75,7 @@ Seite Hof im Spielmenü: was heute los ist, Felder, Tiere, Betriebe, Monatsziele
         <sourceFile filename="scripts/ServerRulesBoardEvents.lua"/>
         <sourceFile filename="scripts/ServerRulesBoardRecipes.lua"/>
         <sourceFile filename="scripts/ServerRulesBoardChains.lua"/>
+        <sourceFile filename="scripts/ServerRulesFind.lua"/>
         <sourceFile filename="scripts/ServerRulesGuide.lua"/>
         <sourceFile filename="scripts/ServerRulesToday.lua"/>
         <sourceFile filename="scripts/ServerRulesBoardMenu.lua"/>
@@ -82,10 +84,14 @@ Seite Hof im Spielmenü: was heute los ist, Felder, Tiere, Betriebe, Monatsziele
     </extraSourceFiles>
     <actions>
         <action name="SERVERRULES_MENU" category="ONFOOT"/>
+        <action name="SERVERRULES_FIND" category="ONFOOT"/>
     </actions>
     <inputBinding>
         <actionBinding action="SERVERRULES_MENU">
             <binding device="KB_MOUSE_DEFAULT" input="KEY_lctrl KEY_r"/>
+        </actionBinding>
+        <actionBinding action="SERVERRULES_FIND">
+            <binding device="KB_MOUSE_DEFAULT" input="KEY_lctrl KEY_f"/>
         </actionBinding>
     </inputBinding>
 </modDesc>

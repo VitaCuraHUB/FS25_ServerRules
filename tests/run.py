@@ -116,6 +116,8 @@ try:
     run_file(os.path.join(ROOT, "tests", "season.lua"))
     run_file(os.path.join(ROOT, "tests", "trees.lua"))
     run_file(os.path.join(ROOT, "tests", "marks.lua"))
+    run_file(os.path.join(ROOT, "tests", "fences.lua"))
+    run_file(os.path.join(ROOT, "tests", "find.lua"))
     run_file(os.path.join(ROOT, "tests", "members.lua"))
     run_file(os.path.join(ROOT, "tests", "owners.lua"))
     for i in range(1, len(g.NETFAIL) + 1):

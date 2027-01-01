@@ -11,6 +11,9 @@ end
 Event = {new = function(mt) return setmetatable({}, mt) end}
 function InitEventClass() end
 Utils = {
+    prependedFunction = function(a, b)
+        return function(...) b(...) if a ~= nil then return a(...) end end
+    end,
     appendedFunction = function(a, b)
         return function(...) if a ~= nil then a(...) end return b(...) end
     end,

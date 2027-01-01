@@ -3,6 +3,7 @@
     <texts>
         <text name="serverRules_title" text="Server-Regeln"/>
         <text name="input_SERVERRULES_MENU" text="Server-Regeln (Rollen)"/>
+        <text name="input_SERVERRULES_FIND" text="Gebäude suchen"/>
         <text name="sr_adminChooseFarm" text="Hof wählen, dann die Rolle:"/>
         <text name="sr_adminReload" text="Einstellungen neu laden"/>
         <text name="sr_adminSave" text="Jetzt speichern"/>
@@ -400,6 +401,11 @@
         <text name="sr_mark_more" text="(und %d weitere)"/>
         <text name="sr_mark_tab" text="Hofmarke"/>
         <text name="sr_mark_suffix" text=" +Rezepte"/>
+        <text name="sr_find_tab" text="Suche"/>
+        <text name="sr_find_prompt" text="Name, Ware oder Preis"/>
+        <text name="sr_find_button" text="Suchen"/>
+        <text name="sr_find_none" text="Kein Gebäude gefunden für „%s“. Probiert ein kürzeres Wort, eine Ware (Wolle) oder den Preis (78000)."/>
+        <text name="sr_fenceRefund" text="Alter Zaun abgebaut: %s zurück."/>
         <text name="sr_chain_group" text="Nächste Schritte"/>
         <text name="sr_chain_have" text="Habt ihr: %s"/>
         <text name="sr_chain_next" text="Nächster Schritt: %s (%s), braucht dazu %s"/>

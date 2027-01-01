@@ -556,6 +556,7 @@ function listener:deleteMap()
     pcall(ServerRulesTrees.reset)
     pcall(ServerRulesHidden.reset)
     pcall(ServerRulesPlaced.reset)
+    pcall(ServerRulesFences.reset)
     pcall(ServerRulesCourseplay.reset)
     pcall(ServerRulesBuying.reset)
     pcall(ServerRulesSeason.reset)
@@ -650,6 +651,7 @@ function listener:update(dt)
         ServerRulesRoles.update(dt)
         ServerRulesProductions.update(dt)
         ServerRulesBuild.update(dt)
+        ServerRulesFences.update()
         pcall(ServerRulesSave.update, dt)
         local okM, errM = pcall(ServerRulesMembers.update, dt)
         if not okM and not ServerRulesMembers.warned then
@@ -692,6 +694,7 @@ if FSBaseMission ~= nil and FSBaseMission.onStartMission ~= nil then
     FSBaseMission.onStartMission = Utils.appendedFunction(FSBaseMission.onStartMission, function(mission, ...)
         ServerRules.gameStarted = true
         ServerRulesHidden.protect("Saisonkurven", ServerRulesSeason.onAllLoaded)
+        ServerRulesFences.onStartMission()
     end)
 else
     ServerRules.log("Warnung: FSBaseMission.onStartMission fehlt - Fahrzeugregeln und Hof-Marker beim Spieler aus")
@@ -746,6 +749,9 @@ ServerRulesPallets.installHooks()
 -- items that are not for sale; limits of placed buildings
 ServerRulesHidden.installHooks()
 ServerRulesPlaced.installHooks()
+-- a new pasture fence replaces the old one; search and names in the build menu (after the tab of ServerRulesMarks)
+ServerRulesFences.installHooks()
+ServerRulesHidden.protect("Suche im Baumenue", ServerRulesFind.installHooks)
 -- members without admin: changed rights and removal from a farm
 ServerRulesMembers.installHooks()
 

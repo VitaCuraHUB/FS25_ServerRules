@@ -2,6 +2,7 @@
 <l10n>
     <texts>
         <text name="serverRules_title" text="Server Rules"/>
+        <text name="input_SERVERRULES_FIND" text="Find building"/>
         <text name="input_SERVERRULES_MENU" text="Server rules (roles)"/>
         <text name="sr_adminChooseFarm" text="Choose a farm, then the role:"/>
         <text name="sr_adminReload" text="Reload settings"/>
@@ -400,6 +401,11 @@
         <text name="sr_mark_more" text="(and %d more)"/>
         <text name="sr_mark_tab" text="Hofmarke"/>
         <text name="sr_mark_suffix" text=" +Recipes"/>
+        <text name="sr_find_tab" text="Search"/>
+        <text name="sr_find_prompt" text="Name, goods or price"/>
+        <text name="sr_find_button" text="Search"/>
+        <text name="sr_find_none" text="No building found for &quot;%s&quot;. Try a shorter word, goods (wool) or the price (78000)."/>
+        <text name="sr_fenceRefund" text="Old fence removed: %s back."/>
         <text name="sr_chain_group" text="Next steps"/>
         <text name="sr_chain_have" text="You have: %s"/>
         <text name="sr_chain_next" text="Next step: %s (%s), also needs %s"/>

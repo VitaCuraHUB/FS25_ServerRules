@@ -448,6 +448,18 @@ mail calls `h.ziel.hwPostGelesen()` when there is new mail (0.27.1).
 `h.wirt == 1` means the page "Today" exists. The older lists `hofOffen` and `hofTun` of mods without `hofMenu` are
 still shown: `hofOffen` under *must do*, `hofTun` under *worth it*. The three "what next" lines of the old tab "To do" are gone; the ladders stay under *Factories*.
 
+### Pasture fences and search in the build menu (0.30.0)
+
+- **New pasture fence:** the mod FS25_RebuildPastureFence lets players draw the fence of a finished stable again. On a
+  dedicated server the old pieces stayed next to the new ones, because only the game of the player who draws knew that
+  they may go. This mod marks them in every game, takes away what is left when the new fence is finished and pays back
+  what the old pieces cost (100 %). The fence that came with the stable is part of its price and is not paid back, fixed
+  parts such as gates stay. Cancelled or no new piece: nothing happens. Animals are never touched. The other mod is not
+  changed; without it nothing happens here.
+- **Search in the build menu:** Ctrl+F asks for a word and shows the hits in an extra tab: the name, goods that are made
+  or needed, the price, the maker or the mod. Without a search the tab lists all factories by name.
+- **Names on the tiles** of the build menu.
+
 ### Where is what (0.29.0)
 
 - Help and directions name the three pages *Farm*, *Contracts* and *Office* (the office page belongs to

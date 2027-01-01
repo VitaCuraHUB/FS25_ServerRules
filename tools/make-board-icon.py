@@ -1,7 +1,8 @@
 # Draws gui/boardIcon.dds (menu symbol "Unser Hof": clipboard), same method as the Hofwirtschaft icon:
 # thin light lines on transparent, 512x512, DXT5 with mipmaps.
 # Run: C:\GameServer\tools\venv-lua\Scripts\python.exe -I tools\make-board-icon.py
-import math, os, struct
+# With "suche" it draws gui/tabSuche.dds (magnifying glass, tab "Suche" of the build menu) instead.
+import math, os, struct, sys
 
 W = H = 512
 HALF = 6.0
@@ -17,6 +18,11 @@ SEGMENTS += rect(176, 50, 336, 122)
 SEGMENTS += [((222, 24), (290, 24)), ((222, 24), (222, 50)), ((290, 24), (290, 50))]
 for y in (200, 296, 392):      # three tasks: tick and line
     SEGMENTS += [((136, y), (158, y + 22)), ((158, y + 22), (196, y - 20)), ((236, y), (376, y))]
+
+if sys.argv[1:] == ['suche']:
+    HALF = 15.0
+    ring = [(216 + 132 * math.cos(math.radians(a)), 216 + 132 * math.sin(math.radians(a))) for a in range(0, 360, 12)]
+    SEGMENTS = [(ring[i], ring[(i + 1) % len(ring)]) for i in range(len(ring))] + [((312, 312), (436, 436))]
 
 def d_seg(px, py, a, b):
     ax, ay = a; bx, by = b
@@ -49,6 +55,7 @@ header = b"DDS " + struct.pack("<I", 124) + struct.pack("<I", 0x1 | 0x2 | 0x4 | 
 header += struct.pack("<II", H, W) + struct.pack("<I", (W//4)*(H//4)*16) + struct.pack("<II", 0, len(levels)) + b"\0"*44
 header += struct.pack("<II", 32, 0x4) + b"DXT5" + struct.pack("<5I", 0, 0, 0, 0, 0)
 header += struct.pack("<I", 0x1000 | 0x8 | 0x400000) + struct.pack("<4I", 0, 0, 0, 0)
-out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "gui", "boardIcon.dds")
+out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "gui",
+                   "tabSuche.dds" if sys.argv[1:] == ["suche"] else "boardIcon.dds")
 open(out, "wb").write(header + data)
 print("written", out, len(header) + len(data))
