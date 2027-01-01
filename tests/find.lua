@@ -35,7 +35,7 @@ local T1, T2, T3, T4, T5 = {storeItem = cloth}, {storeItem = spin}, {storeItem =
 local built, opened, closed, shownAt, filled = 0, 0, 0, nil, 0
 ConstructionScreen = {
     rebuildData = function(self) built = built + 1; self.items = {{{T4, {brush = "no store item"}}}, {{T1, T2, T3, T5}, {T2}}} end,
-    onOpen = function(self) opened = opened + 1; self:rebuildData() end, onClose = function() closed = closed + 1 end,
+    onOpen = function(self) opened = opened + 1; self.isOpen = true; self:rebuildData() end, onClose = function(self) closed = closed + 1; self.isOpen = false end,
     populateCellForItemInSection = function() filled = filled + 1 end,
     -- like the game: within the same category the tab is ignored
     setCurrentCategory = function(self, c, t) if self.currentCategory ~= c then self.currentCategory, self.currentTab = c, t; shownAt = c .. "/" .. t end end}
@@ -52,10 +52,24 @@ local installed = S.installed
 local textElement = TextElement
 TextElement = {LAYOUT_MODE = {TRUNCATE = "cut"}, VERTICAL_ALIGNMENT = {TOP = "top"}}
 S.installed = nil
+-- like the game: the screen was loaded before the mods, its root element keeps the functions of that time
+local openScreen, closeScreen = ConstructionScreen.onOpen, ConstructionScreen.onClose
 S.installHooks(); S.installHooks()
 local list = {reloadData = function(self) self.loaded = true end, setSelectedIndex = function(self, i) self.at = i end}
 local screen = setmetatable({itemList = list}, {__index = ConstructionScreen})
-screen:onOpen()
+local row = {elements = {}, invalidateLayout = function(self) self.fresh = (self.fresh or 0) + 1 end}
+screen.buttonBack = {parent = row, inputActionName = "MENU_BACK", onClickCallback = function() error("back") end, clone = function(self, parent)
+    local c = {parent = parent, inputActionName = self.inputActionName, onClickCallback = self.onClickCallback, setText = function(x, v) x.text = v end,
+        setDisabled = function(x, v) x.disabled = v end, setVisible = function(x, v) x.visible = v end}
+    parent.elements[#parent.elements + 1] = c return c end}
+screen:rebuildData()
+check(#events == 0 and #row.elements == 0, "a closed menu gets no key and no button")
+built, screen.items = 0, nil
+openScreen(screen)
+check(#events == 1 and events.removed == nil, "opened: the key is registered although the hook on onOpen would never run")
+local button = row.elements[1]
+check(#row.elements == 1 and button.text == "input_SERVERRULES_FIND" and button.inputActionName == "SERVERRULES_FIND" and button.disabled == false and button.visible and row.fresh == 1,
+    "button at the bottom, not with the key of back")
 screen:setCurrentCategory(2, 1)
 shownAt = nil
 local function names(t) local o = {} for i, x in ipairs(t or {}) do o[i] = x.storeItem.name end return table.concat(o, ",") end
@@ -106,10 +120,14 @@ check(line.text == "", "other lists are left alone")
 screen:populateCellForItemInSection(list, 1, 1, {getAttribute = function() end})
 check(line.textMaxNumLines == 3 and line.textLayoutMode == "cut" and line.size[1] < 100 and line.position[2] < 0 and line.anchors[3] == 1, "small, three lines, top of the tile")
 
-screen:onClose()
-check(closed == 1 and events.removed == "e1" and S.screen == nil and S.query == nil, "closed: key gone, search forgotten")
+ask = nil; button.onClickCallback()
+check(ask ~= nil, "the button asks as well")
+closeScreen(screen); shownAt = nil; screen.currentCategory = 1
 ask("wolle", true)
-check(S.query == nil, "answer after closing: ignored")
+check(closed == 1 and shownAt == nil, "answer after closing: ignored")
+ask = nil; events[1](); check(ask == nil, "closed: the key does nothing")
+openScreen(screen)
+check(#row.elements == 1 and #events == 2 and events.removed == "e1", "opened again: one button, one key")
 g_dedicatedServer = {}; S.installed = nil; local r = ConstructionScreen.rebuildData; S.installHooks()
 check(S.installed == nil and ConstructionScreen.rebuildData == r, "not on the dedicated server")
 

@@ -1,8 +1,8 @@
--- FS25_ServerRules - find a building in the build menu (0.30.0)
+-- FS25_ServerRules - find a building in the build menu (0.30.1)
 --
 -- The tiles of the build menu show a picture and a price, no name, and the factories alone fill dozens of rows. This adds
 --   * the name on every tile,
---   * a key (Ctrl+F, "find building") that asks for a word and shows the hits in an extra tab. A hit is a building with that
+--   * a button at the bottom and a key (Ctrl+F, "find building") that asks for a word and shows the hits in an extra tab. A hit is a building with that
 --     name, with that price, one that makes or needs such goods, or one from a mod or maker of that name.
 -- Without a search the tab lists all factories by name.
 --
@@ -251,11 +251,11 @@ end
 
 function S.ask()
     local screen = S.screen
-    if screen == nil or TextInputDialog == nil then
+    if screen == nil or screen.isOpen ~= true or TextInputDialog == nil then
         return
     end
     TextInputDialog.show(function(text, ok)
-        if ok and S.screen == screen then
+        if ok and screen.isOpen == true then
             protect("Suche", S.show, screen, text)
         end
     end, nil, "", T("sr_find_prompt"), T("sr_find_prompt"), S.MAX_INPUT, T("sr_find_button"))
@@ -313,25 +313,49 @@ end
 
 ---------------------------------------------------------------------------------------------------
 
-function S.onOpen(screen)
+---The button row at the bottom: a copy of "back" with our text and key, so the mouse reaches the search as well
+function S.addButton(screen)
+    local back = screen.buttonBack
+    if screen.srFindButton ~= nil or back == nil or back.parent == nil or back.clone == nil then
+        return
+    end
+    local button = back:clone(back.parent)
+    screen.srFindButton = button
+    button.name, button.id = "srFindButton", nil
+    button.inputActionName = InputAction.SERVERRULES_FIND ~= nil and "SERVERRULES_FIND" or nil    -- never the key of "back"
+    button.onClickCallback = function()
+        protect("Suche im Baumenue", S.ask)
+    end
+    button:setText(T("input_SERVERRULES_FIND"))
+    button:setDisabled(false)
+    button:setVisible(true)
+    if back.parent.invalidateLayout ~= nil then
+        back.parent:invalidateLayout()
+    end
+end
+
+---Key and button. The game keeps onOpen and onClose of its screens from before the mods are loaded (GuiElement:addCallback), hooks
+---on them never run. rebuildData runs on every opening, after the screen has set its own key context; a closed screen is left alone.
+function S.onBuilt(screen)
+    if screen.isOpen ~= true then
+        return
+    end
     S.screen = screen
+    protect("Suche im Baumenue, Knopf", S.addButton, screen)
     if InputAction.SERVERRULES_FIND == nil then
         return
     end
+    if S.event ~= nil then
+        g_inputBinding:removeActionEvent(S.event)
+        S.event = nil
+    end
     local _, id = g_inputBinding:registerActionEvent(InputAction.SERVERRULES_FIND, S, S.ask, false, true, false, true)
-    S.event = id
     if id ~= nil and id ~= "" then
+        S.event = id
         g_inputBinding:setActionEventText(id, T("input_SERVERRULES_FIND"))
         g_inputBinding:setActionEventTextPriority(id, GS_PRIO_VERY_HIGH)
         g_inputBinding:setActionEventTextVisibility(id, true)
     end
-end
-
-function S.onClose()
-    if S.event ~= nil then
-        g_inputBinding:removeActionEvent(S.event)
-    end
-    S.event, S.screen, S.query = nil, nil, nil
 end
 
 function S.installHooks()
@@ -350,16 +374,9 @@ function S.hook()
         protect("Suche im Baumenue", S.ensureTab)
         local result = superFunc(screen, ...)
         protect("Suche im Baumenue", S.fillTab, screen)
+        protect("Suche im Baumenue, Taste", S.onBuilt, screen)
         return result
     end)
-    if C.onOpen ~= nil and C.onClose ~= nil then
-        C.onOpen = Utils.appendedFunction(C.onOpen, function(screen)
-            protect("Suche im Baumenue", S.onOpen, screen)
-        end)
-        C.onClose = Utils.prependedFunction(C.onClose, function()
-            protect("Suche im Baumenue", S.onClose)
-        end)
-    end
     if C.populateCellForItemInSection ~= nil then
         C.populateCellForItemInSection = Utils.appendedFunction(C.populateCellForItemInSection, function(...)
             protect("Namen im Baumenue", S.writeName, ...)
