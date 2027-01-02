@@ -173,6 +173,24 @@ bags[1].price = 1000
 rules('')
 B.updateWares()
 check("Regel aus: Preise wie vorher", prices(bags[1]) == "1000 0 1000 2000" and prices(bags[3]) == "900 0 900 1800", prices(bags[1]) .. " / " .. prices(bags[3]))
+-- the first look at the shop is spread over the frames, and ends with the same prices
+do
+    rules('<buying minFactor="1.1"/>')
+    for i = 1, 5 do bags[i].price = ({1000, 450, 900, 9000, 70})[i] end
+    B.wares = setmetatable({}, {__mode = "k"})
+    B.isRead, B.readAt = nil, nil
+    local clock, real = 0, getTimeSec
+    getTimeSec = function() clock = clock + 0.0015; return clock end         -- every item costs 1.5 ms
+    B.update(16)
+    check("nicht alles in einem Bild", B.isRead == false and B.readAt <= 3, B.readAt)
+    for _ = 1, 12 do B.update(16) end
+    check("nach ein paar Bildern alles", B.isRead == true and bags[1].price == 2200 and bags[3].price == 2200 and bags[4].price == 9000)
+    getTimeSec = real
+    B.reset()
+    check("neue Karte: von vorn", B.isRead == nil and B.readAt == nil)
+    rules('')
+    B.updateWares()
+end
 g_storeManager.getItems = savedItems
 g_fillTypeManager, g_currentMission.storageSystem, g_storeManager.getItemByXMLFilename = savedManager, savedStorage, savedItem
 EconomyManager.getPriceMultiplier = savedMultiplier

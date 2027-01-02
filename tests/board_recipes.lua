@@ -46,6 +46,21 @@ check("goods with titles", find(list[2], "sr_recipe_in") == "Stroh" and find(lis
 check("best buyer", find(list[2], "sr_recipe_sell") == "sr_recipe_price" and N.bestBuyer(2) == "Markt")
 check("processed further", find(list[1], "sr_recipe_further") == "Futterwerk")
 check("nobody buys", find(list[3], "sr_recipe_sell") == "sr_recipe_nobody")
+-- a good only a building of the shop takes in is no "nobody buys"
+local oldFiles, oldUses = N.fileRecipes, N.uses
+N.fileRecipes, N.cache, N.uses = { { item = items[1], file = "a/saw.xml", id = "z", inputs = { "TOFU" }, outputs = { "BOARD" } } }, nil, nil
+local third = N.entries(1)[3]
+check("used by a building of the shop", find(third, "sr_recipe_further") == "Saegewerk" and find(third, "sr_recipe_sell") == nil)
+-- a building that sells itself: one line for the money
+ServerRulesRecipes.LIST[1] = recipe("t1", "a/saw.xml", "Laden", "STRAW", "COIN", "direct")
+N.cache, N.uses = nil, nil
+local shop = N.entries(1)[2]
+check("sells itself: one line", find(shop, "sr_recipe_gives") == "sr_recipe_direct" and find(shop, "sr_recipe_out") == nil and find(shop, "sr_recipe_sell") == nil)
+ServerRulesRecipes.LIST[1] = recipe("t1", "a/saw.xml", "Strohpappe", "STRAW", "BOARD")
+N.fileRecipes, N.uses, N.cache = oldFiles, oldUses, nil
+list = N.entries(1)
+local off = U.entries("factories", U.model({ { "P", "Molkerei", "off", "0", "d1" } }))
+check("switched off: no running costs", off[1].rows[2][3] == "sr_board_noCosts")
 check("own building line", N.namesFor(list, "d1") == "Tofu" and N.namesFor(list, "x") == nil)
 check("kept for a minute", N.entries(1) == list)
 g_time = g_time + 61000

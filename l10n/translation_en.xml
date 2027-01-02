@@ -88,7 +88,8 @@
         <text name="sr_board_state_full" text="storage full"/>
         <text name="sr_board_state_off" text="off"/>
         <text name="sr_board_costs" text="Running costs"/>
-        <text name="sr_board_perHour" text="%d per game hour"/>
+        <text name="sr_board_perHour" text="%d € per game hour"/>
+        <text name="sr_board_noCosts" text="none while nothing is running"/>
         <text name="sr_board_in" text="Needs: %s"/>
         <text name="sr_board_out" text="Stock: %s"/>
         <text name="sr_board_hours" text="lasts about %d h"/>
@@ -242,7 +243,7 @@
         <text name="sr_goal_products" text="Sell goods from your factories for %s €"/>
         <text name="sr_goal_animals" text="Sell milk or animals for %s €"/>
         <text name="sr_goal_bales" text="Sell bales for %s €"/>
-        <text name="sr_goal_variety" text="Finish contracts for two different jobs, for example ploughing and sowing"/>
+        <text name="sr_goal_variety" text="Finish contracts for two different jobs, for example plowing and sowing"/>
         <text name="sr_goal_pair" text="Finish two contracts"/>
         <text name="sr_goal_winterwood" text="Sell wood for %s €"/>
         <text name="sr_goal_winterjobs" text="Finish three contracts"/>
@@ -254,7 +255,7 @@
         <text name="sr_goal_help_variety" text="How to start: accept two different jobs in the game menu under Contracts and finish them. Only finished contracts count."/>
         <text name="sr_goal_help_pair" text="How to start: accept two contracts in the game menu under Contracts and finish them."/>
         <text name="sr_goal_help_winterwood" text="How to start: cut trees and take the wood to a selling point for wood, for example a sawmill. You find the selling points on the map."/>
-        <text name="sr_goal_help_winterjobs" text="How to start: accept three contracts in the game menu under Contracts and finish them, for example ploughing, cultivating or deadwood."/>
+        <text name="sr_goal_help_winterjobs" text="How to start: accept three contracts in the game menu under Contracts and finish them, for example plowing, cultivating or deadwood."/>
         <text name="sr_common_sales" text="All farms together: sell goods for %s €"/>
         <text name="sr_common_missions" text="All farms together: finish %s contracts"/>
         <text name="sr_common_pot" text="Bonus for all together"/>
@@ -295,18 +296,19 @@
         <text name="sr_recipe_buy" text="in the build menu, %s"/>
         <text name="sr_recipe_in" text="Goes in"/>
         <text name="sr_recipe_out" text="Comes out"/>
+        <text name="sr_recipe_gives" text="Gives"/>
         <text name="sr_recipe_sell" text="Sale"/>
         <text name="sr_recipe_sellOf" text="Sale of %s"/>
         <text name="sr_recipe_price" text="%s (currently about %s per 1,000 l)"/>
         <text name="sr_recipe_further" text="Is processed further in"/>
         <text name="sr_recipe_furtherOf" text="%s is processed in"/>
-        <text name="sr_recipe_nobody" text="nobody on this map buys it at the moment"/>
-        <text name="sr_recipe_direct" text="the building sells it itself"/>
+        <text name="sr_recipe_nobody" text="No buyer, for your own use"/>
+        <text name="sr_recipe_direct" text="money straight into the farm account"/>
         <text name="sr_board_tab_help" text="Help"/>
         <text name="sr_guide_group_steps" text="First steps"/>
         <text name="sr_guide_group_where" text="Where do I find it?"/>
         <text name="sr_guide_q_pages" text="Which pages are there?"/>
-        <text name="sr_guide_a_pagesHof" text="Farm: what is up today, plus fields, animals and factories."/>
+        <text name="sr_guide_a_pagesHof" text="Farm: what is going on today, plus fields, animals, businesses, market and help."/>
         <text name="sr_guide_a_pagesAk" text="Contracts: how you earn money."/>
         <text name="sr_guide_a_pagesHw" text="Office: money, funding, authority and year."/>
         <text name="sr_guide_group_words" text="In short"/>
@@ -343,7 +345,7 @@
         <text name="sr_guide_q_build" text="Grant for a building?"/>
         <text name="sr_guide_a_build" text="Choose the building in the build menu and press apply for grant. State and rules: Office, Funding."/>
         <text name="sr_guide_q_culture" text="Crop of the year?"/>
-        <text name="sr_guide_a_culture" text="Office, Funding, on the card Crop of the year. It is also about the lent machine."/>
+        <text name="sr_guide_a_culture" text="Office, Funding, in the box Crop of the year. It is also about the lent machine."/>
         <text name="sr_guide_q_credit" text="Where are loans and overdraft?"/>
         <text name="sr_guide_a_credit" text="Office, Money. How the bank rates you is under Office, Year."/>
         <text name="sr_guide_q_promise" text="What did we promise the bank?"/>
@@ -407,7 +409,7 @@
         <text name="sr_find_none" text="No building found for &quot;%s&quot;. Try a shorter word, goods (wool) or the price (78000)."/>
         <text name="sr_fenceRefund" text="Old fence removed: %s back."/>
         <text name="sr_chain_group" text="Next steps"/>
-        <text name="sr_chain_have" text="You have: %s"/>
+        <text name="sr_chain_have" text="Your path: %s"/>
         <text name="sr_chain_next" text="Next step: %s (%s), also needs %s"/>
         <text name="sr_chain_nextOnly" text="Next step: %s (%s)"/>
         <text name="sr_where_group" text="Where is it?"/>
@@ -455,7 +457,7 @@
         <text name="sr_guide_n_packstube" text="Packing room"/>
         <text name="sr_guide_nt_packstube" text="Here you pack several farm products into nice baskets for giving and selling. A basket always needs several things together. Worth it once you already make a few things."/>
         <text name="sr_guide_n_webstube" text="Weaving room"/>
-        <text name="sr_guide_nt_webstube" text="Wool alone makes wool pellets (fertiliser), wool and straw make rope. Blankets and knitwear also need fabric. The building shows what each recipe needs."/>
+        <text name="sr_guide_nt_webstube" text="Wool alone makes wool pellets (fertilizer), wool and straw make rope. Blankets and knitwear also need fabric. The building shows what each recipe needs."/>
         <text name="sr_guide_n_reifekeller" text="Ripening cellar"/>
         <text name="sr_guide_nt_reifekeller" text="Cheese ripens, fish is smoked and farm wine is made here. It takes a bit longer, but the goods are worth more. Smoking also needs wood chips and salt, wine needs barrels."/>
         <text name="sr_guide_n_futterkueche" text="Feed kitchen"/>
@@ -531,6 +533,12 @@
         <text name="sr_guide_q_board" text="What is the village board?"/>
         <text name="sr_guide_a_board" text="Every month the village pins requests on it. You choose what to take on. Helping earns you a thank-you. Not helping costs nothing."/>
         <text name="sr_guide_a_boardCounts" text="Counting starts only after you pressed &quot;I'll do it&quot;. You find everything under Farm, Today."/>
+        <text name="sr_guide_q_how" text="How does a task work?"/>
+        <text name="sr_guide_a_how" text="Farm, tab Today: pick the note. On the right, How to tells you what to do and where."/>
+        <text name="sr_guide_a_howBig" text="For big projects like the barn machine press X to open them. Every task there has its own button How to."/>
+        <text name="sr_guide_q_pets" text="Where are our cats, dogs and ducks?"/>
+        <text name="sr_guide_a_pets" text="In the animal book: left Ctrl + J. It shows where every animal is and what it likes. New cats and dogs are in the Shelter tab."/>
+        <text name="sr_guide_a_petsPlace" text="Place the cat bed, bowl, dog basket and duck house in the build menu (Shift + P): Animals, tab Farm animals."/>
         <text name="sr_today_month_1" text="January"/>
         <text name="sr_today_month_2" text="February"/>
         <text name="sr_today_month_3" text="March"/>

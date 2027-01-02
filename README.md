@@ -448,6 +448,16 @@ mail calls `h.ziel.hwPostGelesen()` when there is new mail (0.27.1).
 `h.wirt == 1` means the page "Today" exists. The older lists `hofOffen` and `hofTun` of mods without `hofMenu` are
 still shown: `hofOffen` under *must do*, `hofTun` under *worth it*. The three "what next" lines of the old tab "To do" are gone; the ladders stay under *Factories*.
 
+### Smoother, and hands that never get stuck (0.31.0)
+
+- **Stuck hands:** in the base game the hands can stop working after getting into a vehicle while carrying something or
+  while the hand symbol is shown; only reconnecting helped. The hands are now kept awake on the server and on every
+  player's game. Whatever is carried is put down when the player gets into a vehicle.
+- **Settings file** is only read again when its content changed. Before, the server stood still for 0.4 s every minute.
+- **After the start** prices of pallets and the recipes of all buildings are worked out a little per frame (was one stop
+  of 0.1 s).
+- **Help:** how a task works, and where the animals of FS25_Hofkatzen are.
+
 ### Pasture fences and search in the build menu (0.30.0)
 
 - **New pasture fence:** the mod FS25_RebuildPastureFence lets players draw the fence of a finished stable again. On a

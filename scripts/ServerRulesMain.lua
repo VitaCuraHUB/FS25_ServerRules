@@ -7,6 +7,17 @@
 ---Reads the settings file and applies it. Broadcasts to all clients if anything changed.
 -- @param boolean isStart true at server start (always logs a summary)
 -- @return boolean false if a settings file could not be read
+---Once a minute and when a player joins: reload only if one of the files really changed.
+function ServerRules.reloadIfChanged()
+    local ok, sign = pcall(ServerRulesSettings.signature, ServerRules.getSettingsDirectory())
+    sign = ok and sign or nil
+    if sign ~= nil and sign == ServerRules.fileSignature then
+        return true
+    end
+    ServerRules.fileSignature = sign
+    return ServerRules.reloadSettings(false)
+end
+
 function ServerRules.reloadSettings(isStart)
     local path = ServerRules.getSettingsPath()
     if isStart and not fileExists(path) then
@@ -59,7 +70,8 @@ function ServerRules.reloadSettings(isStart)
     for _, m in ipairs(settings.palletMoves ~= nil and settings.palletMoves.moves or {}) do
         table.insert(moves, table.concat({tostring(m.building), tostring(m.nearX), tostring(m.nearZ), tostring(m.x), tostring(m.z), tostring(m.turn)}, ","))
     end
-    local fingerprint = ServerRulesPrices.getFingerprint(overrides) .. "#" .. rulesText .. "#" .. table.concat(moves, ";")
+    local trees = settings.trees ~= nil and tostring(settings.trees.factor) .. "," .. tostring(settings.trees.minHours) or ""
+    local fingerprint = ServerRulesPrices.getFingerprint(overrides) .. "#" .. rulesText .. "#" .. table.concat(moves, ";") .. "#" .. trees
     ServerRules.settings = settings
     ServerRules.flushDebug()
     if fingerprint == ServerRules.fingerprint and not isStart then
@@ -503,6 +515,7 @@ function ServerRules.onAllLoaded()
     ServerRulesHidden.protect("Auftragsfahrzeuge", ServerRulesHidden.refreshMissions)
     -- roles first: even with a broken settings file the assignment must not get lost
     local n = ServerRulesRoles.load()
+    pcall(ServerRulesRoles.subscribe)
     -- farms without admin (I members): remembered first joins, founders, admins
     local okM, errM = pcall(function()
         ServerRulesMembers.load()
@@ -545,6 +558,7 @@ function listener:deleteMap()
     pcall(ServerRulesFarms.delete)
     pcall(ServerRulesSave.unsubscribe)
     pcall(ServerRulesMembers.unsubscribe)
+    pcall(ServerRulesRoles.unsubscribe)
     pcall(ServerRulesMembers.reset)
     pcall(ServerRulesUsedMarket.reset)
     pcall(ServerRulesMapIcons.reset)
@@ -613,6 +627,11 @@ function listener:update(dt)
     local okF, errF = true, nil
     if ServerRules.isGameRunning() then
         okF, errF = pcall(ServerRulesFarms.update, dt)
+        local okG, errG = pcall(ServerRulesHands.update, dt)
+        if not okG and not ServerRulesHands.warned then
+            ServerRulesHands.warned = true
+            ServerRules.log("Warnung: Haende wecken: %s", tostring(errG))
+        end
         local okH, errH = pcall(ServerRulesHandCarry.update, dt)
         if not okH and not ServerRulesHandCarry.updateWarned then
             ServerRulesHandCarry.updateWarned = true
@@ -668,7 +687,7 @@ function listener:update(dt)
             ServerRules.reloadTimer = ServerRules.reloadTimer + dt
             if ServerRules.reloadTimer >= interval * 1000 then
                 ServerRules.reloadTimer = 0
-                ServerRules.reloadSettings(false)
+                ServerRules.reloadIfChanged()
             end
         end
     elseif g_client ~= nil and (not ServerRules.client.synced or ServerRules.client.rulesRevision ~= ServerRules.client.revision) then
@@ -712,6 +731,8 @@ local function onMissionLoaded()
     ServerRulesHidden.protect("Saisonkurven", ServerRulesSeason.onMissionLoaded)
     if g_server ~= nil then
         ServerRules.reloadSettings(true)
+        local ok, sign = pcall(ServerRulesSettings.signature, ServerRules.getSettingsDirectory())
+        ServerRules.fileSignature = ok and sign or nil
     else
         -- the server sends the values when we finished loading; ask once more after a short while
         ServerRules.client.lastRequestTime = g_time or 0
@@ -731,7 +752,7 @@ if FSBaseMission ~= nil and FSBaseMission.onConnectionFinishedLoading ~= nil the
     FSBaseMission.onConnectionFinishedLoading = Utils.appendedFunction(FSBaseMission.onConnectionFinishedLoading, function(mission, connection, ...)
         if g_server ~= nil and connection ~= nil and ServerRules.isInitialized then
             -- a dedicated server pauses while empty (no update), so check the file now
-            ServerRules.reloadSettings(false)
+            ServerRules.reloadIfChanged()
             ServerRules.sendSnapshot(connection)
         end
     end)

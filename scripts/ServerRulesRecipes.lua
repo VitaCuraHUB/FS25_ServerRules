@@ -170,10 +170,34 @@ function R.add(xmlFile, key, recipe)
     return true
 end
 
+-- every list by the last part of its file names: more than a thousand building files are asked about after the start, and
+-- comparing each with every recipe took 70 ms at once
+local byName = setmetatable({}, {__mode = "k"})
+local function candidates(list, name)
+    local index = byName[list]
+    if index == nil or index.count ~= #list then
+        index = {count = #list, at = {}, loose = false}
+        for _, recipe in ipairs(list) do
+            local short = string.match(recipe.file, "/([^/]+)$")
+            if short == nil then
+                index.loose = true          -- without a folder it may be the end of any name: then all are compared
+            else
+                index.at[short] = index.at[short] or {}
+                table.insert(index.at[short], recipe)
+            end
+        end
+        byName[list] = index
+    end
+    if index.loose then
+        return list
+    end
+    return index.at[string.match(name, "([^/]+)$") or name] or {}
+end
+
 -- appends the recipes of a list that belong to a building file
 local function addMatching(out, list, fileName)
     local name = string.lower((string.gsub(fileName or "", "\\", "/")))
-    for _, recipe in ipairs(list) do
+    for _, recipe in ipairs(candidates(list, name)) do
         if string.sub(name, -#recipe.file) == recipe.file then
             table.insert(out, recipe)
         end

@@ -116,6 +116,23 @@ check("list for other mods: the field, without ladders or files: " .. #rows, #ro
 -- started without anybody asking, after a while
 N.reset()
 reads, redraws = 0, 0
+do
+    -- first of all every building gets its recipes, a little per frame; afterwards nobody has to look for them again
+    local R, asked, old, clock, now = ServerRulesRecipes, 0, ServerRulesRecipes.getAllForFile, getTimeSec, 0
+    R.getAllForFile = function(...) asked = asked + 1; return old(...) end
+    getTimeSec = function() now = now + 0.0015; return now end          -- every look at the clock: 1.5 ms later
+    local frames = 0
+    while not N.isWarm and frames < 10000 do N.update(1); frames = frames + 1 end
+    check("recipes of the buildings: over several frames (" .. frames .. ")", frames > 10 and frames < 1000)
+    getTimeSec = clock
+    local before = asked
+    check("every building was asked once (" .. asked .. ")", asked > 1000)
+    N.allRecipes(1)
+    check("the first page asks no building again (" .. asked - before .. ")", asked - before < 20)
+    N.wanted = nil
+    R.getAllForFile = old
+end
+N.waited = nil
 for _ = 1, 10 do N.update(1000) end
 check("reading starts shortly after the start", reads == 25)
 while N.fileRecipes == nil do N.update(16) end

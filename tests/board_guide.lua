@@ -27,7 +27,7 @@ H.update(1, {})
 local e, list = steps()
 check("empty farm: one of six", e ~= nil and #e.rows == 6 and e.rows[1][5] == "good" and e.rows[2][5] == nil and e.rows[5][5] == nil)
 check("first steps on top", list[2] == e)
-check("all entries with the other mods", #list == 4 + 1 + 4 + 15 + #H.TERMS + 3 and #H.QUESTIONS == 17 and #H.TERMS == 16 and #H.NEW == 12)
+check("all entries with the other mods", #list == 4 + 1 + 4 + 15 + #H.TERMS + 3 and #H.QUESTIONS == 19 and #H.TERMS == 16 and #H.NEW == 12)
 do
     g_modIsLoaded.FS25_Hofmarke = true
     local _, with = steps()

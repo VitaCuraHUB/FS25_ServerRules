@@ -6,6 +6,7 @@
 ServerRulesBoardRecipes = {
     CACHE_MS = 60000,
     PER_FRAME = 25,     -- building files of the shop read in one frame
+    BUDGET_MS = 2,      -- while nobody waits for them: stop for this frame after so long (25 files took up to 120 ms)
     START_MS = 10000,   -- reading starts this long after the start of the game, or when somebody asks before
     HAVE_MIN = 50,      -- litres of a good in store that count as "you have it"
     MAX_HAVE = 3,       -- buildings under "with what you have"
@@ -22,10 +23,6 @@ local function T(key, ...) return ServerRulesBoardData.text(key, ...) end
 
 local function money(value)
     value = math.floor((tonumber(value) or 0) + 0.5)
-    if g_i18n ~= nil and g_i18n.formatMoney ~= nil then
-        local ok, text = pcall(g_i18n.formatMoney, g_i18n, value, 0, true, true)
-        if ok and type(text) == "string" then return text end
-    end
     return ServerRulesBoardData.thousands(value) .. " \226\130\172"
 end
 
@@ -119,6 +116,25 @@ end
 
 local function isBuilding(item)
     return StoreSpecies == nil or item.species == nil or item.species == StoreSpecies.PLACEABLE
+end
+
+---Works out for every building of the shop which recipes belong to it, a little per frame: for all at once the first look
+-- at the farm took 80 ms, in the middle of the game.
+-- @return true when all were looked at
+function N.warm(budget)
+    local items, m, w = storeItems(), matches(), N.warming
+    if w == nil or w.matched ~= m then
+        w = { matched = m, at = 1 }
+        N.warming = w
+    end
+    local from = getTimeSec ~= nil and getTimeSec() or nil
+    while w.at <= #items do
+        local item = items[w.at]
+        w.at = w.at + 1
+        if isBuilding(item) then pcall(recipesAt, item.xmlFilename) end
+        if w.at % 16 == 0 and from ~= nil and (getTimeSec() - from) * 1000 >= budget then return false end
+    end
+    return true
 end
 
 ---Buildings on the map: recipe file -> { name, owned, ids of own buildings }; second: the files the farm owns
@@ -237,17 +253,50 @@ local function build(farmId)
     return list
 end
 
+---Buildings among all recipes that take a good in: name -> { names }, own ones first. Only asked for goods nobody buys.
+local function allUsers(farmId)
+    local found, owned = {}, {}
+    for _, e in ipairs(N.allRecipes(farmId)) do
+        local name = N.building(e)
+        if name ~= "?" then
+            owned[name] = owned[name] or e.owned == true
+            for _, input in ipairs(e.inputs) do
+                found[input] = found[input] or {}
+                found[input][name] = true
+            end
+        end
+    end
+    local out = {}
+    for input, names in pairs(found) do
+        local list = {}
+        for name in pairs(names) do list[#list + 1] = name end
+        table.sort(list, function(a, b)
+            if owned[a] ~= owned[b] then return owned[a] end
+            return a < b
+        end)
+        local more = #list - N.MAX_MAKERS
+        while #list > N.MAX_MAKERS do table.remove(list) end
+        out[input] = table.concat(list, ", ")
+        if more > 0 then out[input] = out[input] .. " " .. (more == 1 and T("sr_where_moreOne") or T("sr_where_more", more)) end
+    end
+    return out
+end
+
 ---Where a product goes: buildings that need it for a new recipe, else the best buyer
-local function saleRows(rows, out, several, users)
+local function saleRows(rows, out, several, users, others)
     local label = several and T("sr_recipe_sellOf", out.title) or T("sr_recipe_sell")
+    local further = several and T("sr_recipe_furtherOf", out.title) or T("sr_recipe_further")
     if users[out.name] ~= nil then
-        rows[#rows + 1] = { "row", several and T("sr_recipe_furtherOf", out.title) or T("sr_recipe_further"), table.concat(users[out.name], ", ") }
-    elseif out.direct then
-        rows[#rows + 1] = { "row", label, T("sr_recipe_direct") }
+        rows[#rows + 1] = { "row", further, table.concat(users[out.name], ", ") }
     else
         local name, price = N.bestBuyer(out.index)
         if name == false then
-            rows[#rows + 1] = { "row", label, T("sr_recipe_nobody") }
+            local used = others()[out.name]
+            if used ~= nil then
+                rows[#rows + 1] = { "row", further, used }
+            else
+                rows[#rows + 1] = { "row", label, T("sr_recipe_nobody") }
+            end
         elseif name ~= nil then
             rows[#rows + 1] = { "row", label, T("sr_recipe_price", name, money(price * 1000)) }
         end
@@ -260,8 +309,12 @@ local function titles(list)
     return table.concat(out, ", ")
 end
 
-local function entries(list)
-    local users = {}
+local function entries(list, farmId)
+    local users, all = {}, nil
+    local function others()
+        all = all or allUsers(farmId)
+        return all
+    end
     for _, e in ipairs(list) do
         for _, r in ipairs(e.recipes) do
             for _, input in ipairs(r.inputs) do
@@ -281,8 +334,13 @@ local function entries(list)
             needs[#needs + 1] = need
             rows[#rows + 1] = { "header", r.name, "", "" }
             rows[#rows + 1] = { "row", T("sr_recipe_in"), titles(r.inputs) }
-            rows[#rows + 1] = { "row", T("sr_recipe_out"), titles(r.outputs) }
-            for _, o in ipairs(r.outputs) do pcall(saleRows, rows, o, #r.outputs > 1, users) end
+            local wares, direct = {}, false
+            for _, o in ipairs(r.outputs) do
+                if o.direct then direct = true else wares[#wares + 1] = o end
+            end
+            if #wares > 0 then rows[#rows + 1] = { "row", T("sr_recipe_out"), titles(wares) } end
+            if direct then rows[#rows + 1] = { "row", T("sr_recipe_gives"), T("sr_recipe_direct") } end
+            for _, o in ipairs(wares) do pcall(saleRows, rows, o, #wares > 1, users, others) end
         end
         local status, c = T("sr_recipe_buy", money(e.price)), nil
         if e.rank == 1 then status, c = T("sr_recipe_owned"), "good"
@@ -296,11 +354,11 @@ end
 ---The entries of the group "new recipes" for a farm (empty on the dedicated server and on any error)
 function N.entries(farmId)
     if g_dedicatedServer ~= nil or ServerRulesRecipes == nil or farmId == nil then return {} end
-    local time, c = g_time, N.cache
-    if c ~= nil and c.farmId == farmId and time ~= nil and time >= c.time and time - c.time < N.CACHE_MS then
+    local time, c, read = g_time, N.cache, N.fileRecipes ~= nil
+    if c ~= nil and c.farmId == farmId and c.read == read and time ~= nil and time >= c.time and time - c.time < N.CACHE_MS then
         return c.list
     end
-    local ok, list = pcall(function() return entries(build(farmId)) end)
+    local ok, list = pcall(function() return entries(build(farmId), farmId) end)
     if not ok then
         if not N.warned then
             N.warned = true
@@ -308,7 +366,7 @@ function N.entries(farmId)
         end
         list = {}
     end
-    N.cache = { farmId = farmId, time = time or 0, list = list }
+    N.cache = { farmId = farmId, time = time or 0, read = read, list = list }
     return list
 end
 
@@ -430,11 +488,13 @@ end
 function N.reset()
     N.cache, N.uses, N.shop, N.matched = nil, nil, nil, nil
     N.reading, N.fileRecipes, N.producers, N.wanted, N.waited = nil, nil, nil, nil, nil
+    N.warming, N.isWarm = nil, nil
 end
 
----Reads the next files (at most PER_FRAME). Buildings without a production are never looked at again.
+---Reads the next files (at most PER_FRAME, with a budget at least one). Buildings without a production are never
+-- looked at again.
 -- @return true while files are left
-function N.step()
+function N.step(budget)
     if N.fileRecipes ~= nil then return false end
     local r = N.reading
     if r == nil then
@@ -444,13 +504,15 @@ function N.step()
         end
         N.reading = r
     end
+    local from = budget ~= nil and getTimeSec ~= nil and getTimeSec() or nil
     local last = math.min(#r.items, r.at + N.PER_FRAME - 1)
-    for i = r.at, last do
-        local before = #r.recipes
+    while r.at <= last do
+        local i, before = r.at, #r.recipes
         pcall(fromFile, r.items[i], r.recipes)
         if #r.recipes > before then r.producers[#r.producers + 1] = r.items[i] end
+        r.at = i + 1
+        if from ~= nil and (getTimeSec() - from) * 1000 >= budget then break end
     end
-    r.at = last + 1
     if r.at <= #r.items then return true end
     N.fileRecipes, N.producers, N.reading = r.recipes, r.producers, nil
     return false
@@ -458,12 +520,17 @@ end
 
 ---Every frame of a player's game (never the dedicated server). Draws the page again if it was shown without the files.
 function N.update(dt)
-    if g_dedicatedServer ~= nil or N.fileRecipes ~= nil then return end
+    if g_dedicatedServer ~= nil then return end
+    if not N.isWarm then
+        N.isWarm = N.warm(N.BUDGET_MS)
+        return
+    end
+    if N.fileRecipes ~= nil then return end
     if not N.wanted then
         N.waited = (N.waited or 0) + (dt or 0)
         if N.waited < N.START_MS then return end
     end
-    if not N.step() and N.wanted and ServerRulesBoard.onClientState ~= nil then ServerRulesBoard.onClientState() end
+    if not N.step(not N.wanted and N.BUDGET_MS or nil) and N.wanted and ServerRulesBoard.onClientState ~= nil then ServerRulesBoard.onClientState() end
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -509,7 +576,7 @@ end
 -- as long as nothing changed.
 function N.allRecipes(farmId)
     local time, read = g_time or 0, N.fileRecipes ~= nil
-    if not read then N.wanted = true end
+    if not read and not N.quiet then N.wanted = true end        -- quiet: nobody looks, only the message after joining
     local c = N.uses
     if c ~= nil and (c.farmId ~= farmId or c.read ~= read) then c = nil end
     if c ~= nil and time >= c.time and time - c.time < N.CACHE_MS then return c.list end

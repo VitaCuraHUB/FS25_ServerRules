@@ -27,6 +27,7 @@ B.wares = setmetatable({}, {__mode = "k"})     -- store item -> goods in it and 
 
 function B.reset()
     B.cache = {}
+    B.isRead, B.readAt, B.toRead = nil, nil, nil       -- the shop of the next map is looked at anew
 end
 B.reset()
 
@@ -99,6 +100,18 @@ function B.getMarketMax(fillTypeIndex)
     return math.min(max, 3)
 end
 
+---Factor of the server for the selling price of a good (rules, <fillTypes priceFactor>), 1 = as in the game
+function B.getSellFactor(fillType)
+    local rules = ServerRules.getActiveRules ~= nil and ServerRules.getActiveRules() or nil
+    local name = string.upper(tostring(fillType.name))
+    for _, r in ipairs(rules ~= nil and rules.fillTypeRules or {}) do
+        if string.upper(tostring(r.name)) == name then
+            return tonumber(r.priceFactor) or 1
+        end
+    end
+    return 1
+end
+
 ---What the best selling station can pay per litre; nil if nobody takes the good
 function B.getSellPeak(fillTypeIndex)
     local storageSystem = g_currentMission ~= nil and g_currentMission.storageSystem or nil
@@ -128,7 +141,8 @@ function B.getSellPeak(fillTypeIndex)
             difficulty = m
         end
     end
-    return math.max(now, (fillType.pricePerLiter or 0) * difficulty * B.getPeak(fillType) * scale * B.getMarketMax(fillTypeIndex))
+    return math.max(now, (fillType.pricePerLiter or 0) * difficulty * B.getPeak(fillType) * scale * B.getMarketMax(fillTypeIndex)
+        * B.getSellFactor(fillType))
 end
 
 ---Lowest buying price per litre; nil = no limit
@@ -294,6 +308,43 @@ function B.updateWare(item)
     return isRaised
 end
 
+---First look at the items of the shop and at the pallets of the buying stations: reading the file of one costs a
+-- millisecond or more, all at once took 100 ms shortly after the start. So only a little per frame.
+-- @return true when all were looked at
+function B.readWares(budget)
+    if B.toRead == nil then
+        B.toRead, B.readAt = {}, 1
+        for _, item in ipairs(g_storeManager ~= nil and g_storeManager:getItems() or {}) do
+            table.insert(B.toRead, item)
+        end
+        for _, fillType in ipairs(g_fillTypeManager ~= nil and g_fillTypeManager.getFillTypes ~= nil and g_fillTypeManager:getFillTypes() or {}) do
+            if fillType.palletFilename ~= nil then
+                table.insert(B.toRead, fillType)
+            end
+        end
+    end
+    local from = getTimeSec ~= nil and getTimeSec() or nil
+    while B.readAt <= #B.toRead do
+        local entry, looked = B.toRead[B.readAt], false
+        B.readAt = B.readAt + 1
+        if entry.palletFilename ~= nil then
+            local item = g_storeManager:getItemByXMLFilename(entry.palletFilename)
+            if item ~= nil then
+                pcall(B.getItemLitres, item)
+                looked = true
+            end
+        elseif B.wares[entry] == nil then
+            B.updateWare(entry)
+            looked = true
+        end
+        if looked and from ~= nil and (getTimeSec() - from) * 1000 >= budget then
+            return false
+        end
+    end
+    B.toRead = nil
+    return true
+end
+
 function B.updateWares()
     for _, item in ipairs(g_storeManager ~= nil and g_storeManager:getItems() or {}) do
         if B.wares[item] ~= false then
@@ -317,6 +368,10 @@ end
 ---Pallet prices change with the month: looked at now and then
 B.timer = 0
 function B.update(dt)
+    if not B.isRead then
+        B.isRead = B.readWares(2)
+        return
+    end
     B.timer = B.timer + (dt or 0)
     if B.timer < 5000 then
         return

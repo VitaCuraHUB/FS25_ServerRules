@@ -256,6 +256,23 @@ do
     check("remove button while marked", ids.unmark ~= nil)
     ids.unmark.run()
     check("mark removed", g_currentMission.currentMapTargetHotspot == nil and not U.isMarked(food))
+    -- a person of Hofwirtschaft with its own symbol is meant before the building behind it
+    NPCHotspot = {}
+    local person = {getWorldPosition = function() return 118, -44 end, isa = function(_, class) return class == NPCHotspot end}
+    g_currentMission.hofSymbol = function() return person end
+    menu.currentPage, selected = "board", nil
+    U.showOnMap(food)
+    check("own symbol of a person first", g_currentMission.currentMapTargetHotspot == person and selected == person and center[1] == 118)
+    U.unmark(food)
+    g_currentMission.hofSymbol = function() error("broken") end
+    U.showOnMap(food)
+    check("a broken neighbour does no harm", g_currentMission.currentMapTargetHotspot == near)
+    U.unmark(food)
+    g_currentMission.hofSymbol = function() return nil end
+    U.showOnMap(food)
+    check("no person there: the building", g_currentMission.currentMapTargetHotspot == near)
+    U.unmark(food)
+    g_currentMission.hofSymbol, NPCHotspot = nil, nil
     -- a place without a symbol: the page's own pin
     menu.currentPage, selected = "board", nil
     U.showOnMap({x = 5000, z = 4000, title = "x"})

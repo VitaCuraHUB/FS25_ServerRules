@@ -225,15 +225,15 @@ function S.fillTab(screen)
     tabs[tab.index] = list
 end
 
----Shows the hits for this text, or says that there are none and leaves the menu as it is
+---Shows the hits for this text (without one all factories), or says that there are none
 function S.show(screen, text)
     text = string.match(text or "", "^%s*(.-)%s*$")
-    if text == "" then
-        return
-    end
-    S.query = text
+    S.query = text ~= "" and text or nil            -- nothing typed: back to the list of all factories
     S.fillTab(screen)
-    if S.query == nil then
+    if text ~= "" and S.query == nil then
+        if screen.itemList ~= nil then
+            screen.itemList:reloadData()
+        end
         InfoDialog.show(T("sr_find_none", text))
         return
     end

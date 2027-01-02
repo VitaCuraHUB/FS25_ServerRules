@@ -92,6 +92,7 @@ g.createFolder = lambda p: os.makedirs(p, exist_ok=True)
 g.getUserProfileAppPath = lambda: TMP + "/"
 g.TMP = TMP
 g.writeFile = lambda p, t: open(p, "w", encoding="utf-8").write(t) and None
+g.readFile = lambda p: open(p, encoding="utf-8").read()
 g.removeFile = lambda p: os.path.isfile(p) and os.remove(p)
 
 def run_file(path):
@@ -118,6 +119,7 @@ try:
     run_file(os.path.join(ROOT, "tests", "marks.lua"))
     run_file(os.path.join(ROOT, "tests", "fences.lua"))
     run_file(os.path.join(ROOT, "tests", "find.lua"))
+    run_file(os.path.join(ROOT, "tests", "hands.lua"))
     run_file(os.path.join(ROOT, "tests", "members.lua"))
     run_file(os.path.join(ROOT, "tests", "owners.lua"))
     for i in range(1, len(g.NETFAIL) + 1):

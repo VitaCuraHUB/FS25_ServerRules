@@ -124,10 +124,6 @@ end
 
 local function money(value)
     value = math.floor((value or 0) + 0.5)
-    if g_i18n ~= nil and g_i18n.formatMoney ~= nil then
-        local ok, text = pcall(g_i18n.formatMoney, g_i18n, value, 0, true, true)
-        if ok and type(text) == "string" then return text end
-    end
     return ServerRulesBoardData.thousands(value) .. " \226\130\172"
 end
 

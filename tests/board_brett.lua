@@ -349,6 +349,14 @@ end
 local steps, q = help()
 check("note instead of goal of the month", step(steps, t.sr_guide_s_zettel) ~= nil and step(steps, t.sr_guide_s_goal) == nil and #steps.rows == 6
     and step(steps, t.sr_guide_s_zettel)[5] == nil)
+check("the animals only with their mod", q["guide:q:pets"] == nil)
+local oldHw = g_modIsLoaded.FS25_Hofwirtschaft
+g_modIsLoaded.FS25_Hofkatzen, g_modIsLoaded.FS25_Hofwirtschaft = true, true
+local _, both = help()
+local pets, how = both["guide:q:pets"], both["guide:q:how"]
+g_modIsLoaded.FS25_Hofkatzen, g_modIsLoaded.FS25_Hofwirtschaft = nil, oldHw
+check("how a task works: note and big project", how ~= nil and #how.rows == 2 and how.rows[1][2] == t.sr_guide_a_how)
+check("where the animals are", pets ~= nil and pets.rows[1][2] == t.sr_guide_a_pets and pets.rows[2][2] == t.sr_guide_a_petsPlace)
 check("help about the board", q["guide:q:board"] ~= nil and q["guide:q:todo"].rows[1][2] == t.sr_guide_a_todoBrett)
 g_currentMission.hofZettelGeschafft(1)
 H.update(1, {})

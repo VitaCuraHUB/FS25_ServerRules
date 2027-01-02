@@ -63,6 +63,33 @@ end
 ServerRulesSettings.AUTO_FILENAME = "serverRules-auto.xml"
 ServerRulesSettings.MANUAL_BONUS = 10000
 
+---Fingerprint of both settings files, nil = not available or a file is half written (then the full check decides).
+-- Measured in the game (2027-01-02, 940 KB): 11 ms, a full reload takes 415 ms. getFileMD5 is no help: the game
+-- remembers its result by file name and keeps returning the old value after the file changed.
+function ServerRulesSettings.signature(dir)
+    if saveXMLFileToMemory == nil or getMD5 == nil then
+        return nil
+    end
+    local parts = {}
+    for _, name in ipairs({ServerRulesSettings.AUTO_FILENAME, ServerRules.SETTINGS_FILENAME}) do
+        local path, sign = dir .. name, "-"
+        if fileExists(path) then
+            local xml = loadXMLFile("serverRulesSignature", path)
+            if xml == nil or xml == 0 then
+                return nil
+            end
+            local text = saveXMLFileToMemory(xml)
+            delete(xml)
+            if type(text) ~= "string" or text == "" then
+                return nil
+            end
+            sign = getMD5(text)
+        end
+        table.insert(parts, tostring(sign))
+    end
+    return table.concat(parts, "|")
+end
+
 ---Loads the generated file (serverRules-auto.xml, e.g. written by a balancing tool) and the manual
 -- file (serverRules.xml). Manual rules always win over generated ones where both match.
 -- @return settings (nil if both files are missing or unreadable), warnings, broken (true if an

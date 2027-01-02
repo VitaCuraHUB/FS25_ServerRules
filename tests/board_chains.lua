@@ -83,6 +83,26 @@ local function world(levels, pallets)
 end
 g_time = 900000
 
+-- in the background only a little per frame: with a budget it stops early but always gets on, and ends with the same list
+do
+    world({}, {})
+    local whole, producers = #N.fileRecipes, #N.producers
+    local real, clock = getTimeSec, 0
+    getTimeSec = function() clock = clock + 0.0015; return clock end        -- every look at the clock costs 1.5 ms
+    N.reset()
+    local frames, most = 0, 0
+    while true do
+        local before = N.reading ~= nil and N.reading.at or 1
+        local more = N.step(2)
+        frames = frames + 1
+        if N.reading ~= nil then most = math.max(most, N.reading.at - before) end
+        if not more or frames > 5000 then break end
+    end
+    check("budget: at most two files per frame", most <= 2)
+    check("budget: the same recipes in the end", #N.fileRecipes == whole and #N.producers == producers and frames < 5000)
+    getTimeSec = real
+end
+
 -- goods of the farm
 world({ WOOL = 500, FLOUR = 30, WATER = 100 }, { { spec_pallet = {}, getOwnerFarmId = function() return 1 end,
     spec_fillUnit = { fillUnits = { { fillType = ids.EGG, fillLevel = 800 } } } },
@@ -175,12 +195,12 @@ g_i18n = { hasText = function(_, k) return k:find("^sr_") ~= nil end,
     getText = function(_, k) return ({ sr_chain_next = "NEXT %s (%s) %s", sr_chain_nextOnly = "NEXT %s (%s)", sr_chain_have = "HAVE %s",
         sr_recipe_owned = "OWN", sr_next_wait = "WAIT" })[k] or k end,
     formatMoney = function(_, v) return v .. " EUR" end }
-check("next step text", C.nextText(wheat) == "NEXT M\195\188hle (60000 EUR)")
+check("next step text", C.nextText(wheat) == "NEXT M\195\188hle (60.000 \226\130\172)")
 g_currentMission.placeableSystem.placeables[2] = { configFileName = "C:\\mods\\m/mill.xml", getOwnerFarmId = function() return 1 end,
     getName = function() return "M\195\188hle" end }
 N.uses = nil
 ladders = C.build(N.allRecipes(1), N.stock(1), N.has(1, {}))
-check("owned mill: the kitchen is next, with eggs", C.nextText(ladders[1]) == "NEXT Hofk\195\188che (45000 EUR) Eier")
+check("owned mill: the kitchen is next, with eggs", C.nextText(ladders[1]) == "NEXT Hofk\195\188che (45.000 \226\130\172) Eier")
 local entries = C.entries(1, U.model({}))
 check("ladder entry", #entries == 3 and entries[1].title == "Weizen > Mehl" and entries[1].rows[1][2] == "HAVE Weizen > Mehl > Brot > Hofkorb")
 g_i18n = nil
@@ -327,15 +347,15 @@ world({})
 shop(mills)
 owns("g/mill4.xml", "M\195\188hle4")
 local make = uses("WHEAT", "make")
-check("one block per result, three buildings: " .. make, make == "# Mehl; M\195\188hle4|habt ihr; Hofk\195\188che|450000 EUR; M\195\188hle3|25000 EUR; und 6 weitere Geb\195\164ude")
+check("one block per result, three buildings: " .. make, make == "# Mehl; M\195\188hle4|habt ihr; Hofk\195\188che|450.000 \226\130\172; M\195\188hle3|25.000 \226\130\172; und 6 weitere Geb\195\164ude")
 local get = uses("FLOUR", "get")
 check("how to get it: six buildings by building: " .. get, get == "# Mehl; M\195\188hle4|habt ihr; Dazu braucht ihr|Weizen; "
-    .. "Hofk\195\188che|450000 EUR; Dazu braucht ihr|Weizen; M\195\188hle3|25000 EUR; Dazu braucht ihr|Weizen; "
-    .. "M\195\188hle2|36000 EUR; Dazu braucht ihr|Weizen, Wasser; oder stattdessen|Weizen, Eier; und 1 weiteres Rezept; M\195\188hle1|50000 EUR; Dazu braucht ihr|Weizen; "
-    .. "M\195\188hle7|60000 EUR; Dazu braucht ihr|Weizen; und 3 weitere")
+    .. "Hofk\195\188che|450.000 \226\130\172; Dazu braucht ihr|Weizen; M\195\188hle3|25.000 \226\130\172; Dazu braucht ihr|Weizen; "
+    .. "M\195\188hle2|36.000 \226\130\172; Dazu braucht ihr|Weizen, Wasser; oder stattdessen|Weizen, Eier; und 1 weiteres Rezept; M\195\188hle1|50.000 \226\130\172; Dazu braucht ihr|Weizen; "
+    .. "M\195\188hle7|60.000 \226\130\172; Dazu braucht ihr|Weizen; und 3 weitere")
 shop({ mills[2] })
 make = uses("WHEAT", "make")
-check("two ways per building at most: " .. make, make == "# Mehl; M\195\188hle2|36000 EUR; Dazu braucht ihr|Wasser; oder stattdessen|Eier; und 1 weiteres Rezept")
+check("two ways per building at most: " .. make, make == "# Mehl; M\195\188hle2|36.000 \226\130\172; Dazu braucht ihr|Wasser; oder stattdessen|Eier; und 1 weiteres Rezept")
 shop({ mills[1], mills[3], mills[5], mills[6] })
 make = uses("WHEAT", "make")
 check("one more building: said in the singular: " .. make, string.find(make, "und 1 weiteres Geb\195\164ude", 1, true) ~= nil)
@@ -346,7 +366,7 @@ files = { ["dist.xml"] = { { "WHEAT", "WHEAT" }, { { "WHEAT", "OAT" }, "OAT" }, 
 local dist = item("g/dist.xml", "Verteiler", 100)
 shop({ dist, mills[1] })
 check("pass-through is no recipe", #N.allRecipes(1) == 1)
-check("no block for the good itself", uses("WHEAT", "make") == "# Mehl; M\195\188hle1|50000 EUR")
+check("no block for the good itself", uses("WHEAT", "make") == "# Mehl; M\195\188hle1|50.000 \226\130\172")
 check("no way to get it by passing it through", uses("OAT", "get") == "" and uses("WHEAT", "get") == "")
 owns("g/dist.xml", "Verteiler")
 local steps = C.build(N.allRecipes(1), {}, { WHEAT = true })
@@ -368,7 +388,7 @@ shop({ mills[9], mills[9] })
 local all = N.allRecipes(1)
 check("same file and id, or same file and goods, once: " .. #all, #all == 3)
 make = uses("FLOUR", "make")
-check("the own recipe wins: " .. make, make == "# + Brot; Hofk\195\188che|450000 EUR; Dazu braucht ihr|Eier")
+check("the own recipe wins: " .. make, make == "# + Brot; Hofk\195\188che|450.000 \226\130\172; Dazu braucht ihr|Eier")
 
 -- at most eight results: own first, then the cheapest building
 ServerRulesRecipes.OWN = {}

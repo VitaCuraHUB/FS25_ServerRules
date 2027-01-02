@@ -316,7 +316,7 @@ function U.entries(tab, model)
         local new = ServerRulesBoardRecipes ~= nil and ServerRulesBoardRecipes.entries(farmId) or {}
         for _, p in ipairs(model.productions) do
             local rows = { { "row", T("sr_board_state"), T("sr_board_state_" .. p.state), nil, STATE_COLOR[p.state] },
-                { "row", T("sr_board_costs"), T("sr_board_perHour", p.costs) } }
+                { "row", T("sr_board_costs"), p.state == "off" and T("sr_board_noCosts") or T("sr_board_perHour", p.costs) } }
             local names = #new > 0 and ServerRulesBoardRecipes.namesFor(new, p.id) or nil
             if names ~= nil then rows[#rows + 1] = { "text", T("sr_recipe_line", names) } end
             for _, r in ipairs(p.recipes) do
@@ -596,6 +596,11 @@ function U.hotspotAt(x, z, kind, name)
         if best ~= nil then return best end
     end
     if kind == nil or kind == "building" then
+        -- a person or a drop-off point of Hofwirtschaft with its own symbol is meant before the building behind it
+        if type(m.hofSymbol) == "function" then
+            local ok, own = pcall(m.hofSymbol, x, z)
+            if ok and type(own) == "table" and own.getWorldPosition ~= nil then return own end
+        end
         for _, placeable in pairs(m.placeableSystem ~= nil and m.placeableSystem.placeables or {}) do
             local spec = placeable.spec_hotspots
             for _, hotspot in pairs(spec ~= nil and spec.mapHotspots or {}) do try(hotspot, 80) end
@@ -668,7 +673,7 @@ function U.centerMap(page, x, z, hotspot)
     local map = page.ingameMap
     if map.zoom ~= nil then pcall(map.zoom, map, 0, U.MAP_ZOOM) end
     if hotspot ~= nil and hotspot.isa ~= nil and page.setMapSelectionItem ~= nil then
-        for _, class in ipairs({ PlaceableHotspot or false, VehicleHotspot or false }) do
+        for _, class in ipairs({ PlaceableHotspot or false, VehicleHotspot or false, NPCHotspot or false }) do
             if class and hotspot:isa(class) then pcall(page.setMapSelectionItem, page, hotspot) break end
         end
     end

@@ -33,6 +33,15 @@ function Y.reset()
 end
 Y.reset()
 
+---The row is already labelled "Sonst": "sonst verfaellt ..." drops its first word there (also sheets of other mods)
+local function withoutElse(text)
+    local t = tostring(text)
+    for _, word in ipairs({ "sonst ", "otherwise ", "or else " }) do
+        if string.lower(string.sub(t, 1, #word)) == word then return string.sub(t, #word + 1) end
+    end
+    return t
+end
+
 ---------------------------------------------------------------------------------------------------
 -- the shared table of the mods: whoever comes first creates it, everybody only adds
 
@@ -125,7 +134,9 @@ function Y.rows(model)
         local rows = { { T("sr_today_what"), what } }
         local more = { ... }
         for i = 1, #more, 2 do
-            if more[i + 1] ~= nil then rows[#rows + 1] = { T(more[i]), more[i + 1] } end
+            local value = more[i + 1]
+            if value ~= nil and more[i] == "sr_today_else" then value = withoutElse(value) end
+            if value ~= nil then rows[#rows + 1] = { T(more[i]), value } end
         end
         return rows
     end
@@ -396,7 +407,8 @@ function Y.collect(farmId, model)
                         local extra = str(r[source[2]])
                         local blatt = { { T("sr_today_what"), tostring(r.text) } }
                         if extra ~= nil and extra ~= "" then
-                            blatt[2] = { T(source[2] == "folge" and "sr_today_else" or "sr_today_state"), extra }
+                            blatt[2] = { T(source[2] == "folge" and "sr_today_else" or "sr_today_state"),
+                                source[2] == "folge" and withoutElse(extra) or extra }
                         end
                         local due = source[2] == "folge" -- hofOffen: deadlines of this month
                         made[#made + 1] = { key = "hof:alt:" .. id .. ":" .. tostring(r.text), block = due and "muss" or "lohnt",
@@ -432,7 +444,7 @@ local function detail(r, claim)
     end
     -- what the row says about itself right now ("done, thanks tomorrow"), unless the sheet already has the sentence
     local said = r.folge == nil or r.folge == ""
-    for _, pair in ipairs(r.blatt) do said = said or pair[2] == r.folge end
+    for _, pair in ipairs(r.blatt) do said = said or pair[2] == r.folge or pair[2] == withoutElse(r.folge) end
     if not said then rows[#rows + 1] = { "row", T("sr_today_now"), r.folge } end
     local who = claim ~= nil and claim.name or r.wer
     if who ~= nil and not has[T("sr_today_who")] then rows[#rows + 1] = { "row", T("sr_today_who"), who, nil, "good" } end
@@ -630,8 +642,19 @@ local function count(parts, n, one, many)
     if n > 0 then parts[#parts + 1] = T(n == 1 and one or many, n) end
 end
 
+---Looks at the farm for a message only. Nobody waits for the recipes then: otherwise all building files of the shop were
+-- read at full speed right after joining, and the game jerked.
+local function collectQuiet(farmId)
+    local R = ServerRulesBoardRecipes
+    if R ~= nil then R.quiet = true end
+    local ok, all = pcall(Y.collect, farmId)
+    if R ~= nil then R.quiet = nil end
+    if not ok then error(all, 0) end
+    return all
+end
+
 local function counts(farmId)
-    local all, parts = Y.collect(farmId), {}
+    local all, parts = collectQuiet(farmId), {}
     count(parts, #all.blocks.muss, "sr_today_mussOne", "sr_today_mussMany")
     count(parts, #all.blocks.lohnt, "sr_today_lohntOne", "sr_today_lohntMany")
     local _, new = postEntry(all.post)
@@ -734,7 +757,7 @@ function Y.update(dt)
         Y.joinTime, Y.joinLook = Y.joinTime + dt, Y.joinLook + dt
         if Y.joinTime >= Y.JOIN_MIN_MS and Y.joinLook >= 1000 then
             Y.joinLook = 0
-            if Y.joinTime >= Y.JOIN_MAX_MS or Y.collect(farmId).ready then
+            if Y.joinTime >= Y.JOIN_MAX_MS or collectQuiet(farmId).ready then
                 Y.joined = true
                 Y.joinMessage(farmId)
             end

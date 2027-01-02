@@ -507,13 +507,7 @@ function ServerRulesRoles.isVisibleFarm(farm)
 end
 
 function ServerRulesRoles.formatMoney(v)
-    if g_i18n ~= nil and g_i18n.formatMoney ~= nil then
-        local ok, s = pcall(g_i18n.formatMoney, g_i18n, v, 0, true, true)
-        if ok and s ~= nil then
-            return s
-        end
-    end
-    return string.format("%d EUR", math.floor(v + 0.5))
+    return ServerRulesBoardData.thousands(math.floor(v + 0.5)) .. " \226\130\172"    -- euro sign (UTF-8)
 end
 
 ---Server: tell one connection (or all players of a farm) something
@@ -602,6 +596,24 @@ function ServerRulesRoles.setRole(farmId, roleId)
     ServerRulesRoles.save()
     ServerRulesRoles.broadcastState()
     ServerRules.log("Rolle gesetzt: Hof %s -> %s", tostring(farmId), tostring(roleId))
+end
+
+---A deleted farm takes its role along: the next farm with this number starts without one
+function ServerRulesRoles.onFarmDeleted(farmId)
+    if g_server ~= nil and farmId ~= nil and ServerRulesRoles.assignment[farmId] ~= nil then
+        ServerRulesRoles.setRole(farmId, nil)
+    end
+end
+
+function ServerRulesRoles.subscribe()
+    if g_messageCenter ~= nil and MessageType ~= nil and MessageType.FARM_DELETED ~= nil then
+        g_messageCenter:unsubscribe(MessageType.FARM_DELETED, ServerRulesRoles)
+        g_messageCenter:subscribe(MessageType.FARM_DELETED, function(_, farmId) ServerRulesRoles.onFarmDeleted(farmId) end, ServerRulesRoles)
+    end
+end
+
+function ServerRulesRoles.unsubscribe()
+    if g_messageCenter ~= nil then g_messageCenter:unsubscribeAll(ServerRulesRoles) end
 end
 
 function ServerRulesRoles.getSavePath()

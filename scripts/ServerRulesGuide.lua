@@ -7,9 +7,9 @@ local H = ServerRulesGuide
 local B = ServerRulesBoard
 local function T(key, ...) return ServerRulesBoardData.text(key, ...) end
 
-H.MODS = { hw = "FS25_Hofwirtschaft", ak = "FS25_Auftragsketten", hm = "FS25_Hofmarke" }
+H.MODS = { hw = "FS25_Hofwirtschaft", ak = "FS25_Auftragsketten", hm = "FS25_Hofmarke", hk = "FS25_Hofkatzen" }
 
--- The contents. needs / without = "hw", "ak" or "hm": shown only with / without that mod.
+-- The contents. needs / without = "hw", "ak", "hm" or "hk": shown only with / without that mod.
 -- Step: { id, flag of the server (nil = being on a farm), brett = only with (true) / without (false) the village board,
 --   place = { { text key, needs, without } } }
 H.STEPS = {
@@ -28,6 +28,8 @@ H.QUESTIONS = {
     { id = "todo", brett = false, lines = { { "todo" } } },
     { id = "todo", brett = true, lines = { { "todoBrett" } } },
     { id = "board", brett = true, lines = { { "board" }, { "boardCounts" } } },
+    { id = "how", brett = true, needs = "hw", lines = { { "how" }, { "howBig" } } },
+    { id = "pets", needs = "hk", lines = { { "pets" }, { "petsPlace" } } },
     { id = "offers", lines = { { "offersAk", needs = "ak" }, { "offersGame", without = "ak" } } },
     { id = "running", lines = { { "runningAk", needs = "ak" }, { "runningGame", without = "ak" } } },
     { id = "miss", needs = "ak", lines = { { "miss" }, { "missSpecial" } } },

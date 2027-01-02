@@ -98,6 +98,7 @@ list = page()
 local oldRow = find(list, "hof:alt:auftragsketten:Stroh pressen")
 check("old deadlines are musts, old offers are worth it", oldRow ~= nil and oldRow.block == "muss" and find(list, "hof:alt:fremd:Angeln").block == "lohnt"
     and find(list, "hof:alt:fremd:Angeln").right == "2 von 3" and find(list, "today:nothing") == nil)
+check("the label says else already: " .. tostring(oldRow.rows[2][3]), oldRow.rows[2][2] == t.sr_today_else and oldRow.rows[2][3] == "verfällt er")
 check("own old lists are not read twice", find(list, "hof:alt:serverRules:doppelt") == nil)
 provide("ak", {})
 check("a mod with hofMenu: its old list is left alone", find(page(), "hof:alt:auftragsketten:Stroh pressen") == nil)
@@ -162,6 +163,11 @@ check("with it they are its business", find(page(), "hof:sr:a:m:1") == nil and f
 h.heute.ak = nil
 local labels = {}
 for _, r in ipairs(find(page(), "hof:sr:stall:s1:Schafstall").rows) do if r[1] == "row" then labels[#labels + 1] = r[2] end end
+for _, e in ipairs(page()) do
+    for _, r in ipairs(e.rows or {}) do
+        if r[2] == t.sr_today_else then check("no doubled word: " .. tostring(r[3]), string.sub(tostring(r[3]), 1, 6) ~= "sonst ") end
+    end
+end
 check("sheet: what, until, or else, where: " .. table.concat(labels, ","), table.concat(labels, ",") == table.concat({ t.sr_today_what, t.sr_today_until, t.sr_today_else, t.sr_today_where }, ","))
 
 -- the server marks contracts of the chain mod

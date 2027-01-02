@@ -37,6 +37,41 @@ local rev = ServerRules.revision
 check("unveraendert ok", ServerRules.reloadSettings(false) == true)
 check("unveraendert: gleicher Stand", ServerRules.revision == rev)
 
+-- once a minute only a fingerprint is compared; the files are read again only after a change
+do
+    local reads, loadAll = 0, ServerRulesSettings.loadAll
+    ServerRulesSettings.loadAll = function(...) reads = reads + 1; return loadAll(...) end
+    ServerRules.fileSignature = nil
+    local opened, lastPath, realLoad = 0, nil, loadXMLFile
+    loadXMLFile = function(name, path)
+        if name == "serverRulesSignature" then opened, lastPath = opened + 1, path end
+        return realLoad(name, path)
+    end
+    saveXMLFileToMemory, getMD5 = nil, nil
+    check("ohne die Funktionen des Spiels wird wie frueher gelesen", ServerRules.reloadIfChanged() == true and reads == 1)
+    ServerRules.reloadIfChanged()
+    check("und zwar jedes Mal", reads == 2)
+    saveXMLFileToMemory = function() return readFile(lastPath) end
+    getMD5 = function(text) return "#" .. #text .. text:sub(-60) end
+    ServerRules.reloadIfChanged()
+    reads = 0
+    for _ = 1, 5 do ServerRules.reloadIfChanged() end
+    check("unveraendert: fuenf Mal nachgesehen, nie gelesen", reads == 0 and opened >= 10)
+    local stand = ServerRules.revision
+    write(manual, '<general reloadInterval="60"/><prices><rule item="data/vehicles/a/plow.xml" price="5100"/></prices>')
+    check("geaendert: gelesen und wirksam", ServerRules.reloadIfChanged() == true and reads == 1 and ITEMS[2].price == 5100
+        and ServerRules.revision == stand + 1)
+    write(manual, '<general reloadInterval="60"/><prices><rule item="data/vehicles/a/plow.xml" price="5000"/></prices>')
+    ServerRules.reloadIfChanged()
+    reads = 0
+    writeFile(auto, "<serverRules><prices>")
+    check("halb geschriebene Datei: die volle Pruefung entscheidet", ServerRules.reloadIfChanged() == false and reads == 1)
+    write(auto, '<prices><rule priceFactor="2"/></prices><board enabled="true" warnings="false"/>')
+    check("repariert: wieder gelesen", ServerRules.reloadIfChanged() == true and reads == 2)
+    ServerRulesSettings.loadAll, loadXMLFile, saveXMLFileToMemory, getMD5 = loadAll, realLoad, nil, nil
+    rev = ServerRules.revision
+end
+
 -- broken file: previous values stay
 writeFile(auto, "<serverRules><prices>")
 check("kaputt meldet false", ServerRules.reloadSettings(false) == false)
@@ -181,7 +216,7 @@ do
         return f ~= nil and f.label or ""
     end
     g_i18n = { formatMoney = function(_, v) return "$" .. v end }
-    check("Hof-Marker: Preis wie im Spiel", string.find(preisText(), "Farm $1234000", 1, true) ~= nil)
+    check("Hof-Marker: Euro hinten, auch mit Spielfunktion", string.find(preisText(), "Farm 1.234.000 \226\130\172", 1, true) ~= nil)
     g_i18n = nil
     check("Hof-Marker: ohne Spielfunktion wie bisher", string.find(preisText(), "Farm 1.234.000 \226\130\172", 1, true) ~= nil)
     g_currentMission, g_farmlandManager, g_i18n, getWorldTranslation, ServerRulesRoles.text, ServerRulesFarms.farms = unpack(alt, 1, 6)
