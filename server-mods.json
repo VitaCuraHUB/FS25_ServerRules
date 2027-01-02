@@ -3,33 +3,33 @@
     "mods":  [
                  {
                      "datei":  "FS25_ServerRules.zip",
-                     "version":  "0.30.1.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_ServerRules/releases/download/v0.30.1/FS25_ServerRules.zip",
-                     "sha256":  "95212102E2459FC2DF20DF8562EDFC69FA589BC6C2DEAF12BF3F92990D619AAE"
+                     "version":  "0.31.0.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_ServerRules/releases/download/v0.31.0/FS25_ServerRules.zip",
+                     "sha256":  "6C24457EA7A2DC6CD914A1C04DC444E4317703C39D2F301EA821ADDF302D27FB"
                  },
                  {
                      "datei":  "FS25_Auftragsketten.zip",
-                     "version":  "0.18.0.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_Auftragsketten/releases/download/v0.18.0/FS25_Auftragsketten.zip",
-                     "sha256":  "E3254DF68365C56C8E52062256BED346D29C8AABB944E011C15F35ED6271EA4E"
+                     "version":  "0.19.0.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_Auftragsketten/releases/download/v0.19.0/FS25_Auftragsketten.zip",
+                     "sha256":  "1904F18E121B16CD10DA735298575A178F86B8365C0813AB2FE10F181BA5B81C"
                  },
                  {
                      "datei":  "FS25_Hofwirtschaft.zip",
-                     "version":  "1.12.0.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_Hofwirtschaft/releases/download/v1.12.0/FS25_Hofwirtschaft.zip",
-                     "sha256":  "CFE4A0E6D086BEC3602C0C16DEFD7EA881273FCD7D7A127C24435C08FFF4743B"
+                     "version":  "1.13.0.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_Hofwirtschaft/releases/download/v1.13.0/FS25_Hofwirtschaft.zip",
+                     "sha256":  "9542FE6A21C7F6A3BA2D3F54BB4912D4243FBE3CE49AC29A9C9E74E6408FE68A"
                  },
                  {
                      "datei":  "FS25_Hofmarke.zip",
-                     "version":  "1.1.0.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_Hofmarke/releases/download/v1.1.0/FS25_Hofmarke.zip",
-                     "sha256":  "9DBFF42F819F81174DA203D0F9F2E0689BBB26C80E8C01E9C405FDF64B655F73"
+                     "version":  "1.2.0.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_Hofmarke/releases/download/v1.2.0/FS25_Hofmarke.zip",
+                     "sha256":  "80B60475F7BD16F1B2F9AEC4E43CE5BD4F6BC53AEC2B59717CF526A2CD58818C"
                  },
                  {
                      "datei":  "FS25_Hofkatzen.zip",
-                     "version":  "2.0.0.0",
-                     "url":  "https://github.com/VitaCuraHUB/FS25_Hofkatzen/releases/download/v2.0.0/FS25_Hofkatzen.zip",
-                     "sha256":  "987C36F251ED47AE7E31CB282FCFAD62C8C00219E4D0A3FC5B920F4D9503F19C"
+                     "version":  "2.1.0.0",
+                     "url":  "https://github.com/VitaCuraHUB/FS25_Hofkatzen/releases/download/v2.1.0/FS25_Hofkatzen.zip",
+                     "sha256":  "18CBCAA270BD9729AC27BD63F20156B5A2FE40317F2AE34C37D1C82DCEE296C5"
                  },
                  {
                      "datei":  "FS25_AutoDrive.zip",
