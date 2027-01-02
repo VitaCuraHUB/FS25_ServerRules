@@ -1,12 +1,12 @@
 # Alle eigenen Server-Mods wieder vom Spieler-PC entfernen (Windows PowerShell, nur Bordmittel)
 # Aufruf (PowerShell):  irm https://raw.githubusercontent.com/VitaCuraHUB/FS25_ServerRules/main/uninstall-alle.ps1 | iex
-# Was passiert: loescht FS25_ServerRules.zip, FS25_Auftragsketten.zip, FS25_Hofwirtschaft.zip und FS25_Hofmarke.zip aus deinem
+# Was passiert: loescht FS25_ServerRules.zip, FS25_Auftragsketten.zip, FS25_Hofwirtschaft.zip, FS25_Hofmarke.zip und FS25_Hofkatzen.zip aus deinem
 # Mod-Ordner von Landwirtschafts-Simulator 25. Sonst nichts.
 # AutoDrive bleibt absichtlich liegen (fremde Mod, auch ausserhalb des Servers nutzbar).
 # Achtung: Ohne die Mods kannst du dem Server nicht mehr beitreten.
 & {
     $ErrorActionPreference = 'Stop'
-    $namen = @('FS25_ServerRules.zip', 'FS25_Auftragsketten.zip', 'FS25_Hofwirtschaft.zip', 'FS25_Hofmarke.zip')
+    $namen = @('FS25_ServerRules.zip', 'FS25_Auftragsketten.zip', 'FS25_Hofwirtschaft.zip', 'FS25_Hofmarke.zip', 'FS25_Hofkatzen.zip')
     try {
         $profil = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\FarmingSimulator2025'
         if (-not (Test-Path $profil)) { throw 'Landwirtschafts-Simulator 25 wurde auf diesem PC nicht gefunden (Ordner "My Games\FarmingSimulator2025" fehlt).' }
